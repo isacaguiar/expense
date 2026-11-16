@@ -2,15 +2,15 @@
 
 > Traduz `specify.md` (v1.2, aprovado em 2026-11-16) em decisão técnica, item por item. Toda task em `tasks.md` aponta para uma seção daqui.
 
-Versão: 1.0 · Criado em: 20261116
+Versão: 1.1 · Criado em: 20261116
 
-**Status: v1.0, rascunho aguardando aprovação.** Só backend, frontend, site e docs; nenhum código foi escrito. Os pontos que precisam do seu aval estão em "Correções do Plan ao Specify" (§0) e nos gates (§12).
+**Status: v1.1, rascunho aguardando aprovação; execução adiada por decisão do mantenedor (2026-11-16).** A v1.0 foi aprovada em 2026-11-16, com o aval de hard delete (§12). A v1.1 acrescenta duas correções (§0): a **C5**, ao reativar, os tokens emitidos antes da desativação **não** podem voltar a valer; e a **C6**, o diálogo de desativar precisa de uma rota de leitura para o aviso da RD5. Mudam o §0, o §1, o §2, o §3, o §4, o §8 e o §11; o resto é o da v1.0. Só backend, frontend, site e docs; nenhum código foi escrito.
 
 ---
 
 ## 0. Correções do Plan ao Specify
 
-Ao ler o código para planejar, quatro pontos do specify precisam de ajuste. Nenhum muda uma decisão D1 a D8.
+Ao ler o código para planejar (C1 a C4) e ao escrever as tasks (C5 e C6), seis pontos precisam de ajuste. Nenhum muda uma decisão D1 a D8; a C5 e a C6 só corrigem o **mecanismo** do plan para cumprir a RD2 e a RD5.
 
 | # | Onde no specify | O que o código mostrou | Ajuste proposto |
 |---|---|---|---|
@@ -18,31 +18,33 @@ Ao ler o código para planejar, quatro pontos do specify precisam de ajuste. Nen
 | C2 | R1: "marca de conta excluída (formato do plan)" | `deleted_at` lembra `SoftDeletes`, que esconderia a linha das consultas do Eloquent e quebraria o ex-membro (o `User` precisa continuar legível: id e nome). | Coluna `anonymized_at`, sem o trait `SoftDeletes`. |
 | C3 | CA-29: "cadastro com o e-mail de conta desativada aponta a recuperação" | No `start` do pré-cadastro, a regra `unique:ex_users,email` (`PreRegisterRequest.php:26`, mensagem `:41`) responde igual para qualquer e-mail existente. Diferenciar a desativada ali **vazaria o estado** da conta a quem digita o e-mail. A checagem de `PreRegistrationService.php:176-178` roda **depois** de o código do e-mail ser confirmado. | A mensagem específica ("use Esqueci minha senha") só aparece no `verify` do pré-cadastro, depois do código. No `start` ela continua a de hoje. |
 | C4 | CA-30: login mostra a mensagem do 403 com atalho | `LoginPage.tsx:62-72` já exibe `data.error` para qualquer status diferente de 401 e 422, e `LoginFormCard.tsx:157` já tem "Esqueci minha senha". | Nenhuma mudança de código na tela de login: só a mensagem do 403 no backend e um teste de componente que a fixa. |
+| C5 | RD2 e CA-24: "todo token emitido antes responde 401" | O middleware do plan v1.0 só olha o **estado atual** da conta. Se a pessoa desativa e reativa em menos de 60 min (a validade do token, `config/jwt.php:104`), um token emitido **antes** da desativação volta a valer, inclusive o de um aparelho roubado. | Terceira coluna, `sessions_valid_after`, gravada com `now()` na **reativação**; o middleware recusa o token cujo `iat` é anterior a ela. Um token anterior à desativação nunca revive. |
+| C6 | RD5 e CA-30: o diálogo de desativar **avisa** se há parcela a receber ou fixa ativa | O plan v1.0 não tem nenhuma rota que entregue esse dado ao front; o `deactivate` não devolve `blocking` (D7-A) e o `destroy` só o devolve depois de tentar. | Rota de **leitura** `GET /api/user/account-impact`, que devolve o `dry-run` da anonimização (`{ groups_count, blocking: [...] }`, sem gravar nada e **sem lock**). Os dois diálogos a usam: o de desativar mostra o resultado como **aviso**, o de excluir mostra o que **impediria**, antes de a pessoa tentar. Aditiva (Constitution §4.1); o specify §3.3 não a lista, e ela entra aqui. |
 
 ## 1. Estado da conta (specify §2.4, R1, RD1)
 
-- **Migration aditiva** `backend/database/migrations/2026_11_17_000000_add_account_state_to_ex_users_table.php`: `deactivated_at` e `anonymized_at`, `timestamp` nulos, sem índice (nenhuma consulta filtra por eles em massa; só a leitura por `id` já carregada). `down()` remove as colunas. É a **única migration** da feature.
+- **Migration aditiva** `backend/database/migrations/2026_11_17_000000_add_account_state_to_ex_users_table.php`: `deactivated_at`, `anonymized_at` e `sessions_valid_after` (C5), `timestamp` nulos, sem índice (nenhuma consulta filtra por eles em massa; só a leitura por `id` já carregada). `down()` remove as colunas. É a **única migration** da feature.
 - **`App\Models\User`:** casts `datetime` para as duas colunas, **fora de `$fillable`** (atribuídas só pelo serviço, como `whatsapp` no pré-cadastro), e dois helpers: `isDeactivated()` e `isAnonymized()`, mais `receivesNotices(): bool` (nenhuma das duas marcas), o ponto único da RK11.
 - **Por que duas colunas e não um enum:** as duas transições têm instantes próprios (reativar limpa uma, a outra nunca volta), e o specify pede ordem entre elas (CA-31: a exclusão prevalece).
 
 ## 2. Autenticação (specify §2.4, §2.8, RD2, RD3, CA-24 a CA-27)
 
-- **Middleware `account.active`** (`backend/app/Http/Middleware/EnsureAccountIsActive.php`), registrado em `Kernel.php` e **depois** de `jwt.auth` no grupo de rotas autenticadas de `routes/api.php`: se `auth()->user()` tem `deactivated_at` ou `anonymized_at`, responde **401** (`{ "error": "Não autorizado" }`, o mesmo corpo do login). Cobre todos os tokens já emitidos, em qualquer aparelho (RD2, R5, CA-24). Como o `jwt.auth` do Tymon não está em `$middlewarePriority`, a ordem declarada é a executada; um teste prova isso com dois tokens emitidos antes da desativação.
+- **Middleware `account.active`** (`backend/app/Http/Middleware/EnsureAccountIsActive.php`), registrado em `Kernel.php` e **depois** de `jwt.auth` no grupo de rotas autenticadas de `routes/api.php`: responde **401** (`{ "error": "Não autorizado" }`, o mesmo corpo do login) quando `auth()->user()` tem `deactivated_at` ou `anonymized_at`, **ou** quando o `iat` do token (`auth('api')->payload()->get('iat')`) é **estritamente menor** que `sessions_valid_after` (C5). Cobre todos os tokens já emitidos, em qualquer aparelho, também depois da reativação (RD2, R5, CA-24). Como o `jwt.auth` do Tymon não está em `$middlewarePriority`, a ordem declarada é a executada; um teste prova isso com dois tokens emitidos antes da desativação.
 - **Login por senha** (`AuthController::login`, `:30-43`): `attempt()` já **emite o token** quando a senha confere. Logo depois do bloco de e-mail não verificado, a desativada faz `Auth::guard('api')->logout()` (invalida o token recém-emitido, como `:38`) e responde **403** com a instrução de reativar (RD2, CA-25). Senha errada continua 401 (nada novo), e a conta anonimizada não loga porque o e-mail é falso e a senha é um hash inutilizável (C1).
-- **Reativação pela recuperação** (`InvitationController::verify`, `:15-60`): quando `$isResetTokenValid` e `$user->deactivated_at !== null`, grava `deactivated_at = null` junto da nova senha; com `invitation-token` **não** reativa (RK9, CA-26). A mensagem de sucesso vira "Conta reativada e senha definida." quando reativou (chave `message`, aditivo). `forgotPassword` não muda: a conta desativada continua com e-mail e recebe o link.
-- **Reativação pelo Google** (`GoogleAuthController::handleLoginCallback`, `:186-213`): ao resolver `$user` existente, limpa `deactivated_at` antes de `auth('api')->login($user)` (CA-27). A conta anonimizada não tem mais `google_id` nem o e-mail real, então o callback cria **conta nova** (R7, CA-8).
+- **Reativação pela recuperação** (`InvitationController::verify`, `:15-60`): quando `$isResetTokenValid` e `$user->deactivated_at !== null`, chama `AccountLifecycleService::reactivate` (`deactivated_at = null` e `sessions_valid_after = now()`, C5) junto da nova senha; com `invitation-token` **não** reativa (RK9, CA-26). A mensagem de sucesso vira "Conta reativada e senha definida." quando reativou (chave `message`, aditivo). `forgotPassword` não muda: a conta desativada continua com e-mail e recebe o link.
+- **Reativação pelo Google** (`GoogleAuthController::handleLoginCallback`, `:186-213`): ao resolver `$user` existente e desativado, chama `AccountLifecycleService::reactivate` antes de `auth('api')->login($user)` (CA-27). O token novo sai no mesmo segundo de `sessions_valid_after` e vale, porque a recusa é por `iat` **estritamente menor**. A conta anonimizada não tem mais `google_id` nem o e-mail real, então o callback cria **conta nova** (R7, CA-8).
 
 ## 3. Serviço de ciclo de vida da conta (specify §3.2, R1 a R4, R12, R13, D3-B)
 
 `App\Services\AccountLifecycleService`, o único lugar que altera estado de conta. Três operações:
 
 - **`deactivate(User $user)`:** grava `deactivated_at`, **uma escrita**, sem lock de grupo (RD1, §3.5). Chama o aviso R13 depois do commit.
-- **`reactivate(User $user)`:** limpa `deactivated_at`. Usada pelo `verify` e pelo Google (ou escrita direta nos dois, se a indireção não pagar; decidido na task).
+- **`reactivate(User $user)`:** limpa `deactivated_at` e grava `sessions_valid_after = now()` numa escrita só (C5). Usada pelo `verify` e pelo Google; é o único lugar que mexe nesses dois campos na reativação.
 - **`anonymize(User $user, bool $dryRun = false): array`** (exclusão definitiva), em **duas fases na mesma transação**:
   1. **Travar e levantar bloqueios.** Reúne os grupos dela (membro **ou** com despesa em que é criadora, credora ou participante) e trava os de que ela é membro em ordem crescente de `id` (`Group::lockForUpdate()`; mesma ordem da saída, sem deadlock, §3.5). Para cada um, `MemberExitBlockers::for($group, $user->id)`. Se houver qualquer bloqueio em qualquer grupo, **nada foi gravado** e o retorno é a lista (`blocking`, 422).
   2. **Gravar.** Para cada grupo de que é membro: tira do pivô, `MemberResponsibleService::clearFor`, marca `deleted` se ficou sem membros (a lógica da saída, ver abaixo). `Group::where('created_by', $id)->update(['created_by' => null])` (R3). Apaga fisicamente as notificações dela, os convites **pendentes** dela como convidada e as linhas de `ex_user_pre_create` com o e-mail dela (R4). Troca o nome nos JSON de fechamento (D3-B) e nas notificações dos outros (R12). Por fim anonimiza a linha de `ex_users` (R1, C1, C2).
   - **Depois do commit:** apaga o arquivo da foto (`AvatarStorage::delete`, falha vira log) e dispara o e-mail de aviso (R13) para o e-mail capturado **antes** da fase 2.
-  - **`--dry-run`:** roda a fase 1 e devolve um relatório de contagens (o que seria removido) e os bloqueios, **sem abrir a fase 2** (CA-36).
+  - **`--dry-run`:** roda a fase 1 **sem `lockForUpdate`** e devolve um relatório de contagens (o que seria removido) e os bloqueios, **sem abrir a fase 2** (CA-36). É também o que a rota `GET /user/account-impact` usa (C6).
 - **Rótulo único** `Conta excluída #<id>` (R1) numa constante do serviço, usada por R1, R12 e D3-B.
 - **E-mail da linha anonimizada:** `excluida-<id>@excluida.invalid` (TLD `.invalid`, reservado e nunca entregável; único por causa do `id`), o que libera o e-mail real e o `google_id` (R7).
 - **Extração, sem mudar comportamento:** a parte da saída que roda sob o lock (`GroupMemberController::destroy`, bloco da transação: confere bloqueios, `detach`, `clearFor`, `deleted` se vazio) vai para `App\Services\MemberExitService::exit(Group $locked, int $userId): array` (devolve os bloqueios, `[]` se saiu). O controller mantém autorização e resposta e passa a chamá-lo; o serviço de conta o reusa. A suíte do 086 (`GroupMemberController*Test`, `ExpenseControllerFormerMemberPayloadTest`) é a rede de proteção da extração.
@@ -57,6 +59,7 @@ Ao ler o código para planejar, quatro pontos do specify precisam de ajuste. Nen
 
 - **`App\Http\Controllers\AccountController`** (novo, para não inchar o `UserController`): `deactivate(Request)` e `destroy(Request)`. Rotas em `routes/api.php`, dentro do grupo `jwt.auth` + `account.active`: `POST /user/deactivate` e `DELETE /user`. A rota existente `DELETE /user/photo` não colide.
 - **Confirmação (D1-A):** `password` obrigatório quando a conta tem senha (`Hash::check`, erro `errors.password`, 422); para conta sem senha (`password` nulo, o caso das criadas pelo Google), `email` obrigatório e igual ao da conta, sem diferenciar maiúsculas (erro `errors.email`, 422). Nada muda se a confirmação falhar (CA-2, CA-22). Como as contas do Google têm `password` **nulo** (`GoogleAuthController.php:218`), o critério "tem senha" é `password !== null`.
+- **`GET /user/account-impact` (C6):** `AccountController::impact`, mesmos middlewares e o mesmo limiter. Chama `AccountLifecycleService::anonymize($user, dryRun: true)`, que **não grava e não trava** (leitura informativa; o `destroy` real recalcula sob lock) e devolve `{ "groups_count": n, "blocking": [...] }` no mesmo formato do 422 abaixo.
 - **422 com `blocking`:** lista plana `[{ group_id, group_name, expense_id, description, reason }]`, montada dos bloqueios por grupo. O `reason` reusa `active_fixed` e `creditor_open_quotas`.
 - **Limite:** `RateLimiter::for('account', ...)` em `RouteServiceProvider.php`, no padrão do `overview` (resolve `$request->user('api')?->id` por conta própria, pois o `ThrottleRequests` roda antes do `jwt.auth`): 5 por minuto por usuário. Rotas com `->middleware('throttle:account')`.
 - **Sessão:** após desativar ou excluir, `auth()->logout()` coloca o token atual na blacklist (o middleware cobre os outros). Resposta 200 `{ "message": "Conta desativada." }` / `{ "message": "Conta excluída." }`.
@@ -83,7 +86,7 @@ Ao ler o código para planejar, quatro pontos do specify precisam de ajuste. Nen
 ## 8. Frontend (specify §3.6, CA-16 a CA-18, CA-30)
 
 - **`frontend/src/pages/Profile.tsx`:** depois de "Privacidade", dois blocos com o texto da §3.6 do specify. Para não inchar o arquivo (332 linhas, `axios` direto), o formulário de confirmação e os diálogos vão em `frontend/src/components/AccountActionDialog.tsx` (parametrizado por `mode: 'deactivate' | 'delete'`), com o hook `frontend/src/hooks/useAccountActions.ts` (`POST /api/user/deactivate`, `DELETE /api/user`, no mesmo padrão de `usePaymentActions.ts`).
-- **Diálogo:** campo de senha, ou de e-mail quando a conta não tem senha. O `GET /api/me` não traz essa informação (`password` está em `$hidden` de `User`), então ele ganha o campo **aditivo** `has_password` (boolean) no mesmo `array_merge` de `max_groups_per_user` (`AuthController.php:55-58`); o diálogo escolhe o campo por ele, sem tentativa às cegas. Em 422 com `blocking`: lista cada grupo e despesa com o motivo em português e link para a despesa. Em sucesso: `localStorage.clear()` e `navigate('/')` (o que `auth/logout.ts` já faz no `finally`), com um parâmetro de mensagem para o login.
+- **Diálogo:** campo de senha, ou de e-mail quando a conta não tem senha. O `GET /api/me` não traz essa informação (`password` está em `$hidden` de `User`), então ele ganha o campo **aditivo** `has_password` (boolean) no mesmo `array_merge` de `max_groups_per_user` (`AuthController.php:55-58`); o diálogo escolhe o campo por ele, sem tentativa às cegas. Ao abrir, o diálogo consulta `GET /api/user/account-impact` (C6): no modo desativar mostra o resultado como **aviso** da RD5 (sem impedir); no modo excluir mostra o que **impediria**, e desabilita o botão destrutivo enquanto houver bloqueio. Em 422 com `blocking` (corrida entre a consulta e o envio): lista cada grupo e despesa com o motivo em português e link para a despesa. Em sucesso: `localStorage.clear()` e `navigate('/')` (o que `auth/logout.ts` já faz no `finally`), com um parâmetro de mensagem para o login.
 - **Login:** sem mudança de código (C4); teste em `LoginPage.test.tsx` fixando que o `error` do 403 aparece.
 - **Texto da reativação:** a tela de recuperação já mostra o `message` do servidor; confere na task se mostra a nova ("Conta reativada e senha definida.").
 
@@ -107,7 +110,8 @@ Backend, PHPUnit, em `backend/tests/Feature` e `backend/tests/Unit`, no padrão 
 | Arquivo (novo) | Cobre |
 |---|---|
 | `AccountDeactivateTest` | CA-22 a CA-25, CA-28 |
-| `AccountReactivationTest` | CA-26 (os dois tokens), CA-27, CA-29, e o 403 sem oráculo (CA-25) |
+| `AccountReactivationTest` | CA-26 (os dois tokens), CA-27, CA-29, o 403 sem oráculo (CA-25) e a C5: token emitido antes da desativação **continua 401** depois de reativar, e o token novo vale |
+| `AccountImpactTest` | C6: a rota lê sem gravar e sem lock, e devolve o aviso de fixa ativa e de parcela a receber (CA-30, RD5) |
 | `AccountDeleteTest` | CA-1 a CA-9, CA-11 a CA-14 (atomicidade multi-grupo, token, e-mail livre, concorrência) |
 | `AccountDeleteScrubTest` | CA-10, CA-32, CA-33 (snapshot novo e antigo, notificações) |
 | `AccountResidueScanTest` | CA-34 (semeia e-mail, nome, Pix, WhatsApp e `google_id` distintos em todas as tabelas e colunas JSON, exclui e varre o banco: só as exceções D3/D4) |

@@ -4,7 +4,7 @@
 
 Versão: 1.2 · Criado em: 20261116
 
-**Status: v1.2, rascunho aguardando aprovação.** As decisões D1 a D8 (§3.4) são suas; cada uma traz a minha recomendação. Nada foi codado.
+**Status: v1.2, aprovado em 2026-11-16** (D1 a D8 como recomendado). Nada foi codado: o plan v1.1 e as tasks v1.0 aguardam aprovação e a **execução foi adiada** por decisão do mantenedor. Como retomar: item 072 em `docs/backlog/exclusao-de-conta.md`.
 
 ### Mudanças da v1.2 em relação à v1.1
 
