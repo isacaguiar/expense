@@ -12,7 +12,7 @@ Maior TASK usada antes desta feature: TASK-689 (conferido em `docs/` inteiro). E
 | TASK-691 | Implementar `QuotaPrepaymentService` (elegibilidade, estado derivado, envio, decisão, retirada) e `PrepaymentRefused` | backend | plan.md §2 | nenhum | Concluída |
 | TASK-692 | Descontar o adiantamento aceito no `CycleSummaryService` (`quotaId` em `entries`, desconto em `compute`, campo `prepaid`) | backend | plan.md §3 | nenhum | Concluída |
 | TASK-693 | Descontar `prepaid` no `ClosingBreakdown` | backend | plan.md §3 | nenhum | Concluída |
-| TASK-694 | Travar `unpay` e `undoPurchase` com adiantamento bloqueante, e fixar a exclusão com teste | backend | plan.md §4 | nenhum | Pendente |
+| TASK-694 | Travar `unpay` e `undoPurchase` com adiantamento bloqueante, e fixar a exclusão com teste | backend | plan.md §4 | nenhum | Concluída |
 | TASK-695 | Travar a edição (`update`) e o `stopRecurrence` com adiantamento bloqueante | backend | plan.md §4 | nenhum | Pendente |
 | TASK-696 | Criar as rotas de enviar e retirar o adiantamento (`QuotaPrepaymentController`) | backend | plan.md §5 | nenhum | Pendente |
 | TASK-697 | Criar as rotas de aceitar e recusar o adiantamento | backend | plan.md §5 | nenhum | Pendente |

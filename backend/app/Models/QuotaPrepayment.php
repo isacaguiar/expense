@@ -100,6 +100,19 @@ class QuotaPrepayment extends Model
             ->whereNull('withdrawn_at');
     }
 
+    /**
+     * Os candidatos a travar a parcela: aceito ou pendente (recusado e retirado ficam de fora). O pendente
+     * só trava enquanto o ciclo ainda decide, o que depende do ciclo e é conferido pelo
+     * `QuotaPrepaymentService::blocksQuotas`.
+     *
+     * @param  Builder<QuotaPrepayment>  $query
+     * @return Builder<QuotaPrepayment>
+     */
+    public function scopeBlocking(Builder $query): Builder
+    {
+        return $query->whereNull('refused_at')->whereNull('withdrawn_at');
+    }
+
     /** A parcela adiantada (âncora das travas). */
     public function quota(): BelongsTo
     {

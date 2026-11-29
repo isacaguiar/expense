@@ -106,6 +106,27 @@ class QuotaPrepaymentService
     }
 
     /**
+     * Alguma das parcelas `$quotaIds` tem adiantamento que impede mexer no pagamento ou na despesa (R6)?
+     * Trava o **aceito** (definitivo) e o **pendente de ciclo ainda decidível**; recusado, retirado e
+     * pendente expirado não travam.
+     *
+     * @param  iterable<int>  $quotaIds
+     */
+    public function blocksQuotas(Group $group, iterable $quotaIds): bool
+    {
+        $ids = collect($quotaIds)->all();
+
+        if ($ids === []) {
+            return false;
+        }
+
+        return QuotaPrepayment::blocking()->whereIn('quota_id', $ids)->get()->contains(
+            fn (QuotaPrepayment $prepayment) => $prepayment->status() === QuotaPrepayment::STATUS_ACCEPTED
+                || $this->isCycleDecidable($group, $prepayment->cycle_start)
+        );
+    }
+
+    /**
      * O estado a mostrar: o de `QuotaPrepayment::status()`, mais `expired` para o pendente cujo ciclo
      * deixou de aceitar decisão (D3). O recusado e o retirado não expiram: já estão fora do cálculo.
      */

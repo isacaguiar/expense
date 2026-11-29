@@ -13,6 +13,7 @@ use App\Services\CycleSealingService;
 use App\Services\CycleSummaryService;
 use App\Services\ExpensePaymentService;
 use App\Services\MemberResponsibleService;
+use App\Services\QuotaPrepaymentService;
 use App\Services\SettlementConfirmationService;
 use App\Support\BillingCycle;
 use App\Support\ClosingBreakdown;
@@ -1543,6 +1544,10 @@ class ExpenseController extends Controller
 
         if (! $quota || ! $quota->paid) {
             return response()->json(['error' => 'Esta despesa não está paga nessa competência.'], 422);
+        }
+
+        if (app(QuotaPrepaymentService::class)->blocksQuotas($group, [$quota->id])) {
+            return response()->json(['error' => 'Esta parcela tem adiantamento e não pode ser alterada.'], 422);
         }
 
         $previousProofPath = $quota->payment_proof_path;
