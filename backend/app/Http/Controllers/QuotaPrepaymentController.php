@@ -103,6 +103,68 @@ class QuotaPrepaymentController extends Controller
         return response()->json(['message' => 'Adiantamento retirado.']);
     }
 
+    /**
+     * `POST /expenses/{expenseId}/prepayment/accept`: o credor aceita o adiantamento de `user_id` na parcela
+     * do ciclo `cycles_ago`. A parte do devedor passa a sair do acerto. Ordem: 404 (despesa de fora), 422 de
+     * validação, **403** se quem chama não é o credor (no service, antes de qualquer consulta de parcela), 404
+     * sem adiantamento e 422 de estado (já decidido) e de ciclo (não decidível).
+     */
+    public function accept(Request $request, $expenseId)
+    {
+        [$expense, $data] = $this->decisionTarget($request, $expenseId);
+
+        try {
+            $prepayment = app(QuotaPrepaymentService::class)->accept($expense, (int) $data['user_id'], (int) auth()->id(), (int) ($data['cycles_ago'] ?? 0));
+        } catch (PrepaymentRefused $e) {
+            return response()->json(['error' => $e->getMessage()], 422);
+        }
+
+        return response()->json(['message' => 'Adiantamento aceito.', 'status' => $prepayment->status()]);
+    }
+
+    /**
+     * `POST /expenses/{expenseId}/prepayment/refuse`: o mesmo corpo e a mesma ordem de `accept`, mais o
+     * `reason` opcional (até 500). Grava a recusa e o motivo; **não apaga a linha nem o arquivo**: quem
+     * enviou reenvia (volta a pendente) ou retira.
+     */
+    public function refuse(Request $request, $expenseId)
+    {
+        [$expense, $data] = $this->decisionTarget($request, $expenseId, ['reason' => 'nullable|string|max:500']);
+
+        try {
+            $prepayment = app(QuotaPrepaymentService::class)->refuse(
+                $expense,
+                (int) $data['user_id'],
+                (int) auth()->id(),
+                (int) ($data['cycles_ago'] ?? 0),
+                $data['reason'] ?? null
+            );
+        } catch (PrepaymentRefused $e) {
+            return response()->json(['error' => $e->getMessage()], 422);
+        }
+
+        return response()->json(['message' => 'Adiantamento recusado.', 'status' => $prepayment->status()]);
+    }
+
+    /**
+     * O preâmbulo de `accept` e `refuse`: despesa (404) e corpo (422). O 403 de quem não é o credor é a
+     * primeira coisa que o service faz, antes de consultar parcela ou adiantamento.
+     *
+     * @param  array<string, mixed>  $extraRules
+     * @return array{0: Expense, 1: array<string, mixed>}
+     */
+    private function decisionTarget(Request $request, $expenseId, array $extraRules = []): array
+    {
+        $expense = $this->findExpenseForMember($expenseId);
+
+        $data = $request->validate([
+            'user_id' => 'required|integer|exists:ex_users,id',
+            'cycles_ago' => 'nullable|integer',
+        ] + $extraRules);
+
+        return [$expense, $data];
+    }
+
     /** A despesa não excluída, de um grupo de que o usuário é membro (404 senão). */
     private function findExpenseForMember($expenseId): Expense
     {

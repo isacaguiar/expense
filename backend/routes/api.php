@@ -88,6 +88,8 @@ Route::middleware('jwt.auth')->group(function () {
     // Adiantamento de parcela: o devedor paga a parte dele antes de o ciclo fechar (feature 20261129-adiantamento-de-parcela).
     Route::post('/expenses/{expenseId}/prepayment', [QuotaPrepaymentController::class, 'store']);
     Route::delete('/expenses/{expenseId}/prepayment', [QuotaPrepaymentController::class, 'destroy']);
+    Route::post('/expenses/{expenseId}/prepayment/accept', [QuotaPrepaymentController::class, 'accept']);
+    Route::post('/expenses/{expenseId}/prepayment/refuse', [QuotaPrepaymentController::class, 'refuse']);
     Route::post('/groups/{groupId}/settlements/confirm', [ExpenseController::class, 'confirmSettlement']);
     // O credor decide sobre o comprovante que um responsável enviou (feature 20261110-quem-paga-se-declara-e-credor-recusa).
     Route::post('/groups/{groupId}/settlements/accept', [SettlementDecisionController::class, 'accept']);

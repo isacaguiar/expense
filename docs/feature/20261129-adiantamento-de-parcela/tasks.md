@@ -15,7 +15,7 @@ Maior TASK usada antes desta feature: TASK-689 (conferido em `docs/` inteiro). E
 | TASK-694 | Travar `unpay` e `undoPurchase` com adiantamento bloqueante, e fixar a exclusão com teste | backend | plan.md §4 | nenhum | Concluída |
 | TASK-695 | Travar a edição (`update`) e o `stopRecurrence` com adiantamento bloqueante | backend | plan.md §4 | nenhum | Concluída |
 | TASK-696 | Criar as rotas de enviar e retirar o adiantamento (`QuotaPrepaymentController`) | backend | plan.md §5 | nenhum | Concluída |
-| TASK-697 | Criar as rotas de aceitar e recusar o adiantamento | backend | plan.md §5 | nenhum | Pendente |
+| TASK-697 | Criar as rotas de aceitar e recusar o adiantamento | backend | plan.md §5 | nenhum | Concluída |
 | TASK-698 | Decorar `summary`, `close` e `reopen` com `prepayments` e `canPrepay` (`withPrepayments`) | backend | plan.md §5 | nenhum | Pendente |
 | TASK-699 | Criar os avisos de sino `prepaymentSubmitted` e `prepaymentDecided` e ligá-los às rotas | backend | plan.md §6 | nenhum | Pendente |
 | TASK-700 | Acrescentar `my_share_prepaid` e `prepayment` aos `my_items` do Painel e fixar a reconciliação `owe` × `settlements` | backend | plan.md §8 | nenhum | Pendente |
