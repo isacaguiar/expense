@@ -8,7 +8,7 @@ Maior TASK usada antes desta feature: TASK-689 (conferido em `docs/` inteiro). E
 
 | ID | Título | Tipo | Plan ref | Gate humano | Status |
 |---|---|---|---|---|---|
-| TASK-690 | Criar a migration, o model e a factory de `ex_quota_prepayments` | backend | plan.md §1 | antes do deploy/migration em produção (aplica no merge em `main`, ADR-008) | Pendente |
+| TASK-690 | Criar a migration, o model e a factory de `ex_quota_prepayments` | backend | plan.md §1 | antes do deploy/migration em produção (aplica no merge em `main`, ADR-008) | Concluída |
 | TASK-691 | Implementar `QuotaPrepaymentService` (elegibilidade, estado derivado, envio, decisão, retirada) e `PrepaymentRefused` | backend | plan.md §2 | nenhum | Pendente |
 | TASK-692 | Descontar o adiantamento aceito no `CycleSummaryService` (`quotaId` em `entries`, desconto em `compute`, campo `prepaid`) | backend | plan.md §3 | nenhum | Pendente |
 | TASK-693 | Descontar `prepaid` no `ClosingBreakdown` | backend | plan.md §3 | nenhum | Pendente |
