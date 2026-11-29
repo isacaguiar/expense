@@ -142,6 +142,22 @@ class QuotaPrepaymentService
     }
 
     /**
+     * Todas as recusas do envio, **sem gravar nada**, para o controller poder recusar antes de gravar o
+     * arquivo: 403 de quem não pode enviar, 422 da parcela e do ciclo e 422 de adiantamento aceito ou
+     * pendente. `submit` repete as checagens sob a trava (a corrida entre esta leitura e a gravação).
+     *
+     * @throws PrepaymentRefused
+     */
+    public function assertSendable(Expense $expense, int $debtorId, int $cyclesAgo, int $senderId): void
+    {
+        abort_unless($this->canSend((int) $expense->group_id, $senderId, $debtorId), 403, 'Só o devedor, ou quem paga por ele, pode adiantar esta parte.');
+
+        $quota = $this->prepayableQuota($expense, $debtorId, $cyclesAgo);
+
+        $this->assertCanBeSent(QuotaPrepayment::where('quota_id', $quota->id)->where('user_id', $debtorId)->first());
+    }
+
+    /**
      * Cria o adiantamento ou reaproveita a linha recusada ou retirada (R3: uma por parcela e participante).
      * O arquivo novo (`$path`) já foi gravado por quem chama, que o apaga se isto lançar; o arquivo da linha
      * anterior só é apagado **depois** de o banco apontar para o novo, e só se nenhuma outra linha o usa.

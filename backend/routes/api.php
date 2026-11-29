@@ -16,6 +16,7 @@ use App\Http\Controllers\OverviewController;
 use App\Http\Controllers\PixController;
 use App\Http\Controllers\PreRegisterController;
 use App\Http\Controllers\ProofDownloadController;
+use App\Http\Controllers\QuotaPrepaymentController;
 use App\Http\Controllers\SettlementDecisionController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\UserPhotoController;
@@ -84,6 +85,9 @@ Route::middleware('jwt.auth')->group(function () {
     Route::post('/expenses/{expenseId}/unpay', [ExpenseController::class, 'unpay']);
     Route::post('/expenses/{expenseId}/undo-purchase', [ExpenseController::class, 'undoPurchase']);
     Route::post('/expenses/{expenseId}/payment-proof', [ExpenseController::class, 'updatePaymentProof']);
+    // Adiantamento de parcela: o devedor paga a parte dele antes de o ciclo fechar (feature 20261129-adiantamento-de-parcela).
+    Route::post('/expenses/{expenseId}/prepayment', [QuotaPrepaymentController::class, 'store']);
+    Route::delete('/expenses/{expenseId}/prepayment', [QuotaPrepaymentController::class, 'destroy']);
     Route::post('/groups/{groupId}/settlements/confirm', [ExpenseController::class, 'confirmSettlement']);
     // O credor decide sobre o comprovante que um responsável enviou (feature 20261110-quem-paga-se-declara-e-credor-recusa).
     Route::post('/groups/{groupId}/settlements/accept', [SettlementDecisionController::class, 'accept']);
