@@ -4,7 +4,7 @@ ID: 075
 Origem: conversa de 2026-10-09 (Norma e Isac pagaram à vista, fora do app, as parcelas da construção); `backend/app/Http/Controllers/ExpenseController.php` (`computeCycleSummary`, `collectCycleEntries`, `confirmSettlement`)
 Criado em: 2026-10-09
 Prioridade: ALTA
-Status: Aberto
+Status: Promovido para TASK-690
 
 ## Descrição
 Hoje o app só sabe de dois estados: a parcela inteira está "paga" (o credor confirma, `pay()`), ou o devedor confirma o **acerto do ciclo** inteiro, o valor líquido par a par (`confirmSettlement`). Não existe "o devedor X já pagou a parte dele nesta despesa". Por isso o app cobra de novo o que foi pago por fora, e um `UPDATE` no banco não resolve quando há outras pessoas no rateio: `ex_quotas.paid` e `born_paid` valem para a parcela inteira (marcar perdoaria os demais), e a parte de cada um vem de `valor da parcela ÷ participantes` de `ex_expenses_payers`, que é por despesa (tirar alguém do rateio faria os outros pagarem mais e mudaria o histórico). O acerto também ignora `paid`: só `born_paid=1` tira a dívida da conta (`:1229-1235`).
