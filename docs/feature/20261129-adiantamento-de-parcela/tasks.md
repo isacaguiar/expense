@@ -10,7 +10,7 @@ Maior TASK usada antes desta feature: TASK-689 (conferido em `docs/` inteiro). E
 |---|---|---|---|---|---|
 | TASK-690 | Criar a migration, o model e a factory de `ex_quota_prepayments` | backend | plan.md §1 | antes do deploy/migration em produção (aplica no merge em `main`, ADR-008) | Concluída |
 | TASK-691 | Implementar `QuotaPrepaymentService` (elegibilidade, estado derivado, envio, decisão, retirada) e `PrepaymentRefused` | backend | plan.md §2 | nenhum | Concluída |
-| TASK-692 | Descontar o adiantamento aceito no `CycleSummaryService` (`quotaId` em `entries`, desconto em `compute`, campo `prepaid`) | backend | plan.md §3 | nenhum | Pendente |
+| TASK-692 | Descontar o adiantamento aceito no `CycleSummaryService` (`quotaId` em `entries`, desconto em `compute`, campo `prepaid`) | backend | plan.md §3 | nenhum | Concluída |
 | TASK-693 | Descontar `prepaid` no `ClosingBreakdown` | backend | plan.md §3 | nenhum | Pendente |
 | TASK-694 | Travar `unpay` e `undoPurchase` com adiantamento bloqueante, e fixar a exclusão com teste | backend | plan.md §4 | nenhum | Pendente |
 | TASK-695 | Travar a edição (`update`) e o `stopRecurrence` com adiantamento bloqueante | backend | plan.md §4 | nenhum | Pendente |
