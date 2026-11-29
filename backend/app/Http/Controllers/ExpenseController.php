@@ -33,6 +33,9 @@ use Illuminate\Validation\ValidationException;
 
 class ExpenseController extends Controller
 {
+    /** Campos do `update` que mexem no valor, na parte de alguém, no credor ou na data (travados com adiantamento). */
+    private const PREPAYMENT_LOCKED_FIELDS = ['payers', 'user_payer_id', 'total_value', 'date_payment', 'expense_type', 'installments', 'quotas'];
+
     public function indexByGroup($groupId, Request $request)
     {
         $group = Group::findOrFail($groupId);
@@ -235,6 +238,14 @@ class ExpenseController extends Controller
             'quotas.*.number' => 'required_with:quotas|integer',
             'quotas.*.value_quota' => 'required_with:quotas|numeric|min:0',
         ]);
+
+        // Adiantamento aceito (ou pendente de ciclo decidível) é definitivo: o que muda o valor, a
+        // parte de alguém, o credor ou a data da parcela fica travado. A descrição segue livre
+        // (feature 20261129-adiantamento-de-parcela, plan §4, R6).
+        if (array_intersect(self::PREPAYMENT_LOCKED_FIELDS, array_keys($data)) !== []
+            && app(QuotaPrepaymentService::class)->blocksQuotas($expense->group, $expense->quotas()->pluck('id'))) {
+            return response()->json(['error' => 'Esta despesa tem adiantamento e não pode ser alterada.'], 422);
+        }
 
         $changingType = array_key_exists('expense_type', $data);
 
@@ -938,6 +949,12 @@ class ExpenseController extends Controller
 
         if (BillingCycle::statusFor($group->closing_day, $cutoff, Carbon::now()) === 'closed') {
             return response()->json(['error' => 'Não é possível interromper a recorrência em um ciclo já fechado.'], 422);
+        }
+
+        // O corte tira do ciclo as ocorrências a partir dele; uma com adiantamento não pode sumir.
+        $droppedQuotaIds = $expense->quotas()->where('date_expected', '>=', $cutoff->toDateString())->pluck('id');
+        if (app(QuotaPrepaymentService::class)->blocksQuotas($group, $droppedQuotaIds)) {
+            return response()->json(['error' => 'Esta despesa tem adiantamento nessa competência e a recorrência não pode ser interrompida aí.'], 422);
         }
 
         $expense->update(['fixed_recurrence_ends_at' => $cutoff]);
