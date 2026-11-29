@@ -1,0 +1,367 @@
+<?php
+
+namespace App\Services;
+
+use App\Exceptions\PrepaymentRefused;
+use App\Models\Expense;
+use App\Models\Group;
+use App\Models\GroupCycleSnapshot;
+use App\Models\Quota;
+use App\Models\QuotaPrepayment;
+use App\Models\SettlementConfirmation;
+use App\Support\BillingCycle;
+use App\Support\ProofStorage;
+use Carbon\Carbon;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Regras do adiantamento de parcela (feature 20261129-adiantamento-de-parcela, plan §2): o devedor paga,
+ * antes de o ciclo fechar, a própria parte de uma parcela que o credor já marcou como paga; o credor
+ * aceita ou recusa; quem enviou, ou o devedor, retira. Não conhece HTTP: o controller orquestra a
+ * autorização, o arquivo e os avisos.
+ *
+ * Só o adiantamento **aceito** entra no cálculo do acerto (`CycleSummaryService`); este serviço decide os
+ * estados e as elegibilidades. O estado `expired` (pendente cujo ciclo deixou de aceitar decisão) é
+ * derivado aqui, sem job: veja `statusFor`.
+ */
+class QuotaPrepaymentService
+{
+    /**
+     * Quem pode enviar o adiantamento de `$debtorId`: ele mesmo, ou quem paga por ele (R5 do vínculo
+     * "quem paga por quem"). O controller usa o veredito para o 403 antes de qualquer outra consulta.
+     */
+    public function canSend(int $groupId, int $senderId, int $debtorId): bool
+    {
+        return $senderId === $debtorId
+            || app(MemberResponsibleService::class)->canPayFor($groupId, $senderId, $debtorId);
+    }
+
+    /**
+     * A parte do devedor na parcela, arredondada a 2 casas (D8): `value_quota ÷ participantes`, o mesmo
+     * divisor de `CycleSummaryService::compute`.
+     */
+    public function amountFor(Expense $expense, Quota $quota): float
+    {
+        return round((float) $quota->value_quota / max($expense->payers()->count(), 1), 2);
+    }
+
+    /**
+     * A parcela do ciclo `$cyclesAgo` (negativo para o futuro) que `$debtorId` pode adiantar, ou
+     * `PrepaymentRefused`. Confere, nesta ordem: a parcela existe (sem materializar ocorrência Fixa), está
+     * paga e não nasceu paga, o devedor participa e não é o credor, o ciclo ainda aceita adiantamento e o
+     * ciclo não tem acerto confirmado (A3 do plan: o `reopen` não apaga as confirmações).
+     *
+     * @throws PrepaymentRefused
+     */
+    public function prepayableQuota(Expense $expense, int $debtorId, int $cyclesAgo): Quota
+    {
+        if ($expense->deleted) {
+            throw new PrepaymentRefused('Esta despesa foi excluída.');
+        }
+
+        $group = $expense->group;
+        $cycle = BillingCycle::cycleFor($group->closing_day, Carbon::now(), $cyclesAgo);
+
+        $quota = $expense->quotas()
+            ->whereBetween('date_expected', [$cycle['start']->toDateString(), $cycle['end']->toDateString()])
+            ->orderBy('number')
+            ->first();
+
+        if ($quota === null) {
+            throw new PrepaymentRefused('Não há parcela desta despesa nesta competência.');
+        }
+
+        if (! $quota->paid) {
+            throw new PrepaymentRefused('A parcela ainda não foi paga pelo credor.');
+        }
+
+        if ($quota->born_paid) {
+            throw new PrepaymentRefused('Esta parcela já nasceu paga: não há o que adiantar.');
+        }
+
+        if (! $expense->payers()->where('ex_users.id', $debtorId)->exists()) {
+            throw new PrepaymentRefused('Só quem participa da despesa pode adiantar a parte dela.');
+        }
+
+        if ($debtorId === (int) $expense->user_payer_id) {
+            throw new PrepaymentRefused('O credor da despesa não adianta a própria parte.');
+        }
+
+        $blocked = $this->cycleBlock($group, $cycle['start']);
+        if ($blocked !== null) {
+            throw new PrepaymentRefused($blocked);
+        }
+
+        return $quota;
+    }
+
+    /**
+     * O ciclo que começa em `$cycleStart` ainda aceita envio e decisão de adiantamento? Não aceita se está
+     * fechado (por data ou manualmente), selado ou já tem comprovante de acerto de qualquer par.
+     */
+    public function isCycleDecidable(Group $group, Carbon $cycleStart): bool
+    {
+        return $this->cycleBlock($group, $cycleStart) === null;
+    }
+
+    /**
+     * O estado a mostrar: o de `QuotaPrepayment::status()`, mais `expired` para o pendente cujo ciclo
+     * deixou de aceitar decisão (D3). O recusado e o retirado não expiram: já estão fora do cálculo.
+     */
+    public function statusFor(QuotaPrepayment $prepayment, Group $group): string
+    {
+        $status = $prepayment->status();
+
+        if ($status === QuotaPrepayment::STATUS_PENDING && ! $this->isCycleDecidable($group, $prepayment->cycle_start)) {
+            return 'expired';
+        }
+
+        return $status;
+    }
+
+    /**
+     * Cria o adiantamento ou reaproveita a linha recusada ou retirada (R3: uma por parcela e participante).
+     * O arquivo novo (`$path`) já foi gravado por quem chama, que o apaga se isto lançar; o arquivo da linha
+     * anterior só é apagado **depois** de o banco apontar para o novo, e só se nenhuma outra linha o usa.
+     *
+     * Com a linha existente travada e relida: o aceito não se reenvia e o pendente precisa ser retirado
+     * antes. Só se trava a linha que já existe (`$hadRow`): travar um par sem linha tomaria um gap lock, e
+     * dois primeiros envios ao mesmo tempo se travariam um ao outro; o segundo cai no índice único.
+     *
+     * @return array{prepayment: QuotaPrepayment, resent: bool} `resent` é verdadeiro quando a linha anterior
+     *                                                          estava recusada (o credor é avisado de novo)
+     *
+     * @throws PrepaymentRefused
+     */
+    public function submit(Expense $expense, int $debtorId, int $cyclesAgo, int $senderId, string $path, ?string $note): array
+    {
+        abort_unless($this->canSend((int) $expense->group_id, $senderId, $debtorId), 403, 'Só o devedor, ou quem paga por ele, pode adiantar esta parte.');
+
+        $quota = $this->prepayableQuota($expense, $debtorId, $cyclesAgo);
+        $hadRow = QuotaPrepayment::where('quota_id', $quota->id)->where('user_id', $debtorId)->exists();
+
+        try {
+            [$prepayment, $previousPath, $resent] = DB::transaction(function () use ($expense, $quota, $debtorId, $senderId, $path, $note, $hadRow) {
+                $current = $hadRow
+                    ? QuotaPrepayment::where('quota_id', $quota->id)->where('user_id', $debtorId)->lockForUpdate()->first()
+                    : null;
+
+                $this->assertCanBeSent($current);
+
+                $attributes = [
+                    'group_id' => $expense->group_id,
+                    'quota_id' => $quota->id,
+                    'expense_id' => $expense->id,
+                    'user_id' => $debtorId,
+                    'creditor_id' => $expense->user_payer_id,
+                    'sent_by' => $senderId,
+                    'cycle_start' => BillingCycle::cycleFor($expense->group->closing_day, $quota->date_expected)['start']->toDateString(),
+                    'amount' => $this->amountFor($expense, $quota),
+                    'proof_path' => $path,
+                    'note' => $note,
+                    'sent_at' => Carbon::now(),
+                    'accepted_at' => null,
+                    'refused_at' => null,
+                    'withdrawn_at' => null,
+                    'refusal_reason' => null,
+                ];
+
+                if ($current === null) {
+                    return [QuotaPrepayment::create($attributes), null, false];
+                }
+
+                $previousPath = $current->proof_path;
+                $resent = $current->status() === QuotaPrepayment::STATUS_REFUSED;
+                $current->forceFill($attributes)->save();
+
+                return [$current, $previousPath, $resent];
+            });
+        } catch (QueryException $e) {
+            // Dois primeiros envios ao mesmo tempo: o segundo bate no índice único (quota_id, user_id).
+            if (! $hadRow && str_contains($e->getMessage(), 'quota_prepayments_quota_user_unique')) {
+                throw new PrepaymentRefused('Já existe um adiantamento desta parte.');
+            }
+
+            throw $e;
+        }
+
+        if ($previousPath !== null && $previousPath !== $path) {
+            ProofStorage::deleteIfUnreferenced($previousPath);
+        }
+
+        return ['prepayment' => $prepayment, 'resent' => $resent];
+    }
+
+    /**
+     * O credor `$creditorId` aceita o adiantamento de `$debtorId`. Só de `pending`; grava `accepted_at`
+     * com a linha travada e relida (dois aceites ao mesmo tempo dão um sucesso e uma recusa) e as
+     * elegibilidades do ciclo conferidas de novo sob a trava.
+     *
+     * @throws PrepaymentRefused
+     */
+    public function accept(Expense $expense, int $debtorId, int $creditorId, int $cyclesAgo): QuotaPrepayment
+    {
+        return $this->decide($expense, $debtorId, $creditorId, $cyclesAgo, ['accepted_at' => Carbon::now()], 'Este adiantamento foi recusado: quem enviou precisa reenviar.');
+    }
+
+    /**
+     * O credor recusa o adiantamento: grava `refused_at` e o motivo opcional. **Não apaga a linha nem o
+     * arquivo** (D6): quem enviou reenvia ou retira.
+     *
+     * @throws PrepaymentRefused
+     */
+    public function refuse(Expense $expense, int $debtorId, int $creditorId, int $cyclesAgo, ?string $reason = null): QuotaPrepayment
+    {
+        return $this->decide($expense, $debtorId, $creditorId, $cyclesAgo, ['refused_at' => Carbon::now(), 'refusal_reason' => $reason], 'Este adiantamento já foi recusado.');
+    }
+
+    /**
+     * Quem enviou o adiantamento, ou o devedor, o retira enquanto ele está pendente ou recusado (D7); o
+     * aceito, nunca. Grava `withdrawn_at` (a linha fica, sem hard delete) e, **depois** da transação, apaga
+     * o arquivo se nenhuma outra linha o usa. 403 para quem não é nenhum dos dois.
+     *
+     * @throws PrepaymentRefused
+     */
+    public function withdraw(Expense $expense, int $debtorId, int $callerId, int $cyclesAgo): QuotaPrepayment
+    {
+        $path = null;
+
+        $prepayment = DB::transaction(function () use ($expense, $debtorId, $callerId, $cyclesAgo, &$path) {
+            $prepayment = $this->lockedPrepayment($expense, $debtorId, $cyclesAgo);
+
+            abort_unless(
+                $callerId === (int) $prepayment->sent_by || $callerId === (int) $prepayment->user_id,
+                403,
+                'Só quem enviou o adiantamento ou o devedor pode retirá-lo.'
+            );
+
+            match ($prepayment->status()) {
+                QuotaPrepayment::STATUS_ACCEPTED => throw new PrepaymentRefused('Este adiantamento já foi aceito e não pode ser retirado.'),
+                QuotaPrepayment::STATUS_WITHDRAWN => throw new PrepaymentRefused('Este adiantamento já foi retirado.'),
+                default => null,
+            };
+
+            $this->recordDecision($prepayment, ['withdrawn_at' => Carbon::now()]);
+            $path = $prepayment->proof_path;
+
+            return $prepayment;
+        });
+
+        ProofStorage::deleteIfUnreferenced($path);
+
+        return $prepayment;
+    }
+
+    /**
+     * A parte comum de aceitar e recusar: só o credor da despesa (403 para os demais), só de `pending`.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    private function decide(Expense $expense, int $debtorId, int $creditorId, int $cyclesAgo, array $attributes, string $whenRefused): QuotaPrepayment
+    {
+        abort_unless($creditorId === (int) $expense->user_payer_id, 403, 'Só o credor desta despesa pode decidir o adiantamento.');
+
+        return DB::transaction(function () use ($expense, $debtorId, $cyclesAgo, $attributes, $whenRefused) {
+            $prepayment = $this->lockedPrepayment($expense, $debtorId, $cyclesAgo);
+
+            match ($prepayment->status()) {
+                QuotaPrepayment::STATUS_ACCEPTED => throw new PrepaymentRefused('Este adiantamento já foi aceito.'),
+                QuotaPrepayment::STATUS_REFUSED => throw new PrepaymentRefused($whenRefused),
+                QuotaPrepayment::STATUS_WITHDRAWN => throw new PrepaymentRefused('Este adiantamento foi retirado.'),
+                default => null,
+            };
+
+            $this->recordDecision($prepayment, $attributes);
+
+            return $prepayment;
+        });
+    }
+
+    /**
+     * O adiantamento do devedor na parcela do ciclo, travado (dentro da transação) e **relido**, com as
+     * elegibilidades conferidas de novo sob a trava (F6 do acerto). 404 se a parcela não tem adiantamento
+     * dele; 422 se o ciclo deixou de aceitar decisão.
+     *
+     * @throws PrepaymentRefused
+     */
+    private function lockedPrepayment(Expense $expense, int $debtorId, int $cyclesAgo): QuotaPrepayment
+    {
+        $cycle = BillingCycle::cycleFor($expense->group->closing_day, Carbon::now(), $cyclesAgo);
+
+        $quotaIds = $expense->quotas()
+            ->whereBetween('date_expected', [$cycle['start']->toDateString(), $cycle['end']->toDateString()])
+            ->pluck('id');
+
+        $prepayment = QuotaPrepayment::whereIn('quota_id', $quotaIds)
+            ->where('user_id', $debtorId)
+            ->lockForUpdate()
+            ->first();
+
+        abort_if($prepayment === null, 404);
+
+        $this->prepayableQuota($expense, $debtorId, $cyclesAgo);
+
+        return $prepayment;
+    }
+
+    /**
+     * Só se envia onde não há adiantamento, ou onde o anterior foi recusado ou retirado: o aceito é
+     * definitivo e o pendente precisa ser retirado antes.
+     *
+     * @throws PrepaymentRefused
+     */
+    private function assertCanBeSent(?QuotaPrepayment $current): void
+    {
+        match ($current?->status()) {
+            QuotaPrepayment::STATUS_ACCEPTED => throw new PrepaymentRefused('Este adiantamento já foi aceito.'),
+            QuotaPrepayment::STATUS_PENDING => throw new PrepaymentRefused('Já há um adiantamento aguardando o credor: retire-o para enviar outro.'),
+            default => null,
+        };
+    }
+
+    /** Por que o ciclo que começa em `$cycleStart` não aceita adiantamento, ou nulo se aceita. */
+    private function cycleBlock(Group $group, Carbon $cycleStart): ?string
+    {
+        if (BillingCycle::statusFor($group->closing_day, $cycleStart, Carbon::now()) === 'closed') {
+            return 'A competência desta parcela já foi fechada.';
+        }
+
+        $snapshot = GroupCycleSnapshot::where('group_id', $group->id)
+            ->where('cycle_start', $cycleStart->toDateString())
+            ->first();
+
+        if ($snapshot?->isSealed()) {
+            return 'Esta competência já foi encerrada.';
+        }
+
+        if ($snapshot?->isManuallyClosedAndActive()) {
+            return 'A competência desta parcela já foi fechada.';
+        }
+
+        $hasSettlementProof = SettlementConfirmation::where('group_id', $group->id)
+            ->where('cycle_start', $cycleStart->toDateString())
+            ->exists();
+
+        if ($hasSettlementProof) {
+            return 'O acerto desta competência já tem comprovante: não dá mais para adiantar.';
+        }
+
+        return null;
+    }
+
+    /**
+     * Grava a decisão (`accepted_at`, `refused_at` ou `withdrawn_at`) por `UPDATE` do query builder, que
+     * **não lista `sent_at`**, a data de **envio** (item 147: com `explicit_defaults_for_timestamp` desligado
+     * uma coluna `timestamp` ganha `ON UPDATE CURRENT_TIMESTAMP`). Depois o model da memória recebe os
+     * valores e fica sem atributo pendente.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    private function recordDecision(QuotaPrepayment $prepayment, array $attributes): void
+    {
+        QuotaPrepayment::whereKey($prepayment->getKey())->update($attributes);
+
+        $prepayment->forceFill($attributes)->syncOriginal();
+    }
+}
