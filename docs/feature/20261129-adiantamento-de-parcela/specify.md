@@ -1,6 +1,6 @@
 # Specify — Adiantamento de parcela
 
-> Feature: o devedor paga, antes do fechamento do ciclo, a parte dele numa parcela que o credor já registrou como paga, e o acerto do ciclo da parcela passa a descontá-la. Origem: pergunta de um usuário ("posso antecipar uma parcela?") e o item 075 do backlog (`docs/backlog/pagamento-individual-por-despesa.md`), promovido por ele em 2026-11-29 **com a D6 aceitando ciclo futuro**; o item 076 (quitar várias parcelas de uma vez) fica de fora.
+> Feature: o devedor paga, antes do fechamento do ciclo, a parte dele numa parcela que o credor já registrou como paga, e o acerto do ciclo da parcela passa a descontá-la. Origem: pergunta de um usuário ("posso antecipar uma parcela?") e o item 075 do backlog (`docs/backlog/concluidos/pagamento-individual-por-despesa.md`), promovido por ele em 2026-11-29 **com a D6 aceitando ciclo futuro**; o item 076 (quitar várias parcelas de uma vez) fica de fora.
 
 Versão: 1.1 · Criado em: 20261129 · v1.1 em 20261130 (regras R13 a R16 vindas do plan; desvios de D11)
 
