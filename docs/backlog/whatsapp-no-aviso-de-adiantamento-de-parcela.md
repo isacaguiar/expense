@@ -1,7 +1,7 @@
 # WhatsApp no aviso de adiantamento de parcela
 
 ID: 168
-Origem: docs/feature/20261129-adiantamento-de-parcela/plan.md §6 e P5 (desvio de D11, specify R15)
+Origem: docs/feature/concluidas/202611/20261129-adiantamento-de-parcela/plan.md §6 e P5 (desvio de D11, specify R15)
 Criado em: 2026-11-30
 Prioridade: BAIXA
 Status: Aberto

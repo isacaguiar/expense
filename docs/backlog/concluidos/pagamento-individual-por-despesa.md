@@ -59,6 +59,6 @@ Tipo sugerido: backend + frontend
 
 ## Resolução
 Concluído em: 2026-11-30
-Feature: docs/feature/concluidas/202611/20261129-adiantamento-de-parcela/   (a pasta migra para lá quando o PR mergear em `dev` — `ADR-009`)
+Feature: docs/feature/concluidas/202611/20261129-adiantamento-de-parcela/   (arquivada após o merge do PR #322 em `dev` — `ADR-009`)
 Tasks: TASK-690 a TASK-707
 PRs: https://github.com/isacaguiar/expense/pull/322
