@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Quota;
+use App\Models\QuotaPrepayment;
 use App\Models\SettlementConfirmation;
 use App\Models\SettlementProofEntry;
 use App\Support\ProofStorage;
@@ -67,6 +68,14 @@ class ProofDownloadController extends Controller
             $entry = SettlementProofEntry::find($id);
             if ($entry && (int) $entry->group_id === $groupId) {
                 $path = $entry->proof_path;
+            }
+        } elseif ($type === 'prepayment') {
+            // Adiantamento de parcela (feature 20261129-adiantamento-de-parcela): como no histórico, a assinatura
+            // é a autorização (a URL só é emitida ao credor, ao devedor e a quem enviou); aqui se revalida o par
+            // adiantamento × grupo e que ele não foi retirado.
+            $prepayment = QuotaPrepayment::find($id);
+            if ($prepayment && (int) $prepayment->group_id === $groupId && $prepayment->withdrawn_at === null) {
+                $path = $prepayment->proof_path;
             }
         } else {
             abort(404);

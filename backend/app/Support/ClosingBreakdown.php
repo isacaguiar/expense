@@ -13,13 +13,17 @@ use Illuminate\Support\Collection;
  * Classe pura (array entra, array sai), como `BillingCycle`: não consulta banco
  * nem HTTP, e a regra de divisão fica no backend, não no cliente.
  * Ver docs/feature/concluidas/202610/20261006-relatorios-acompanhamento-fechamento/plan.md §2.2.
+ *
+ * O adiantamento **aceito** de uma parcela (`prepaid`, feature 20261129-adiantamento-de-parcela, plan §3) já
+ * quitou parte da dívida: sai da fatia do devedor, o mesmo desconto de `CycleSummaryService::compute`, para
+ * o relatório reconciliar com `settlements`. O que o credor adiantou (`advanced_total`) não muda.
  */
 class ClosingBreakdown
 {
     /**
      * @param  array<int, array<string, mixed>>  $expenses  `expenses` no formato de `summary`, ao vivo ou de snapshot.
      *                                                      Campos lidos: `value`, `bornPaid`, `userPayerId`, `payerName`,
-     *                                                      `participantDetails` e `participants`. Snapshot antigo pode
+     *                                                      `participantDetails`, `participants` e `prepaid`. Snapshot antigo pode
      *                                                      não ter `userPayerId`, `participantDetails` nem `bornPaid`.
      * @param  Collection<int, array{id: int, name: string, avatarUrl: ?string}>  $members  Membros do grupo, para resolver
      *                                                                                      id e avatar quando o snapshot só
@@ -52,6 +56,12 @@ class ClosingBreakdown
             $participants = self::participantsOf($expense, $byName);
             $slice = $value / max(count($participants), 1);
 
+            // `[userId => amount]` dos adiantamentos aceitos; ausente em snapshot antigo e em despesa sem aceito.
+            $prepaid = [];
+            foreach ($expense['prepaid'] ?? [] as $entry) {
+                $prepaid[(int) $entry['userId']] = (float) $entry['amount'];
+            }
+
             $creditors[$creditorKey] ??= ['creditor' => $creditor, 'advanced' => 0.0, 'debtors' => []];
             $creditors[$creditorKey]['advanced'] += $value;
 
@@ -62,17 +72,27 @@ class ClosingBreakdown
                 }
 
                 $debtorKey = self::keyOf($participant);
-                $creditors[$creditorKey]['debtors'][$debtorKey] ??= ['person' => $participant, 'amount' => 0.0];
+                $creditors[$creditorKey]['debtors'][$debtorKey] ??= ['person' => $participant, 'amount' => 0.0, 'discounted' => false];
+
+                $discount = $participant['id'] !== null ? ($prepaid[$participant['id']] ?? 0.0) : 0.0;
+                $creditors[$creditorKey]['debtors'][$debtorKey]['discounted'] = $creditors[$creditorKey]['debtors'][$debtorKey]['discounted'] || $discount > 0;
+
                 // Soma a fatia sem arredondar: arredondar por despesa deixaria o
-                // total de um par fora do que o acerto líquido reconcilia.
-                $creditors[$creditorKey]['debtors'][$debtorKey]['amount'] += $slice;
+                // total de um par fora do que o acerto líquido reconcilia. O adiantamento aceito sai dela.
+                $creditors[$creditorKey]['debtors'][$debtorKey]['amount'] += $slice - $discount;
             }
         }
 
         $rows = array_map(function (array $row): array {
+            // Quem quitou tudo adiantando não aparece com R$ 0,00 devendo; quem nunca adiantou segue como sempre.
+            $owing = array_filter(
+                $row['debtors'],
+                fn (array $debtor) => ! $debtor['discounted'] || round($debtor['amount'], 2) > 0
+            );
+
             $debtors = array_map(
                 fn (array $debtor) => $debtor['person'] + ['amount' => round($debtor['amount'], 2)],
-                array_values($row['debtors'])
+                array_values($owing)
             );
 
             usort($debtors, fn (array $a, array $b) => [$b['amount'], $a['name']] <=> [$a['amount'], $b['name']]);

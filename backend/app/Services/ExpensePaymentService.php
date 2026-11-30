@@ -105,6 +105,11 @@ class ExpensePaymentService
                 throw new PurchaseUndoRefused('O ciclo desta compra já foi encerrado; o pagamento não pode mais ser desfeito.');
             }
 
+            // Cobre as parcelas futuras, que o `unpay` por ocorrência não alcança (plan §4).
+            if (app(QuotaPrepaymentService::class)->blocksQuotas($expense->group, $eligible->pluck('id'))) {
+                throw new PurchaseUndoRefused('Esta compra tem parcela com adiantamento e não pode ser desfeita.');
+            }
+
             $paths = $eligible->pluck('payment_proof_path')->filter()->unique()->values()->all();
 
             // Uma a uma, e não num `update` em massa: dispara os eventos do modelo e mantém o
