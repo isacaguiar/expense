@@ -1043,10 +1043,22 @@ class ExpenseController extends Controller
                 'settled' => $sealed,
             ],
             'totals' => $summary['totals'],
-            'expenses' => $this->withCanUndoPurchase($group, $summary['expenses']),
+            'expenses' => $this->withPrepayments($group, $start, $this->withCanUndoPurchase($group, $summary['expenses'])),
             'balances' => $summary['balances'],
             'settlements' => $this->cycles()->withConfirmations($groupId, $start, $summary['settlements'], auth()->id()),
         ]);
+    }
+
+    /**
+     * Acrescenta, só na resposta, `prepayments` e `canPrepay` às despesas do ciclo (feature
+     * 20261129-adiantamento-de-parcela, plan §5). A regra mora em `QuotaPrepaymentService::decorate`.
+     *
+     * @param  array<int, array<string, mixed>>  $expenses
+     * @return array<int, array<string, mixed>>
+     */
+    private function withPrepayments(Group $group, Carbon $start, array $expenses): array
+    {
+        return app(QuotaPrepaymentService::class)->decorate($group, $start, $expenses, (int) auth()->id());
     }
 
     /**
@@ -1232,7 +1244,7 @@ class ExpenseController extends Controller
                 'settled' => $sealed,
             ],
             'totals' => $snapshot->totals,
-            'expenses' => $snapshot->expenses,
+            'expenses' => $this->withPrepayments($group, $start, $snapshot->expenses),
             'balances' => $snapshot->balances,
             'settlements' => $this->cycles()->withConfirmations($groupId, $start, $snapshot->settlements, auth()->id()),
         ]);
@@ -1275,7 +1287,7 @@ class ExpenseController extends Controller
         return response()->json([
             'cycle' => ['start' => $start->toDateString(), 'end' => $end->toDateString(), 'closes_at' => BillingCycle::closesAt($end)->toDateString(), 'status' => 'open', 'settled' => false],
             'totals' => $summary['totals'],
-            'expenses' => $summary['expenses'],
+            'expenses' => $this->withPrepayments($group, $start, $summary['expenses']),
             'balances' => $summary['balances'],
             'settlements' => $this->cycles()->withConfirmations($groupId, $start, $summary['settlements'], auth()->id()),
         ]);

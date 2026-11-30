@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\URL;
 
 /**
  * Adiantamento de parcela (feature 20261129-adiantamento-de-parcela): a parte de um devedor numa parcela
@@ -111,6 +112,25 @@ class QuotaPrepayment extends Model
     public function scopeBlocking(Builder $query): Builder
     {
         return $query->whereNull('refused_at')->whereNull('withdrawn_at');
+    }
+
+    /**
+     * URL assinada de curta duração do comprovante, pela rota `proofs.show` (fora do `jwt.auth`; ADR-005).
+     * **Sem `$appends`, de propósito:** a URL só sai por montagem explícita, para quem é parte do
+     * adiantamento (o credor, o devedor e quem enviou), nunca na serialização do model. Nula sem arquivo ou
+     * com o adiantamento retirado (o arquivo sai de cena na retirada).
+     */
+    public function proofUrl(): ?string
+    {
+        if (! $this->proof_path || $this->withdrawn_at !== null) {
+            return null;
+        }
+
+        return URL::temporarySignedRoute('proofs.show', now()->addMinutes(30), [
+            'groupId' => $this->group_id,
+            'type' => 'prepayment',
+            'id' => $this->id,
+        ]);
     }
 
     /** A parcela adiantada (âncora das travas). */

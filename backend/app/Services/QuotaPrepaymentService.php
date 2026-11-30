@@ -127,6 +127,83 @@ class QuotaPrepaymentService
     }
 
     /**
+     * Decora as despesas de um ciclo (resposta de `summary`, `close` e `reopen`) com, de forma aditiva,
+     * `prepayments` (só quando a despesa tem adiantamento) e `canPrepay: true` (só quando `$viewerId` pode
+     * enviar um). **Só na resposta:** nunca entra em `compute` nem no snapshot.
+     *
+     * Uma consulta de adiantamentos para o ciclo inteiro (mais os dois `with` de nomes), seja qual for o
+     * número de despesas. `proofUrl`, `note` e `refusalReason` saem nulos para quem não é parte (o credor, o
+     * devedor e quem enviou). `canPrepay` vale com o ciclo ainda decidível, a parcela paga e não nascida
+     * paga, e algum participante (nunca o credor) por quem `$viewerId` pode pagar e que ainda não tem
+     * adiantamento aceito nem pendente; o credor nunca o recebe.
+     *
+     * @param  array<int, array<string, mixed>>  $expenses
+     * @return array<int, array<string, mixed>>
+     */
+    public function decorate(Group $group, Carbon $cycleStart, array $expenses, int $viewerId): array
+    {
+        $byExpense = QuotaPrepayment::where('group_id', $group->id)
+            ->where('cycle_start', $cycleStart->toDateString())
+            ->with(['user:id,name', 'sentByUser:id,name'])
+            ->get()
+            ->groupBy('expense_id');
+
+        $decidable = $this->isCycleDecidable($group, $cycleStart);
+        $mayPayFor = null;
+
+        return array_map(function (array $expense) use ($byExpense, $decidable, $viewerId, $group, &$mayPayFor) {
+            $rows = $byExpense->get($expense['id'], collect());
+
+            if ($rows->isNotEmpty()) {
+                $expense['prepayments'] = $rows->map(fn (QuotaPrepayment $row) => $this->present($row, $decidable, $viewerId))->values()->all();
+            }
+
+            $creditorId = $expense['userPayerId'] ?? null;
+            $isCandidate = $decidable
+                && ! empty($expense['paid'])
+                && empty($expense['bornPaid'])
+                && $creditorId !== $viewerId;
+
+            if (! $isCandidate) {
+                return $expense;
+            }
+
+            $mayPayFor ??= collect(app(MemberResponsibleService::class)->paysFor((int) $group->id, $viewerId))->pluck('id')->all();
+            $taken = $rows->filter(fn (QuotaPrepayment $row) => in_array($row->status(), [QuotaPrepayment::STATUS_ACCEPTED, QuotaPrepayment::STATUS_PENDING], true))
+                ->pluck('user_id')->all();
+
+            $canPrepay = collect($expense['participantDetails'] ?? [])->pluck('id')
+                ->contains(fn ($id) => $id !== $creditorId
+                    && ($id === $viewerId || in_array($id, $mayPayFor, true))
+                    && ! in_array($id, $taken, true));
+
+            return $canPrepay ? $expense + ['canPrepay' => true] : $expense;
+        }, $expenses);
+    }
+
+    /**
+     * A linha como a resposta a mostra; só as partes leem o arquivo, a nota e o motivo da recusa.
+     *
+     * @return array<string, mixed>
+     */
+    private function present(QuotaPrepayment $row, bool $decidable, int $viewerId): array
+    {
+        $isParty = in_array($viewerId, [(int) $row->creditor_id, (int) $row->user_id, (int) $row->sent_by], true);
+        $status = $row->status() === QuotaPrepayment::STATUS_PENDING && ! $decidable ? 'expired' : $row->status();
+
+        return [
+            'userId' => $row->user_id,
+            'userName' => $row->user?->name,
+            'amount' => $row->amount,
+            'status' => $status,
+            'sentBy' => $row->sentByUser ? ['id' => $row->sentByUser->id, 'name' => $row->sentByUser->name] : null,
+            'proofUrl' => $isParty && ProofStorage::exists($row->proof_path) ? $row->proofUrl() : null,
+            'note' => $isParty ? $row->note : null,
+            'refusalReason' => $isParty ? $row->refusal_reason : null,
+        ];
+    }
+
+    /**
      * O estado a mostrar: o de `QuotaPrepayment::status()`, mais `expired` para o pendente cujo ciclo
      * deixou de aceitar decisão (D3). O recusado e o retirado não expiram: já estão fora do cálculo.
      */
