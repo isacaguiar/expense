@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Exceptions\PrepaymentRefused;
 use App\Models\Expense;
 use App\Models\Group;
+use App\Models\QuotaPrepayment;
 use App\Services\QuotaPrepaymentService;
+use App\Support\Notifier;
 use App\Support\ProofStorage;
 use Illuminate\Http\Request;
 
@@ -64,6 +66,23 @@ class QuotaPrepaymentController extends Controller
             throw $e;
         }
 
+        // O credor decide e é avisado, menos quando foi ele mesmo quem enviou (R12). O `Notifier` é best
+        // effort: uma falha dele vira log e o adiantamento, já gravado, segue 201.
+        $prepayment = $result['prepayment'];
+        if ((int) $prepayment->creditor_id !== $senderId) {
+            Notifier::prepaymentSubmitted(
+                $expense->group,
+                (int) $prepayment->creditor_id,
+                auth()->user()->name,
+                $prepayment->user?->name,
+                $prepayment->amount,
+                $prepayment->cycle_start,
+                (int) $prepayment->quota_id,
+                (int) $prepayment->user_id,
+                $result['resent']
+            );
+        }
+
         return response()->json([
             'message' => 'Adiantamento enviado. Aguarda o credor.',
             'prepayment' => [
@@ -119,6 +138,8 @@ class QuotaPrepaymentController extends Controller
             return response()->json(['error' => $e->getMessage()], 422);
         }
 
+        $this->notifyDecision($expense, $prepayment, true);
+
         return response()->json(['message' => 'Adiantamento aceito.', 'status' => $prepayment->status()]);
     }
 
@@ -143,7 +164,37 @@ class QuotaPrepaymentController extends Controller
             return response()->json(['error' => $e->getMessage()], 422);
         }
 
+        $this->notifyDecision($expense, $prepayment, false);
+
         return response()->json(['message' => 'Adiantamento recusado.', 'status' => $prepayment->status()]);
+    }
+
+    /**
+     * Quem enviou e o devedor sabem da decisão; o credor, que a tomou, não (R12). Se o próprio credor
+     * enviou, ele também fica de fora. O motivo da recusa não vai no aviso.
+     */
+    private function notifyDecision(Expense $expense, QuotaPrepayment $prepayment, bool $accepted): void
+    {
+        $recipients = collect([$prepayment->sent_by, $prepayment->user_id])
+            ->filter(fn ($id) => $id !== null && (int) $id !== (int) auth()->id())
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+
+        if ($recipients === []) {
+            return;
+        }
+
+        Notifier::prepaymentDecided(
+            $expense->group,
+            $recipients,
+            auth()->user()->name,
+            $prepayment->user?->name,
+            $prepayment->amount,
+            $prepayment->cycle_start,
+            $accepted
+        );
     }
 
     /**
