@@ -1575,19 +1575,37 @@ class ExpenseController extends Controller
             return response()->json(['error' => 'Esta despesa não está paga nessa competência.'], 422);
         }
 
-        if (app(QuotaPrepaymentService::class)->blocksQuotas($group, [$quota->id])) {
-            return response()->json(['error' => 'Esta parcela tem adiantamento e não pode ser alterada.'], 422);
+        // A parcela é travada e relida, e o adiantamento conferido sob a trava: um envio que acabou de
+        // gravar não passa entre a checagem e o `update` (feature 20261129-adiantamento-de-parcela, TASK-707).
+        // A ordem (parcela, depois adiantamento) é a de `submit` e da decisão.
+        $previousProofPath = null;
+        $refusal = DB::transaction(function () use ($quota, $group, &$previousProofPath) {
+            $quota = Quota::whereKey($quota->id)->lockForUpdate()->first();
+
+            if ($quota === null || ! $quota->paid) {
+                return 'Esta despesa não está paga nessa competência.';
+            }
+
+            if (app(QuotaPrepaymentService::class)->blocksQuotas($group, [$quota->id])) {
+                return 'Esta parcela tem adiantamento e não pode ser alterada.';
+            }
+
+            $previousProofPath = $quota->payment_proof_path;
+
+            $quota->update([
+                'paid' => false,
+                'paid_at' => null,
+                'paid_by' => null,
+                'payment_proof_path' => null,
+                'payment_note' => null,
+            ]);
+
+            return null;
+        });
+
+        if ($refusal !== null) {
+            return response()->json(['error' => $refusal], 422);
         }
-
-        $previousProofPath = $quota->payment_proof_path;
-
-        $quota->update([
-            'paid' => false,
-            'paid_at' => null,
-            'paid_by' => null,
-            'payment_proof_path' => null,
-            'payment_note' => null,
-        ]);
 
         // O arquivo só sai do disco depois de o banco deixar de apontar para ele, e
         // só se nenhuma outra quota da compra o usa (feature

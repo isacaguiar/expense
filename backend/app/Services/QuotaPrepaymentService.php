@@ -257,6 +257,14 @@ class QuotaPrepaymentService
 
         try {
             [$prepayment, $previousPath, $resent] = DB::transaction(function () use ($expense, $quota, $debtorId, $senderId, $path, $note, $hadRow) {
+                // A parcela primeiro, depois o adiantamento (a ordem de `unpay` e da decisão), e `paid`
+                // reconferido sob a trava: um `unpay` que acabou de passar não deixa um adiantamento numa
+                // parcela desfeita (TASK-707, MÉDIO-1).
+                $locked = Quota::whereKey($quota->id)->lockForUpdate()->first();
+                if ($locked === null || ! $locked->paid || $locked->born_paid) {
+                    throw new PrepaymentRefused('A parcela ainda não foi paga pelo credor.');
+                }
+
                 $current = $hadRow
                     ? QuotaPrepayment::where('quota_id', $quota->id)->where('user_id', $debtorId)->lockForUpdate()->first()
                     : null;
@@ -342,7 +350,7 @@ class QuotaPrepaymentService
         $path = null;
 
         $prepayment = DB::transaction(function () use ($expense, $debtorId, $callerId, $cyclesAgo, &$path) {
-            $prepayment = $this->lockedPrepayment($expense, $debtorId, $cyclesAgo);
+            $prepayment = $this->lockedPrepayment($expense, $debtorId, $cyclesAgo, quotaMustBeEligible: false);
 
             abort_unless(
                 $callerId === (int) $prepayment->sent_by || $callerId === (int) $prepayment->user_id,
@@ -397,14 +405,20 @@ class QuotaPrepaymentService
      * elegibilidades conferidas de novo sob a trava (F6 do acerto). 404 se a parcela não tem adiantamento
      * dele; 422 se o ciclo deixou de aceitar decisão.
      *
+     * Trava **primeiro a parcela e depois o adiantamento**, a mesma ordem de `unpay` e de `submit`, para que
+     * um `unpay` ou um envio concorrente não passe entre a leitura e a gravação (TASK-707, achado MÉDIO-1).
+     * Com `$quotaMustBeEligible` falso (a retirada), só o ciclo precisa aceitar: quem enviou consegue
+     * retirar o comprovante mesmo depois de o credor desfazer o pagamento da parcela (BAIXO-1).
+     *
      * @throws PrepaymentRefused
      */
-    private function lockedPrepayment(Expense $expense, int $debtorId, int $cyclesAgo): QuotaPrepayment
+    private function lockedPrepayment(Expense $expense, int $debtorId, int $cyclesAgo, bool $quotaMustBeEligible = true): QuotaPrepayment
     {
         $cycle = BillingCycle::cycleFor($expense->group->closing_day, Carbon::now(), $cyclesAgo);
 
         $quotaIds = $expense->quotas()
             ->whereBetween('date_expected', [$cycle['start']->toDateString(), $cycle['end']->toDateString()])
+            ->lockForUpdate()
             ->pluck('id');
 
         $prepayment = QuotaPrepayment::whereIn('quota_id', $quotaIds)
@@ -414,7 +428,11 @@ class QuotaPrepaymentService
 
         abort_if($prepayment === null, 404);
 
-        $this->prepayableQuota($expense, $debtorId, $cyclesAgo);
+        if ($quotaMustBeEligible) {
+            $this->prepayableQuota($expense, $debtorId, $cyclesAgo);
+        } elseif (($blocked = $this->cycleBlock($expense->group, $cycle['start'])) !== null) {
+            throw new PrepaymentRefused($blocked);
+        }
 
         return $prepayment;
     }
