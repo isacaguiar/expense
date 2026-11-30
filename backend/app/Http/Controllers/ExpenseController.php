@@ -13,6 +13,7 @@ use App\Services\CycleSealingService;
 use App\Services\CycleSummaryService;
 use App\Services\ExpensePaymentService;
 use App\Services\MemberResponsibleService;
+use App\Services\QuotaPrepaymentService;
 use App\Services\SettlementConfirmationService;
 use App\Support\BillingCycle;
 use App\Support\ClosingBreakdown;
@@ -32,6 +33,9 @@ use Illuminate\Validation\ValidationException;
 
 class ExpenseController extends Controller
 {
+    /** Campos do `update` que mexem no valor, na parte de alguém, no credor ou na data (travados com adiantamento). */
+    private const PREPAYMENT_LOCKED_FIELDS = ['payers', 'user_payer_id', 'total_value', 'date_payment', 'expense_type', 'installments', 'quotas'];
+
     public function indexByGroup($groupId, Request $request)
     {
         $group = Group::findOrFail($groupId);
@@ -234,6 +238,14 @@ class ExpenseController extends Controller
             'quotas.*.number' => 'required_with:quotas|integer',
             'quotas.*.value_quota' => 'required_with:quotas|numeric|min:0',
         ]);
+
+        // Adiantamento aceito (ou pendente de ciclo decidível) é definitivo: o que muda o valor, a
+        // parte de alguém, o credor ou a data da parcela fica travado. A descrição segue livre
+        // (feature 20261129-adiantamento-de-parcela, plan §4, R6).
+        if (array_intersect(self::PREPAYMENT_LOCKED_FIELDS, array_keys($data)) !== []
+            && app(QuotaPrepaymentService::class)->blocksQuotas($expense->group, $expense->quotas()->pluck('id'))) {
+            return response()->json(['error' => 'Esta despesa tem adiantamento e não pode ser alterada.'], 422);
+        }
 
         $changingType = array_key_exists('expense_type', $data);
 
@@ -939,6 +951,12 @@ class ExpenseController extends Controller
             return response()->json(['error' => 'Não é possível interromper a recorrência em um ciclo já fechado.'], 422);
         }
 
+        // O corte tira do ciclo as ocorrências a partir dele; uma com adiantamento não pode sumir.
+        $droppedQuotaIds = $expense->quotas()->where('date_expected', '>=', $cutoff->toDateString())->pluck('id');
+        if (app(QuotaPrepaymentService::class)->blocksQuotas($group, $droppedQuotaIds)) {
+            return response()->json(['error' => 'Esta despesa tem adiantamento nessa competência e a recorrência não pode ser interrompida aí.'], 422);
+        }
+
         $expense->update(['fixed_recurrence_ends_at' => $cutoff]);
 
         return response()->json([
@@ -1025,10 +1043,22 @@ class ExpenseController extends Controller
                 'settled' => $sealed,
             ],
             'totals' => $summary['totals'],
-            'expenses' => $this->withCanUndoPurchase($group, $summary['expenses']),
+            'expenses' => $this->withPrepayments($group, $start, $this->withCanUndoPurchase($group, $summary['expenses'])),
             'balances' => $summary['balances'],
             'settlements' => $this->cycles()->withConfirmations($groupId, $start, $summary['settlements'], auth()->id()),
         ]);
+    }
+
+    /**
+     * Acrescenta, só na resposta, `prepayments` e `canPrepay` às despesas do ciclo (feature
+     * 20261129-adiantamento-de-parcela, plan §5). A regra mora em `QuotaPrepaymentService::decorate`.
+     *
+     * @param  array<int, array<string, mixed>>  $expenses
+     * @return array<int, array<string, mixed>>
+     */
+    private function withPrepayments(Group $group, Carbon $start, array $expenses): array
+    {
+        return app(QuotaPrepaymentService::class)->decorate($group, $start, $expenses, (int) auth()->id());
     }
 
     /**
@@ -1214,7 +1244,7 @@ class ExpenseController extends Controller
                 'settled' => $sealed,
             ],
             'totals' => $snapshot->totals,
-            'expenses' => $snapshot->expenses,
+            'expenses' => $this->withPrepayments($group, $start, $snapshot->expenses),
             'balances' => $snapshot->balances,
             'settlements' => $this->cycles()->withConfirmations($groupId, $start, $snapshot->settlements, auth()->id()),
         ]);
@@ -1257,7 +1287,7 @@ class ExpenseController extends Controller
         return response()->json([
             'cycle' => ['start' => $start->toDateString(), 'end' => $end->toDateString(), 'closes_at' => BillingCycle::closesAt($end)->toDateString(), 'status' => 'open', 'settled' => false],
             'totals' => $summary['totals'],
-            'expenses' => $summary['expenses'],
+            'expenses' => $this->withPrepayments($group, $start, $summary['expenses']),
             'balances' => $summary['balances'],
             'settlements' => $this->cycles()->withConfirmations($groupId, $start, $summary['settlements'], auth()->id()),
         ]);
@@ -1545,15 +1575,37 @@ class ExpenseController extends Controller
             return response()->json(['error' => 'Esta despesa não está paga nessa competência.'], 422);
         }
 
-        $previousProofPath = $quota->payment_proof_path;
+        // A parcela é travada e relida, e o adiantamento conferido sob a trava: um envio que acabou de
+        // gravar não passa entre a checagem e o `update` (feature 20261129-adiantamento-de-parcela, TASK-707).
+        // A ordem (parcela, depois adiantamento) é a de `submit` e da decisão.
+        $previousProofPath = null;
+        $refusal = DB::transaction(function () use ($quota, $group, &$previousProofPath) {
+            $quota = Quota::whereKey($quota->id)->lockForUpdate()->first();
 
-        $quota->update([
-            'paid' => false,
-            'paid_at' => null,
-            'paid_by' => null,
-            'payment_proof_path' => null,
-            'payment_note' => null,
-        ]);
+            if ($quota === null || ! $quota->paid) {
+                return 'Esta despesa não está paga nessa competência.';
+            }
+
+            if (app(QuotaPrepaymentService::class)->blocksQuotas($group, [$quota->id])) {
+                return 'Esta parcela tem adiantamento e não pode ser alterada.';
+            }
+
+            $previousProofPath = $quota->payment_proof_path;
+
+            $quota->update([
+                'paid' => false,
+                'paid_at' => null,
+                'paid_by' => null,
+                'payment_proof_path' => null,
+                'payment_note' => null,
+            ]);
+
+            return null;
+        });
+
+        if ($refusal !== null) {
+            return response()->json(['error' => $refusal], 422);
+        }
 
         // O arquivo só sai do disco depois de o banco deixar de apontar para ele, e
         // só se nenhuma outra quota da compra o usa (feature

@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Quota;
+use App\Models\QuotaPrepayment;
 use App\Models\SettlementConfirmation;
 use App\Models\SettlementProofEntry;
 use Illuminate\Http\UploadedFile;
@@ -128,7 +129,9 @@ class ProofStorage
 
         if (Quota::where('payment_proof_path', $path)->exists()
             || SettlementConfirmation::where('proof_path', $path)->exists()
-            || SettlementProofEntry::where('proof_path', $path)->exists()) {
+            || SettlementProofEntry::where('proof_path', $path)->exists()
+            // O adiantamento retirado guarda o caminho na linha, mas o arquivo dele sai de cena (plan §1).
+            || QuotaPrepayment::where('proof_path', $path)->whereNull('withdrawn_at')->exists()) {
             return;
         }
 

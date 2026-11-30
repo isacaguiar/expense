@@ -11,6 +11,8 @@ function item(overrides: Partial<OverviewItem> = {}): OverviewItem {
     date: '2026-09-10',
     value: 543,
     my_share: 135.75,
+    my_share_prepaid: 0,
+    prepayment: null,
     paid: false,
     role: 'debtor',
     creditor: { id: 9, name: 'Nádia' },

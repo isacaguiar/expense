@@ -8,6 +8,11 @@ import {
   CardContent,
   Chip,
   CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
   Grid,
   IconButton,
   Snackbar,
@@ -21,14 +26,18 @@ import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
 import PhotoCameraOutlinedIcon from '@mui/icons-material/PhotoCameraOutlined';
 import UndoIcon from '@mui/icons-material/Undo';
 import AttachFileOutlinedIcon from '@mui/icons-material/AttachFileOutlined';
+import PaymentsOutlinedIcon from '@mui/icons-material/PaymentsOutlined';
 import { API_BASE_URL } from '../config';
 import { useGroupCycle, cycleStatusChip, SummaryExpense, SummarySettlement } from '../hooks/useGroupCycle';
 import { usePaymentActions } from '../hooks/usePaymentActions';
 import { useCurrentUserId } from '../hooks/useCurrentUserId';
 import { useSettlementDecision, type SettlementDecisionAction } from '../hooks/useSettlementDecision';
 import { useSettlementComplement } from '../hooks/useSettlementComplement';
+import { useQuotaPrepayment } from '../hooks/useQuotaPrepayment';
 import useProofViewer from '../hooks/useProofViewer';
 import SettlementComplementDialog from '../components/SettlementComplementDialog';
+import PrepaymentBadges from '../components/PrepaymentBadges';
+import RefuseReasonDialog from '../components/RefuseReasonDialog';
 import PaymentSettlementsPanel, { SettlementsTab } from '../components/PaymentSettlementsPanel';
 import PaymentProofDialog, { PaymentProofValue } from '../components/PaymentProofDialog';
 import PixPaymentDialog from '../components/PixPaymentDialog';
@@ -37,6 +46,8 @@ import DespesasThemeScope from '../theme/DespesasThemeScope';
 import type { MemberResponsible } from '../types/group';
 import { formatShortDate } from '../utils/dates';
 import { expenseRowKey, sortExpensesByOccurrence } from '../utils/cycleOrdering';
+import { prepaymentDebtors } from '../utils/prepayment';
+import type { PrepaymentAction } from '../types/prepayment';
 import ExpenseFilterBar from '../components/ExpenseFilterBar';
 import { useExpenseFilters } from '../hooks/useExpenseFilters';
 
@@ -44,6 +55,13 @@ const DECISION_NOTICE: Record<SettlementDecisionAction, string> = {
   accept: 'Comprovante aceito.',
   refuse: 'Comprovante recusado.',
   destroy: 'Comprovante retirado.'
+};
+
+const PREPAYMENT_NOTICE: Record<PrepaymentAction, string> = {
+  send: 'Adiantamento enviado. Falta o credor aceitar.',
+  accept: 'Adiantamento aceito.',
+  refuse: 'Adiantamento recusado.',
+  withdraw: 'Adiantamento retirado.'
 };
 
 const formatMoney = (value: number): string =>
@@ -249,6 +267,49 @@ const Payments: React.FC = () => {
   }, [reload]);
   const complement = useSettlementComplement(groupId, handleComplementSuccess);
 
+  // Adiantamento da parte de uma parcela já paga pelo credor (feature 20261129-adiantamento-de-parcela, plan §7):
+  // primeiro o Pix do credor (o valor é a parte do devedor), depois o comprovante obrigatório. O diálogo do
+  // comprovante fica aberto até o sucesso; a falha mostra a mensagem do servidor dentro dele.
+  const [prepayTarget, setPrepayTarget] = useState<{
+    expenseId: number;
+    debtorId: number;
+    creditorId: number;
+    amount: number;
+    step: 'pix' | 'proof';
+  } | null>(null);
+
+  const handlePrepaymentSuccess = useCallback(
+    (action: PrepaymentAction) => {
+      setDecisionNotice(PREPAYMENT_NOTICE[action]);
+      if (action === 'send') setPrepayTarget(null);
+      reload();
+    },
+    [reload]
+  );
+  const prepayment = useQuotaPrepayment(handlePrepaymentSuccess);
+
+  const startPrepayment = (exp: SummaryExpense, debtorId: number) => {
+    prepayment.clearError();
+    const creditor = members.find(m => m.id === exp.userPayerId);
+    const target = { expenseId: exp.id, debtorId, creditorId: exp.userPayerId, amount: exp.valuePerPerson };
+
+    // Sem chave Pix a pessoa pode ter pago por outro meio: avisa e vai direto ao comprovante.
+    if (!creditor?.pix) {
+      setNoPixWarning(creditor ? `${creditor.name} ainda não cadastrou uma chave Pix.` : 'Não foi possível identificar esse credor.');
+      setPrepayTarget({ ...target, step: 'proof' });
+      return;
+    }
+
+    setPrepayTarget({ ...target, step: 'pix' });
+  };
+
+  // Recusar e retirar um adiantamento abrem um diálogo antes de chamar o servidor (o motivo; a confirmação).
+  type PrepaymentRef = { expenseId: number; debtorId: number };
+  const [refusingPrepayment, setRefusingPrepayment] = useState<PrepaymentRef | null>(null);
+  const [withdrawingPrepayment, setWithdrawingPrepayment] = useState<PrepaymentRef | null>(null);
+
+  const prepayCreditor = prepayTarget ? members.find(m => m.id === prepayTarget.creditorId) : undefined;
+
   const expenses = summary?.expenses ?? [];
 
   // Ordem de apresentação: em aberto antes das pagas e, em cada grupo, data da ocorrência
@@ -356,6 +417,19 @@ const Payments: React.FC = () => {
                           Pagadores: {exp.participants.join(', ')}
                         </Typography>
 
+                        {exp.prepayments && exp.prepayments.length > 0 && (
+                          <PrepaymentBadges
+                            prepayments={exp.prepayments}
+                            currentUserId={currentUserId}
+                            creditorId={exp.userPayerId}
+                            busy={prepayment.busy}
+                            proofLinkProps={proofLinkProps}
+                            onAccept={row => prepayment.accept(exp.id, row.userId, cyclesAgo)}
+                            onRefuse={row => setRefusingPrepayment({ expenseId: exp.id, debtorId: row.userId })}
+                            onWithdraw={row => setWithdrawingPrepayment({ expenseId: exp.id, debtorId: row.userId })}
+                          />
+                        )}
+
                         {exp.paid && exp.paymentProofUrl && (
                           <Typography variant="body2" mt={1}>
                             <a {...proofLinkProps(exp.paymentProofUrl)}>
@@ -371,6 +445,18 @@ const Payments: React.FC = () => {
                         )}
 
                         <Box display="flex" justifyContent="flex-end" flexWrap="wrap" mt={2} gap={1}>
+                          {prepaymentDebtors(exp, currentUserId, payForUserIds).map(debtor => (
+                            <Button
+                              key={debtor.id}
+                              size="small"
+                              variant="outlined"
+                              startIcon={<PaymentsOutlinedIcon />}
+                              disabled={prepayment.busy}
+                              onClick={() => startPrepayment(exp, debtor.id)}
+                            >
+                              {debtor.id === currentUserId ? 'Adiantar minha parte' : `Adiantar a parte de ${debtor.name}`}
+                            </Button>
+                          ))}
                           {canPay(exp) && (
                             <Button
                               size="small"
@@ -475,6 +561,75 @@ const Payments: React.FC = () => {
           amount={pixTarget.settlement.amount}
         />
       )}
+
+      {prepayTarget?.step === 'pix' && prepayCreditor?.pix && (
+        <PixPaymentDialog
+          open
+          onClose={() => setPrepayTarget(null)}
+          targetEmail={prepayCreditor.email}
+          targetName={prepayCreditor.name}
+          targetAvatarUrl={prepayCreditor.avatar_url}
+          amount={prepayTarget.amount}
+          onContinue={() => setPrepayTarget({ ...prepayTarget, step: 'proof' })}
+        />
+      )}
+
+      <RefuseReasonDialog
+        open={refusingPrepayment !== null}
+        busy={prepayment.busy}
+        title="Recusar adiantamento?"
+        description="O adiantamento deixa de valer e o acerto continua com o valor cheio. Quem enviou poderá corrigir e reenviar. Se quiser, diga o motivo."
+        onCancel={() => setRefusingPrepayment(null)}
+        onConfirm={reason => {
+          if (refusingPrepayment) prepayment.refuse(refusingPrepayment.expenseId, refusingPrepayment.debtorId, cyclesAgo, reason);
+          setRefusingPrepayment(null);
+        }}
+      />
+
+      <Dialog open={withdrawingPrepayment !== null} onClose={() => setWithdrawingPrepayment(null)} fullWidth maxWidth="xs">
+        <DialogTitle>Retirar adiantamento?</DialogTitle>
+        <DialogContent>
+          <DialogContentText>O comprovante deixa de valer e a parte volta a ser cobrada no acerto. Você poderá enviar outro.</DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setWithdrawingPrepayment(null)}>Cancelar</Button>
+          <Button
+            color="error"
+            onClick={() => {
+              if (withdrawingPrepayment) prepayment.withdraw(withdrawingPrepayment.expenseId, withdrawingPrepayment.debtorId, cyclesAgo);
+              setWithdrawingPrepayment(null);
+            }}
+          >
+            Retirar
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Snackbar
+        open={prepayment.error !== null && prepayTarget?.step !== 'proof'}
+        autoHideDuration={6000}
+        onClose={prepayment.clearError}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      >
+        <Alert onClose={prepayment.clearError} severity="error" variant="filled">
+          {prepayment.error}
+        </Alert>
+      </Snackbar>
+
+      <PaymentProofDialog
+        open={prepayTarget?.step === 'proof'}
+        title="Enviar comprovante do adiantamento"
+        description="Anexe o comprovante do Pix. O credor decide se aceita; só depois de aceito o valor entra no acerto."
+        photoLabel="Selecionar comprovante"
+        requirePhoto
+        busy={prepayment.busy}
+        error={prepayment.error}
+        onClose={() => setPrepayTarget(null)}
+        onConfirm={({ file, note }) => {
+          if (!prepayTarget || !file) return;
+          prepayment.send(prepayTarget.expenseId, { debtorId: prepayTarget.debtorId, cyclesAgo, proof: file, note });
+        }}
+      />
 
       <PaymentProofDialog
         open={confirmSettlementTarget !== null}
