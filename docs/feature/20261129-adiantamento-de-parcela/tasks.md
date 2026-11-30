@@ -22,7 +22,7 @@ Maior TASK usada antes desta feature: TASK-689 (conferido em `docs/` inteiro). E
 | TASK-701 | Revisar a segurança das rotas e travas (`security-reviewer`) e corrigir os achados críticos e altos | backend | plan.md §9 | antes do merge (revisão da rota financeira) | Concluída |
 | TASK-707 | Travar a parcela contra a corrida `unpay` × envio/aceite e permitir retirar o adiantamento de parcela já desfeita (achados MÉDIO-1 e BAIXO-1 da TASK-701) | backend | plan.md §4 e §9 | nenhum | Concluída |
 | TASK-702 | Criar os tipos e o hook `useQuotaPrepayment` (enviar, aceitar, recusar, retirar) | frontend | plan.md §7 | nenhum | Concluída |
-| TASK-703 | Mostrar o selo de estado e a ação "Adiantar minha parte" (Pix + comprovante) na linha de Pagamentos | frontend | plan.md §7 | nenhum | Pendente |
+| TASK-703 | Mostrar o selo de estado e a ação "Adiantar minha parte" (Pix + comprovante) na linha de Pagamentos | frontend | plan.md §7 | nenhum | Concluída |
 | TASK-704 | Dar ao credor Aceitar e Recusar (com motivo) e ao remetente Retirar na linha de Pagamentos | frontend | plan.md §7 | nenhum | Pendente |
 | TASK-705 | Mostrar o adiantamento no Painel (`MyItemsList`) e os dois avisos no `notificationText` | frontend | plan.md §8 | nenhum | Pendente |
 | TASK-706 | Fechar os docs: specify v1.1 (P1 e P2 viram regras), `implementation.md` e item de backlog do WhatsApp | doc | plan.md §12 | antes do merge | Pendente |
