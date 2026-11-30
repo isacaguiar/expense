@@ -8,6 +8,11 @@ import {
   CardContent,
   Chip,
   CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
   Grid,
   IconButton,
   Snackbar,
@@ -32,6 +37,7 @@ import { useQuotaPrepayment } from '../hooks/useQuotaPrepayment';
 import useProofViewer from '../hooks/useProofViewer';
 import SettlementComplementDialog from '../components/SettlementComplementDialog';
 import PrepaymentBadges from '../components/PrepaymentBadges';
+import RefuseReasonDialog from '../components/RefuseReasonDialog';
 import PaymentSettlementsPanel, { SettlementsTab } from '../components/PaymentSettlementsPanel';
 import PaymentProofDialog, { PaymentProofValue } from '../components/PaymentProofDialog';
 import PixPaymentDialog from '../components/PixPaymentDialog';
@@ -297,6 +303,11 @@ const Payments: React.FC = () => {
     setPrepayTarget({ ...target, step: 'pix' });
   };
 
+  // Recusar e retirar um adiantamento abrem um diálogo antes de chamar o servidor (o motivo; a confirmação).
+  type PrepaymentRef = { expenseId: number; debtorId: number };
+  const [refusingPrepayment, setRefusingPrepayment] = useState<PrepaymentRef | null>(null);
+  const [withdrawingPrepayment, setWithdrawingPrepayment] = useState<PrepaymentRef | null>(null);
+
   const prepayCreditor = prepayTarget ? members.find(m => m.id === prepayTarget.creditorId) : undefined;
 
   const expenses = summary?.expenses ?? [];
@@ -407,7 +418,16 @@ const Payments: React.FC = () => {
                         </Typography>
 
                         {exp.prepayments && exp.prepayments.length > 0 && (
-                          <PrepaymentBadges prepayments={exp.prepayments} currentUserId={currentUserId} />
+                          <PrepaymentBadges
+                            prepayments={exp.prepayments}
+                            currentUserId={currentUserId}
+                            creditorId={exp.userPayerId}
+                            busy={prepayment.busy}
+                            proofLinkProps={proofLinkProps}
+                            onAccept={row => prepayment.accept(exp.id, row.userId, cyclesAgo)}
+                            onRefuse={row => setRefusingPrepayment({ expenseId: exp.id, debtorId: row.userId })}
+                            onWithdraw={row => setWithdrawingPrepayment({ expenseId: exp.id, debtorId: row.userId })}
+                          />
                         )}
 
                         {exp.paid && exp.paymentProofUrl && (
@@ -553,6 +573,48 @@ const Payments: React.FC = () => {
           onContinue={() => setPrepayTarget({ ...prepayTarget, step: 'proof' })}
         />
       )}
+
+      <RefuseReasonDialog
+        open={refusingPrepayment !== null}
+        busy={prepayment.busy}
+        title="Recusar adiantamento?"
+        description="O adiantamento deixa de valer e o acerto continua com o valor cheio. Quem enviou poderá corrigir e reenviar. Se quiser, diga o motivo."
+        onCancel={() => setRefusingPrepayment(null)}
+        onConfirm={reason => {
+          if (refusingPrepayment) prepayment.refuse(refusingPrepayment.expenseId, refusingPrepayment.debtorId, cyclesAgo, reason);
+          setRefusingPrepayment(null);
+        }}
+      />
+
+      <Dialog open={withdrawingPrepayment !== null} onClose={() => setWithdrawingPrepayment(null)} fullWidth maxWidth="xs">
+        <DialogTitle>Retirar adiantamento?</DialogTitle>
+        <DialogContent>
+          <DialogContentText>O comprovante deixa de valer e a parte volta a ser cobrada no acerto. Você poderá enviar outro.</DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setWithdrawingPrepayment(null)}>Cancelar</Button>
+          <Button
+            color="error"
+            onClick={() => {
+              if (withdrawingPrepayment) prepayment.withdraw(withdrawingPrepayment.expenseId, withdrawingPrepayment.debtorId, cyclesAgo);
+              setWithdrawingPrepayment(null);
+            }}
+          >
+            Retirar
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Snackbar
+        open={prepayment.error !== null && prepayTarget?.step !== 'proof'}
+        autoHideDuration={6000}
+        onClose={prepayment.clearError}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      >
+        <Alert onClose={prepayment.clearError} severity="error" variant="filled">
+          {prepayment.error}
+        </Alert>
+      </Snackbar>
 
       <PaymentProofDialog
         open={prepayTarget?.step === 'proof'}

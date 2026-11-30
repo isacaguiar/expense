@@ -258,6 +258,8 @@ describe('Payments: adiantar minha parte', () => {
     const dialog = within(await screen.findByRole('dialog'));
     expect(await dialog.findByText('A competência desta parcela já foi fechada.')).toBeInTheDocument();
     expect(dialog.getByText('Enviar comprovante do adiantamento')).toBeInTheDocument();
+    // Só dentro do diálogo: o aviso global não repete a mesma mensagem.
+    expect(screen.getAllByText('A competência desta parcela já foi fechada.')).toHaveLength(1);
     expect(screen.queryByText('Adiantamento enviado. Falta o credor aceitar.')).not.toBeInTheDocument();
   });
 
