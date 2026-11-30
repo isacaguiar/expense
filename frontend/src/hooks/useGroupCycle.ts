@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { API_BASE_URL } from '../config';
 import type { ExpenseType } from '../types/expense';
 import type { MemberResponsible } from '../types/group';
+import type { ExpensePrepaid, ExpensePrepayment } from '../types/prepayment';
 
 // 'closed_manually': competência fechada manualmente (POST .../expenses/close)
 // mas ainda dentro do mês vigente — revisável (reabrir) até a virada do mês,
@@ -63,6 +64,13 @@ export type SummaryExpense = {
   // ainda é possível (nenhuma parcela paga em ciclo encerrado). A decisão é do servidor
   // (docs/feature/concluidas/202610/20261027-pagamento-no-cadastro-despesa, plan §5); ausente = não oferecer.
   canUndoPurchase?: boolean;
+  // Adiantamento de parcela (docs/feature/20261129-adiantamento-de-parcela, plan §5), todos opcionais e
+  // aditivos: `prepayments` só quando a despesa tem adiantamento; `canPrepay` só vem `true`, para quem pode
+  // enviar um (a decisão é do servidor); `prepaid` só existe com adiantamento aceito (o desconto que o
+  // acerto já aplicou) e também está no snapshot.
+  prepayments?: ExpensePrepayment[];
+  canPrepay?: boolean;
+  prepaid?: ExpensePrepaid[];
   userPayerId: number;
   userCreatorId: number;
 };
