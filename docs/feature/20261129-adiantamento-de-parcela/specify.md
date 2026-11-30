@@ -2,7 +2,7 @@
 
 > Feature: o devedor paga, antes do fechamento do ciclo, a parte dele numa parcela que o credor já registrou como paga, e o acerto do ciclo da parcela passa a descontá-la. Origem: pergunta de um usuário ("posso antecipar uma parcela?") e o item 075 do backlog (`docs/backlog/pagamento-individual-por-despesa.md`), promovido por ele em 2026-11-29 **com a D6 aceitando ciclo futuro**; o item 076 (quitar várias parcelas de uma vez) fica de fora.
 
-Versão: 1.0 · Criado em: 20261129
+Versão: 1.1 · Criado em: 20261129 · v1.1 em 20261130 (regras R13 a R16 vindas do plan; desvios de D11)
 
 ---
 
@@ -68,6 +68,10 @@ Decididas por ele na conversa de 2026-11-29 (brainstorm que originou esta featur
 | R10 | Contrato aditivo (Constitution §4.1): campos novos nas respostas, nada removido. |
 | R11 | **Telas (web):** o devedor adianta a parte dele a partir da tela de Pagamentos e vê o estado no Painel (pendente, aceito, recusado, expirado); o credor aceita ou recusa na mesma tela. A parte aceita aparece como paga na linha da parcela, sem mudar o significado do `paid` do credor (a nota do Painel na 075 pede que fique explícito). O desenho das telas é do plan. |
 | R12 | **Confirmação do acerto e adiantamento nunca coexistem no mesmo ciclo** por construção (R3 exige ciclo não fechado, o acerto exige ciclo fechado). A D2 da 075 ("bloquear se o par já tem acerto confirmado") deixa de ser regra própria. **A conferir no plan:** o `reopen` de um ciclo fechado manualmente com acerto já confirmado. |
+| R13 | **Travas do aceito e do pendente (plan P1, achados A1 e A2):** além do `unpay`, ficam bloqueados o `undoPurchase` (único caminho que alcança parcela futura) e a **edição** de participantes, credor, data, valor, tipo, parcelas e `stopRecurrence` quando alguma parcela da despesa tem adiantamento aceito ou pendente. `description` continua livre. Sem isso o credor "perdoaria" o adiantamento editando a despesa, e R6 viraria letra morta. |
+| R14 | **Ciclo com `SettlementConfirmation` não aceita envio nem decisão (plan P2, achado A3):** o `reopen` não apaga as confirmações do acerto, e um adiantamento pendente "reviveria" por cima de um acerto já pago (pagamento em dobro). A regra não altera o fluxo do acerto. Concretiza R12. |
+| R15 | **Desvio de D11 (plan P5): sem WhatsApp na v1.** O WhatsApp usa template aprovado pela Meta por tipo de aviso, e reaproveitar o do acerto mentiria na mensagem. Só o sino. Item de backlog 168. |
+| R16 | **Desvio de D11 (plan P6): sem aviso de expiração.** Não há evento de fechamento, e escrever em um `GET` é o que o projeto evita. A tela mostra o estado "Expirou" e o acerto já traz o valor cheio. |
 
 ### 3.2 Decisões abertas (tabela)
 

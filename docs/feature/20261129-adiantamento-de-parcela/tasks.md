@@ -25,7 +25,7 @@ Maior TASK usada antes desta feature: TASK-689 (conferido em `docs/` inteiro). E
 | TASK-703 | Mostrar o selo de estado e a ação "Adiantar minha parte" (Pix + comprovante) na linha de Pagamentos | frontend | plan.md §7 | nenhum | Concluída |
 | TASK-704 | Dar ao credor Aceitar e Recusar (com motivo) e ao remetente Retirar na linha de Pagamentos | frontend | plan.md §7 | nenhum | Concluída |
 | TASK-705 | Mostrar o adiantamento no Painel (`MyItemsList`) e os dois avisos no `notificationText` | frontend | plan.md §8 | nenhum | Concluída |
-| TASK-706 | Fechar os docs: specify v1.1 (P1 e P2 viram regras), `implementation.md` e item de backlog do WhatsApp | doc | plan.md §12 | antes do merge | Pendente |
+| TASK-706 | Fechar os docs: specify v1.1 (P1 e P2 viram regras), `implementation.md` e item de backlog do WhatsApp | doc | plan.md §12 | antes do merge | Concluída |
 
 ## Critérios de aceite
 
