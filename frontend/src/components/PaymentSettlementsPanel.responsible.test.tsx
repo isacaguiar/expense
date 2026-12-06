@@ -57,7 +57,7 @@ describe('PaymentSettlementsPanel: quem o usuário paga', () => {
   it('hands payForUserIds to the list: the badge and the buttons appear on the settlement of who the user pays for', () => {
     renderPanel({ payForUserIds: [BRUNO] });
 
-    expect(screen.getByText('Você paga por Bruno')).toBeInTheDocument();
+    expect(screen.getByText('Você pode pagar por Bruno')).toBeInTheDocument();
     // O próprio (Ana) e o dependente (Bruno) têm botões; o terceiro (Diego) não.
     expect(screen.getAllByRole('button', { name: 'Enviar comprovante' })).toHaveLength(2);
   });
@@ -80,7 +80,7 @@ describe('PaymentSettlementsPanel: quem o usuário paga', () => {
       expect.stringContaining('Diego →'),
       expect.stringContaining('Bruno →')
     ]);
-    expect(screen.queryByText(/Você paga por/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Você pode pagar por/)).not.toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Enviar comprovante' })).toHaveLength(1);
   });
 });
