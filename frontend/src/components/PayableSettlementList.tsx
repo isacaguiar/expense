@@ -39,7 +39,7 @@ type PayableSettlementListProps = {
   onPayWithPix: (settlement: SummarySettlement) => void;
   onSendProof: (settlement: SummarySettlement) => void;
   // Ids de quem o usuário logado paga (feature 20261109-responsavel-do-devedor): nos acertos deles ele
-  // vê o selo "Você paga por {nome}" e os mesmos botões do devedor.
+  // vê o selo "Você pode pagar por {nome}" e os mesmos botões do devedor.
   payForUserIds?: readonly number[];
   // Texto de lista vazia. O padrão serve a Pagamentos sem abas e ao Painel; as abas
   // "Valores a pagar"/"Valores pagos" passam o delas.
@@ -242,7 +242,7 @@ const PayableSettlementList: React.FC<PayableSettlementListProps> = ({
               )}
 
               {canPayFor && (
-                <Chip label={`Você paga por ${nameFor(settlement.from_user_id)}`} color="primary" size="small" variant="outlined" />
+                <Chip label={`Você pode pagar por ${nameFor(settlement.from_user_id)}`} color="primary" size="small" variant="outlined" />
               )}
 
               {awaiting && (
