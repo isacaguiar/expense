@@ -24,3 +24,10 @@ Ordem: sem dependências, pode andar em paralelo à trilha **070 → 071 → 074
 Sem isso a Google Play recusa a publicação do app, e a eliminação dos dados é uma obrigação de privacidade independente da loja.
 
 Tipo sugerido: backend (com frontend e site)
+
+## Requisitos e decisões registrados por outras features
+
+Vindos da feature `docs/feature/20261206-controle-de-gastos-pessoais/` (item 170, Meus gastos, plan v1.1, decisão D7). Nenhum deles foi decidido aqui ainda.
+
+- **Requisito (dados novos):** a exclusão deve chamar o `PersonalSpendingPurger::forUser($userId)`, serviço que a feature do item 170 entrega pronto e testado. Ele apaga fisicamente os lançamentos pessoais e as classificações privadas do usuário, e nada mais. Esses dados são privados: nos dados compartilhados, **nunca anonimizar os lançamentos pessoais para o grupo; apagar**. A primeira execução do serviço sobre dado real é deste item, e o hard delete é gate humano.
+- **Decisão pendente (trava por dívida):** a conta só pode ser excluída se não houver dívida em aberto? O sistema hoje não tem exclusão de conta. O mais próximo é a saída de grupo, que só bloqueia o credor com parcela alheia não paga e quem participa de despesa fixa ativa (`MemberExitBlockers`); quem apenas deve uma parcela pode sair. A trava da exclusão de conta é uma regra à parte, a decidir no specify deste item, e não faz parte do serviço de remoção do item 170.
