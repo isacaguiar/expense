@@ -3,10 +3,13 @@
 namespace App\Services;
 
 use App\Models\Expense;
+use App\Models\ExpenseClassification;
 use App\Models\Group;
 use App\Models\GroupCycleSnapshot;
+use App\Models\PersonalExpense;
 use App\Models\Quota;
 use App\Models\User;
+use App\Support\SpendingCategory;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
@@ -14,9 +17,10 @@ use Illuminate\Support\Collection;
  * "Meus gastos": a consolidação mensal da parte do usuário nas despesas dos grupos e nos lançamentos que
  * ele registra para si (feature 20261206-controle-de-gastos-pessoais, plan §1 e §2).
  *
- * Camadas já presentes: as ocorrências vivas do mês civil (TASK-709, `liveOccurrences`) e a leitura do
- * histórico selado por cima delas (TASK-711, `occurrences`). Lançamentos privados, classificações, filtros e
- * paginação entram nas tarefas seguintes.
+ * Camadas já presentes: as ocorrências vivas do mês civil (TASK-709, `liveOccurrences`), a leitura do
+ * histórico selado por cima delas (TASK-711, `occurrences`) e, juntando tudo no formato que a tela mostra,
+ * os lançamentos privados e as classificações do usuário (TASK-712, `items`). Filtros, totais e paginação
+ * entram nas tarefas seguintes.
  *
  * A seleção das ocorrências repete a regra de data de `CycleSummaryService::entries()` (À Vista pelo
  * `date_payment`, Parcelada pelo `date_expected` de cada parcela, Fixa projetada mês a mês), mas numa
@@ -114,6 +118,73 @@ class PersonalSpendingService
         $fromSnapshots = $this->sealedOccurrences($user, $snapshots, $groupNames, $start, $end);
 
         return $kept->concat($fromSnapshots)->values();
+    }
+
+    /**
+     * Os itens de "Meus gastos" no intervalo, já no formato da tela: as cotas dos grupos (vivas e do
+     * histórico selado) mais os lançamentos privados do usuário, cada um com a **sua** categoria.
+     *
+     * - Cota de grupo: `key` `s:{despesa}:{data}`, origem `group`. A categoria é a classificação do próprio
+     *   usuário na despesa (uma por despesa, vale para todas as parcelas e ocorrências dela) ou `null`,
+     *   "Sem categoria". A classificação de outro usuário nunca aparece.
+     * - Lançamento privado: `key` `p:{id}`, origem `personal`. Só os do titular, não excluídos e com a data
+     *   no intervalo.
+     *
+     * Uma categoria gravada que deixou de ser válida (a lista é fixa em código) volta como `null`, em vez de
+     * quebrar a tela. Valores em centavos inteiros. Duas consultas a mais que `occurrences()`: classificações
+     * (só quando há cota de grupo) e lançamentos privados.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    public function items(User $user, Carbon $start, Carbon $end): Collection
+    {
+        $start = $start->copy()->startOfDay();
+        $end = $end->copy()->startOfDay();
+
+        $occurrences = $this->occurrences($user, $start, $end);
+
+        $classifications = $occurrences->isEmpty()
+            ? collect()
+            : ExpenseClassification::where('user_id', $user->id)
+                ->whereIn('expense_id', $occurrences->pluck('expense_id')->unique()->all())
+                ->pluck('category', 'expense_id');
+
+        $shared = $occurrences->map(fn (array $item) => [
+            'key' => 's:'.$item['expense_id'].':'.$item['date'],
+            'kind' => 'shared',
+            'expense_id' => $item['expense_id'],
+            'personal_id' => null,
+            'description' => $item['description'],
+            'date' => $item['date'],
+            'amount_cents' => $item['share_cents'],
+            'category' => $this->validCategory($classifications->get($item['expense_id'])),
+            'origin' => ['type' => 'group', 'group_id' => $item['group_id'], 'name' => $item['group_name']],
+            'installment' => $item['installment'],
+        ]);
+
+        $personal = PersonalExpense::where('user_id', $user->id)
+            ->where('deleted', false)
+            ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
+            ->get()
+            ->map(fn (PersonalExpense $expense) => [
+                'key' => 'p:'.$expense->id,
+                'kind' => 'personal',
+                'expense_id' => null,
+                'personal_id' => (int) $expense->id,
+                'description' => $expense->description,
+                'date' => $expense->date->toDateString(),
+                'amount_cents' => (int) round(((float) $expense->amount) * 100),
+                'category' => $this->validCategory($expense->category),
+                'origin' => ['type' => 'personal', 'group_id' => null, 'name' => 'Pessoal'],
+                'installment' => null,
+            ]);
+
+        return $shared->concat($personal)->values();
+    }
+
+    private function validCategory(?string $category): ?string
+    {
+        return SpendingCategory::isValid($category) ? $category : null;
     }
 
     /**

@@ -12,7 +12,7 @@ Maior TASK usada antes desta feature: TASK-707 (conferido em `docs/` inteiro). E
 | TASK-709 | Implementar em `PersonalSpendingService` a seleção das ocorrências vivas do mês civil (À Vista, Parcelada e Fixa) dos grupos em que o usuário é membro, e a cota `round(valor ÷ participantes, 2)` | backend | plan.md §2.1 (passos 1 a 3) | nenhum | Concluída |
 | TASK-710 | Fixar com teste de paridade que o serviço devolve as mesmas ocorrências que `CycleSummaryService::entries()` na janela do mês | backend | plan.md §2.2 | nenhum | Concluída |
 | TASK-711 | Ler do snapshot as ocorrências em ciclo selado e descartar a cota de snapshot antigo ambíguo | backend | plan.md §2.1 (passos 4 e 5) | nenhum | Concluída |
-| TASK-712 | Incorporar ao serviço os lançamentos pessoais do mês e as classificações do usuário | backend | plan.md §2.1 (passo 6) | nenhum | Pendente |
+| TASK-712 | Incorporar ao serviço os lançamentos pessoais do mês e as classificações do usuário | backend | plan.md §2.1 (passo 6) | nenhum | Concluída |
 | TASK-713 | Aplicar filtros de origem e categoria, somar em centavos, calcular `by_category`, ordenar e paginar | backend | plan.md §2.1 (passo 7) e §1.1 | nenhum | Pendente |
 | TASK-714 | Criar `GET /api/me/spending` (`SpendingController::index`) com validação de `month`, `origin` e `category` e o limitador `spending` | backend | plan.md §1.1 | nenhum | Pendente |
 | TASK-715 | Criar as rotas de criar, editar e excluir logicamente o lançamento privado (`PersonalExpenseController` e `FormRequest`) | backend | plan.md §3.2 | nenhum | Pendente |
