@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Expense;
 use App\Models\Group;
+use App\Models\GroupCycleSnapshot;
 use App\Models\Quota;
 use App\Models\User;
 use Carbon\Carbon;
@@ -13,9 +14,9 @@ use Illuminate\Support\Collection;
  * "Meus gastos": a consolidação mensal da parte do usuário nas despesas dos grupos e nos lançamentos que
  * ele registra para si (feature 20261206-controle-de-gastos-pessoais, plan §1 e §2).
  *
- * Esta é a **primeira camada**, a das ocorrências vivas do mês civil (TASK-709): quais ocorrências de
- * despesa de grupo caem no mês e quanto cabe ao usuário em cada uma. Ciclo selado, snapshot antigo,
- * lançamentos privados, classificações, filtros e paginação entram nas tarefas seguintes.
+ * Camadas já presentes: as ocorrências vivas do mês civil (TASK-709, `liveOccurrences`) e a leitura do
+ * histórico selado por cima delas (TASK-711, `occurrences`). Lançamentos privados, classificações, filtros e
+ * paginação entram nas tarefas seguintes.
  *
  * A seleção das ocorrências repete a regra de data de `CycleSummaryService::entries()` (À Vista pelo
  * `date_payment`, Parcelada pelo `date_expected` de cada parcela, Fixa projetada mês a mês), mas numa
@@ -52,14 +53,90 @@ class PersonalSpendingService
      */
     public function liveOccurrences(User $user, Carbon $start, Carbon $end): Collection
     {
+        return $this->liveIn($this->groupNamesOf($user), $user, $start, $end);
+    }
+
+    /**
+     * As ocorrências do intervalo como "Meus gastos" as conta: o cálculo ao vivo, **menos** o que cai dentro
+     * de um ciclo selado do grupo, que vem da foto gravada nele (plan §2.1, passos 4 e 5).
+     *
+     * Um ciclo selado (`settled_at` preenchido) é histórico imutável: o valor que vale é o que o snapshot
+     * registrou, mesmo que a despesa tenha sido editada ou excluída depois, e a fronteira que vale é a do
+     * próprio snapshot (`cycle_start` e `cycle_end`), mesmo que o `closing_day` do grupo tenha mudado. Por
+     * isso a versão viva de toda ocorrência cuja data cai dentro de um ciclo selado é descartada, e a do
+     * snapshot a substitui. Ocorrência fora de qualquer ciclo selado continua vindo do cálculo ao vivo.
+     *
+     * Dois ciclos selados do mesmo grupo podem se sobrepor se o `closing_day` mudou depois de selá-los. A
+     * mesma ocorrência (despesa, data e nº da parcela) entra uma vez só, pelo snapshot de início mais antigo.
+     *
+     * @return Collection<int, array<string, mixed>> o formato de `liveOccurrences()`, com `sealed`
+     */
+    public function occurrences(User $user, Carbon $start, Carbon $end): Collection
+    {
+        $groupNames = $this->groupNamesOf($user);
+
+        if ($groupNames->isEmpty()) {
+            return collect();
+        }
+
         $start = $start->copy()->startOfDay();
         $end = $end->copy()->startOfDay();
 
-        // Só grupos vivos em que o usuário é membro: quem saiu, foi removido ou teve o grupo excluído não
-        // enxerga nada dali (plan §2.1, passo 1). O nome vem junto, para a origem do item.
-        $groupNames = Group::where('deleted', 0)
+        // Uma consulta para os selados que tocam o intervalo, só dos grupos de que o usuário é membro.
+        $snapshots = GroupCycleSnapshot::whereIn('group_id', $groupNames->keys()->all())
+            ->whereNotNull('settled_at')
+            ->where('cycle_start', '<=', $end->toDateString())
+            ->where('cycle_end', '>=', $start->toDateString())
+            ->orderBy('cycle_start')
+            ->orderBy('id')
+            ->get(['id', 'group_id', 'cycle_start', 'cycle_end', 'expenses']);
+
+        $live = $this->liveIn($groupNames, $user, $start, $end);
+
+        if ($snapshots->isEmpty()) {
+            return $live;
+        }
+
+        $sealedRanges = $snapshots->groupBy('group_id')->map(fn (Collection $rows) => $rows
+            ->map(fn (GroupCycleSnapshot $snapshot) => [$snapshot->cycle_start->toDateString(), $snapshot->cycle_end->toDateString()])
+            ->all());
+
+        $kept = $live->reject(function (array $item) use ($sealedRanges) {
+            foreach ($sealedRanges->get($item['group_id'], []) as [$from, $to]) {
+                if ($item['date'] >= $from && $item['date'] <= $to) {
+                    return true;
+                }
+            }
+
+            return false;
+        });
+
+        $fromSnapshots = $this->sealedOccurrences($user, $snapshots, $groupNames, $start, $end);
+
+        return $kept->concat($fromSnapshots)->values();
+    }
+
+    /**
+     * Só grupos vivos em que o usuário é membro: quem saiu, foi removido ou teve o grupo excluído não
+     * enxerga nada dali (plan §2.1, passo 1). O nome vem junto, para a origem do item.
+     *
+     * @return Collection<int, string> nome por id do grupo
+     */
+    private function groupNamesOf(User $user): Collection
+    {
+        return Group::where('deleted', 0)
             ->whereHas('members', fn ($query) => $query->where('ex_users.id', $user->id))
             ->pluck('name', 'id');
+    }
+
+    /**
+     * @param  Collection<int, string>  $groupNames
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function liveIn(Collection $groupNames, User $user, Carbon $start, Carbon $end): Collection
+    {
+        $start = $start->copy()->startOfDay();
+        $end = $end->copy()->startOfDay();
 
         if ($groupNames->isEmpty()) {
             return collect();
@@ -195,6 +272,143 @@ class PersonalSpendingService
             // A mesma conta do `valuePerPerson` do ciclo, em centavos inteiros para as somas não derivarem.
             'share_cents' => (int) round(round($value / $participants, 2) * 100),
             'installment' => $installment,
+            'sealed' => false,
         ];
+    }
+
+    /**
+     * As ocorrências do usuário gravadas nos snapshots selados, dentro de `[$start, $end]`.
+     *
+     * @param  Collection<int, GroupCycleSnapshot>  $snapshots
+     * @param  Collection<int, string>  $groupNames
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function sealedOccurrences(User $user, Collection $snapshots, Collection $groupNames, Carbon $start, Carbon $end): Collection
+    {
+        $memberNames = $this->legacyMemberNames($snapshots, $start, $end);
+        $seen = [];
+        $items = collect();
+
+        foreach ($snapshots as $snapshot) {
+            foreach ($snapshot->expenses ?? [] as $row) {
+                $date = (string) ($row['date'] ?? '');
+
+                if ($date < $start->toDateString() || $date > $end->toDateString()) {
+                    continue;
+                }
+
+                $resolved = $this->shareFromSnapshotRow($row, $user, $snapshot->group_id, $memberNames);
+
+                if ($resolved === null) {
+                    continue;
+                }
+
+                $isInstallment = ($row['expenseType'] ?? null) === 'IN_INSTALLMENTS' && isset($row['installmentNumber']);
+                $key = ((int) $row['id']).'|'.$date.'|'.($isInstallment ? (int) $row['installmentNumber'] : 0);
+
+                if (isset($seen[$key])) {
+                    continue;
+                }
+
+                $seen[$key] = true;
+
+                $items->push([
+                    'expense_id' => (int) $row['id'],
+                    'group_id' => (int) $snapshot->group_id,
+                    'group_name' => (string) $groupNames->get($snapshot->group_id),
+                    'description' => (string) ($row['description'] ?? ''),
+                    'date' => $date,
+                    'expense_type' => (string) ($row['expenseType'] ?? ''),
+                    'occurrence_value' => (float) ($row['value'] ?? 0),
+                    'participants' => $resolved['participants'],
+                    'share_cents' => $resolved['share_cents'],
+                    'installment' => $isInstallment
+                        ? ['number' => (int) $row['installmentNumber'], 'total' => (int) ($row['installmentsTotal'] ?? 0)]
+                        : null,
+                    'sealed' => true,
+                ]);
+            }
+        }
+
+        return $items;
+    }
+
+    /**
+     * A cota do usuário numa linha do snapshot, ou `null` quando ele não participa **comprovadamente**.
+     *
+     * Snapshot novo traz `participantDetails` (ids): vale o id. Snapshot antigo só tem nomes, e então o
+     * usuário só conta se o nome dele aparece uma única vez na lista da despesa **e** é único entre os
+     * membros de hoje do grupo (a mesma falha-fechada de `PersonalOverviewService::participantIds`): nome
+     * repetido, ou que não resolve, jamais é atribuído por suposição (plan §2.1, passo 5).
+     *
+     * @param  array<string, mixed>  $row
+     * @param  Collection<int, Collection<int, string>>  $memberNames  nomes dos membros por grupo, só dos grupos com linha antiga
+     * @return array{participants: int, share_cents: int}|null
+     */
+    private function shareFromSnapshotRow(array $row, User $user, int $groupId, Collection $memberNames): ?array
+    {
+        $details = $row['participantDetails'] ?? [];
+
+        if (! empty($details)) {
+            $ids = array_map(fn (array $participant) => (int) $participant['id'], $details);
+
+            if (! in_array($user->id, $ids, true)) {
+                return null;
+            }
+
+            $count = count($ids);
+        } else {
+            $names = $row['participants'] ?? [];
+
+            if ((array_count_values($names)[$user->name] ?? 0) !== 1) {
+                return null;
+            }
+
+            if (($memberNames->get($groupId) ?? collect())->filter(fn (string $name) => $name === $user->name)->count() !== 1) {
+                return null;
+            }
+
+            $count = count($names);
+        }
+
+        $value = (float) ($row['value'] ?? 0);
+        $share = isset($row['valuePerPerson'])
+            ? (float) $row['valuePerPerson']
+            : round($value / max($count, 1), 2);
+
+        return ['participants' => $count, 'share_cents' => (int) round($share * 100)];
+    }
+
+    /**
+     * Nomes dos membros de hoje, por grupo, só dos grupos que têm linha de snapshot antigo (sem
+     * `participantDetails`) no intervalo. Uma consulta, e nenhuma quando todos os snapshots são novos.
+     *
+     * @param  Collection<int, GroupCycleSnapshot>  $snapshots
+     * @return Collection<int, Collection<int, string>>
+     */
+    private function legacyMemberNames(Collection $snapshots, Carbon $start, Carbon $end): Collection
+    {
+        $groupIds = [];
+
+        foreach ($snapshots as $snapshot) {
+            foreach ($snapshot->expenses ?? [] as $row) {
+                $date = (string) ($row['date'] ?? '');
+
+                if ($date >= $start->toDateString() && $date <= $end->toDateString() && empty($row['participantDetails'])) {
+                    $groupIds[$snapshot->group_id] = true;
+
+                    break;
+                }
+            }
+        }
+
+        if ($groupIds === []) {
+            return collect();
+        }
+
+        return Group::whereIn('id', array_keys($groupIds))
+            ->with('members:ex_users.id,name')
+            ->get(['id'])
+            ->mapWithKeys(fn (Group $group) => [$group->id => $group->members->pluck('name')]);
     }
 }
