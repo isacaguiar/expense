@@ -19,8 +19,9 @@ use Illuminate\Support\Collection;
  *
  * Camadas já presentes: as ocorrências vivas do mês civil (TASK-709, `liveOccurrences`), a leitura do
  * histórico selado por cima delas (TASK-711, `occurrences`) e, juntando tudo no formato que a tela mostra,
- * os lançamentos privados e as classificações do usuário (TASK-712, `items`). Filtros, totais e paginação
- * entram nas tarefas seguintes.
+ * os lançamentos privados e as classificações do usuário (TASK-712, `items`). Por cima de tudo, a visão que
+ * a API entrega (TASK-713, `view`): filtros de origem e categoria, total e subtotais por categoria, ordem e
+ * paginação.
  *
  * A seleção das ocorrências repete a regra de data de `CycleSummaryService::entries()` (À Vista pelo
  * `date_payment`, Parcelada pelo `date_expected` de cada parcela, Fixa projetada mês a mês), mas numa
@@ -33,6 +34,12 @@ use Illuminate\Support\Collection;
  */
 class PersonalSpendingService
 {
+    /** Itens por página quando o cliente não pede outro tamanho. */
+    public const DEFAULT_PER_PAGE = 50;
+
+    /** Teto de itens por página: o cliente não escolhe mais que isso. */
+    public const MAX_PER_PAGE = 100;
+
     /**
      * As ocorrências de despesa de grupo, no intervalo `[$start, $end]`, de que o usuário participa do
      * rateio, cada uma com a cota dele. O intervalo é o mês civil quando chamado pela consulta mensal.
@@ -180,6 +187,140 @@ class PersonalSpendingService
             ]);
 
         return $shared->concat($personal)->values();
+    }
+
+    /**
+     * A visão mensal que a API entrega (plan §1.1, TASK-713): os itens do intervalo já filtrados, o total e
+     * os subtotais por categoria, a página pedida e as origens existentes no mês.
+     *
+     * - `total_cents` e `by_category` cobrem **todos** os itens que passam pelos filtros, não só os da página:
+     *   a soma dos subtotais é sempre igual ao total, em qualquer seleção. As somas rodam em centavos
+     *   inteiros, para lista, filtros e total nunca derivarem por ponto flutuante.
+     * - `$origin`: `null` (todas), `personal` ou `group:{id}`. `$category`: `null` (todas), `none` (Sem
+     *   categoria) ou uma chave de `SpendingCategory`. Valor que não corresponde a nada (formato inválido,
+     *   grupo alheio, categoria desconhecida) devolve a visão vazia, sem erro e sem dar pista de existência.
+     * - Ordem: data decrescente, desempate pela `key`. Página fora do intervalo devolve `items` vazio, com
+     *   os totais intactos. `$perPage` é limitado a 1..`MAX_PER_PAGE`.
+     * - `origins` vem **antes** dos filtros (a lista do seletor não encolhe quando se filtra): Pessoal, se
+     *   houver lançamento no mês, e os grupos com cota no mês, por nome.
+     *
+     * @return array{
+     *     total_cents: int,
+     *     by_category: array<int, array{category: string, total_cents: int}>,
+     *     items: array<int, array<string, mixed>>,
+     *     page: int,
+     *     per_page: int,
+     *     total_items: int,
+     *     origins: array<int, array{type: string, group_id: int|null, name: string}>
+     * }
+     */
+    public function view(User $user, Carbon $start, Carbon $end, ?string $origin = null, ?string $category = null, int $page = 1, int $perPage = self::DEFAULT_PER_PAGE): array
+    {
+        $all = $this->items($user, $start, $end);
+
+        $filtered = $all
+            ->filter(fn (array $item) => $this->matchesOrigin($item, $origin) && $this->matchesCategory($item, $category))
+            ->sort(fn (array $a, array $b) => [$b['date'], $a['key']] <=> [$a['date'], $b['key']])
+            ->values();
+
+        $page = max($page, 1);
+        $perPage = min(max($perPage, 1), self::MAX_PER_PAGE);
+
+        return [
+            'total_cents' => (int) $filtered->sum('amount_cents'),
+            'by_category' => $this->byCategory($filtered),
+            'items' => $filtered->slice(($page - 1) * $perPage, $perPage)->values()->all(),
+            'page' => $page,
+            'per_page' => $perPage,
+            'total_items' => $filtered->count(),
+            'origins' => $this->origins($all),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $item
+     */
+    private function matchesOrigin(array $item, ?string $origin): bool
+    {
+        if ($origin === null) {
+            return true;
+        }
+
+        if ($origin === 'personal') {
+            return $item['origin']['type'] === 'personal';
+        }
+
+        if (preg_match('/^group:([1-9][0-9]*)$/', $origin, $matches) === 1) {
+            return $item['origin']['type'] === 'group' && $item['origin']['group_id'] === (int) $matches[1];
+        }
+
+        return false;
+    }
+
+    /**
+     * @param  array<string, mixed>  $item
+     */
+    private function matchesCategory(array $item, ?string $category): bool
+    {
+        if ($category === null) {
+            return true;
+        }
+
+        if ($category === SpendingCategory::NONE) {
+            return $item['category'] === null;
+        }
+
+        return SpendingCategory::isValid($category) && $item['category'] === $category;
+    }
+
+    /**
+     * Subtotais por categoria, na ordem da lista fixa e com "Sem categoria" por último; categoria sem item
+     * fica de fora. A soma dos `total_cents` é o `total_cents` da visão.
+     *
+     * @param  Collection<int, array<string, mixed>>  $items
+     * @return array<int, array{category: string, total_cents: int}>
+     */
+    private function byCategory(Collection $items): array
+    {
+        $totals = [];
+
+        foreach ($items as $item) {
+            $key = $item['category'] ?? SpendingCategory::NONE;
+            $totals[$key] = ($totals[$key] ?? 0) + $item['amount_cents'];
+        }
+
+        $rows = [];
+
+        foreach ([...SpendingCategory::keys(), SpendingCategory::NONE] as $key) {
+            if (isset($totals[$key])) {
+                $rows[] = ['category' => $key, 'total_cents' => $totals[$key]];
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @param  Collection<int, array<string, mixed>>  $items
+     * @return array<int, array{type: string, group_id: int|null, name: string}>
+     */
+    private function origins(Collection $items): array
+    {
+        $origins = [];
+
+        if ($items->contains(fn (array $item) => $item['origin']['type'] === 'personal')) {
+            $origins[] = ['type' => 'personal', 'group_id' => null, 'name' => 'Pessoal'];
+        }
+
+        $groups = $items
+            ->filter(fn (array $item) => $item['origin']['type'] === 'group')
+            ->map(fn (array $item) => $item['origin'])
+            ->unique('group_id')
+            ->sortBy(fn (array $group) => mb_strtolower($group['name']))
+            ->values()
+            ->all();
+
+        return array_merge($origins, $groups);
     }
 
     private function validCategory(?string $category): ?string
