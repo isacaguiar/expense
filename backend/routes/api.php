@@ -13,6 +13,7 @@ use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\MyInvitationController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OverviewController;
+use App\Http\Controllers\PersonalExpenseController;
 use App\Http\Controllers\PixController;
 use App\Http\Controllers\PreRegisterController;
 use App\Http\Controllers\ProofDownloadController;
@@ -43,6 +44,9 @@ Route::middleware('jwt.auth')->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::get('/me/overview', [OverviewController::class, 'show'])->middleware('throttle:overview');
     Route::get('/me/spending', [SpendingController::class, 'index'])->middleware('throttle:spending');
+    Route::post('/me/personal-expenses', [PersonalExpenseController::class, 'store'])->middleware('throttle:spending');
+    Route::put('/me/personal-expenses/{id}', [PersonalExpenseController::class, 'update'])->middleware('throttle:spending')->whereNumber('id');
+    Route::delete('/me/personal-expenses/{id}', [PersonalExpenseController::class, 'destroy'])->middleware('throttle:spending')->whereNumber('id');
     Route::get('/me/invitations', [MyInvitationController::class, 'index']);
     Route::post('/me/invitations/{invitationId}/accept', [MyInvitationController::class, 'accept']);
     Route::post('/me/invitations/{invitationId}/decline', [MyInvitationController::class, 'decline']);

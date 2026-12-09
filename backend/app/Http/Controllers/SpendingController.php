@@ -63,25 +63,13 @@ class SpendingController extends Controller
         return response()->json([
             'month' => $data['month'],
             'categories' => SpendingCategory::all(),
-            'total' => $this->reais($view['total_cents']),
+            'total' => self::reais($view['total_cents']),
             'by_category' => array_map(fn (array $row) => [
                 'category' => $row['category'],
                 'label' => SpendingCategory::label($row['category'] === SpendingCategory::NONE ? null : $row['category']),
-                'total' => $this->reais($row['total_cents']),
+                'total' => self::reais($row['total_cents']),
             ], $view['by_category']),
-            'items' => array_map(fn (array $item) => [
-                'key' => $item['key'],
-                'kind' => $item['kind'],
-                'expense_id' => $item['expense_id'],
-                'personal_id' => $item['personal_id'],
-                'description' => $item['description'],
-                'date' => $item['date'],
-                'amount' => $this->reais($item['amount_cents']),
-                'category' => $item['category'],
-                'category_label' => SpendingCategory::label($item['category']),
-                'origin' => $item['origin'],
-                'installment' => $item['installment'],
-            ], $view['items']),
+            'items' => array_map(self::present(...), $view['items']),
             'page' => $view['page'],
             'per_page' => $view['per_page'],
             'total_items' => $view['total_items'],
@@ -89,7 +77,31 @@ class SpendingController extends Controller
         ]);
     }
 
-    private function reais(int $cents): float
+    /**
+     * O item no formato da API (valor em reais, com o rótulo da categoria). Compartilhado com as rotas de
+     * lançamento privado, para criar, editar e listar devolverem o mesmo contrato.
+     *
+     * @param  array<string, mixed>  $item
+     * @return array<string, mixed>
+     */
+    public static function present(array $item): array
+    {
+        return [
+            'key' => $item['key'],
+            'kind' => $item['kind'],
+            'expense_id' => $item['expense_id'],
+            'personal_id' => $item['personal_id'],
+            'description' => $item['description'],
+            'date' => $item['date'],
+            'amount' => self::reais($item['amount_cents']),
+            'category' => $item['category'],
+            'category_label' => SpendingCategory::label($item['category']),
+            'origin' => $item['origin'],
+            'installment' => $item['installment'],
+        ];
+    }
+
+    private static function reais(int $cents): float
     {
         return round($cents / 100, 2);
     }

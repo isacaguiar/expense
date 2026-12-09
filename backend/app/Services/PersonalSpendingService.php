@@ -173,20 +173,31 @@ class PersonalSpendingService
             ->where('deleted', false)
             ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
             ->get()
-            ->map(fn (PersonalExpense $expense) => [
-                'key' => 'p:'.$expense->id,
-                'kind' => 'personal',
-                'expense_id' => null,
-                'personal_id' => (int) $expense->id,
-                'description' => $expense->description,
-                'date' => $expense->date->toDateString(),
-                'amount_cents' => (int) round(((float) $expense->amount) * 100),
-                'category' => $this->validCategory($expense->category),
-                'origin' => ['type' => 'personal', 'group_id' => null, 'name' => 'Pessoal'],
-                'installment' => null,
-            ]);
+            ->map(fn (PersonalExpense $expense) => $this->personalItem($expense));
 
         return $shared->concat($personal)->values();
+    }
+
+    /**
+     * O lançamento privado no formato de item da visão (o mesmo de `items()`), para as rotas de criar e
+     * editar devolverem exatamente o que a lista mostra.
+     *
+     * @return array<string, mixed>
+     */
+    public function personalItem(PersonalExpense $expense): array
+    {
+        return [
+            'key' => 'p:'.$expense->id,
+            'kind' => 'personal',
+            'expense_id' => null,
+            'personal_id' => (int) $expense->id,
+            'description' => $expense->description,
+            'date' => $expense->date->toDateString(),
+            'amount_cents' => (int) round(((float) $expense->amount) * 100),
+            'category' => $this->validCategory($expense->category),
+            'origin' => ['type' => 'personal', 'group_id' => null, 'name' => 'Pessoal'],
+            'installment' => null,
+        ];
     }
 
     /**

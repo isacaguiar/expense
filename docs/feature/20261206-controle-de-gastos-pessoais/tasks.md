@@ -15,7 +15,7 @@ Maior TASK usada antes desta feature: TASK-707 (conferido em `docs/` inteiro). E
 | TASK-712 | Incorporar ao serviço os lançamentos pessoais do mês e as classificações do usuário | backend | plan.md §2.1 (passo 6) | nenhum | Concluída |
 | TASK-713 | Aplicar filtros de origem e categoria, somar em centavos, calcular `by_category`, ordenar e paginar | backend | plan.md §2.1 (passo 7) e §1.1 | nenhum | Concluída |
 | TASK-714 | Criar `GET /api/me/spending` (`SpendingController::index`) com validação de `month`, `origin` e `category` e o limitador `spending` | backend | plan.md §1.1 | nenhum | Concluída |
-| TASK-715 | Criar as rotas de criar, editar e excluir logicamente o lançamento privado (`PersonalExpenseController` e `FormRequest`) | backend | plan.md §3.2 | nenhum | Pendente |
+| TASK-715 | Criar as rotas de criar, editar e excluir logicamente o lançamento privado (`PersonalExpenseController` e `FormRequest`) | backend | plan.md §3.2 | nenhum | Concluída |
 | TASK-716 | Criar a rota `PUT /api/me/spending/classifications/{expenseId}` | backend | plan.md §3.2 | nenhum | Pendente |
 | TASK-717 | Criar `PersonalSpendingPurger::forUser` e o teste que prova que apaga só os dados do titular | backend | plan.md §3.4 | nenhum (o serviço não é executado sobre dado real nesta feature; o gate do hard delete é do item 072) | Pendente |
 | TASK-718 | Revisar a segurança das rotas novas (`security-reviewer`) e corrigir os achados críticos e altos | backend | plan.md §3.4 | antes do merge (revisão de rota com dado financeiro) | Pendente |
