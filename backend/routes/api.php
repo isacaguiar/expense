@@ -18,6 +18,7 @@ use App\Http\Controllers\PreRegisterController;
 use App\Http\Controllers\ProofDownloadController;
 use App\Http\Controllers\QuotaPrepaymentController;
 use App\Http\Controllers\SettlementDecisionController;
+use App\Http\Controllers\SpendingController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\UserPhotoController;
 use Illuminate\Support\Facades\Route;
@@ -41,6 +42,7 @@ Route::post('/pre-register/resend', [PreRegisterController::class, 'resend'])->m
 Route::middleware('jwt.auth')->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::get('/me/overview', [OverviewController::class, 'show'])->middleware('throttle:overview');
+    Route::get('/me/spending', [SpendingController::class, 'index'])->middleware('throttle:spending');
     Route::get('/me/invitations', [MyInvitationController::class, 'index']);
     Route::post('/me/invitations/{invitationId}/accept', [MyInvitationController::class, 'accept']);
     Route::post('/me/invitations/{invitationId}/decline', [MyInvitationController::class, 'decline']);

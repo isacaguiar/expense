@@ -27,7 +27,7 @@ Referências lidas para este plan (código real, não suposição): `CycleSummar
 
 ### 1.1 Contrato da API (aditivo, Constitution §4.1)
 
-- `GET /api/me/spending?month=YYYY-MM[&origin=personal|group:{id}][&category=none|<chave>][&page=1][&per_page=50]`, dentro do grupo `jwt.auth`, com limitador próprio `spending` (por usuário, 60/min, mesmo molde do `overview`).
+- `GET /api/me/spending?month=YYYY-MM[&origin=personal|group:{id}][&category=none|<chave>][&page=1][&per_page=50]`, dentro do grupo `jwt.auth`, com limitador próprio `spending` (por usuário, 30/min, mesmo molde e mesmo limite do `overview`).
 - Resposta: `{ month, categories: [{key, label}], total, by_category: [{category, total}], items: [...], page, per_page, total_items, origins: [{type, group_id?, name}] }`.
   - `total` e `by_category` são calculados sobre **todos** os itens que passam pelos filtros, não só os da página. `by_category` não fecha com a lista da página, e sim com `total`: a soma dos subtotais é igual ao total (CA-01).
   - `origins` traz as origens existentes no mês (para montar o filtro sem outra chamada): Pessoal e os grupos com cota naquele mês.
