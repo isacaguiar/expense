@@ -18,7 +18,7 @@ Maior TASK usada antes desta feature: TASK-707 (conferido em `docs/` inteiro). E
 | TASK-715 | Criar as rotas de criar, editar e excluir logicamente o lançamento privado (`PersonalExpenseController` e `FormRequest`) | backend | plan.md §3.2 | nenhum | Concluída |
 | TASK-716 | Criar a rota `PUT /api/me/spending/classifications/{expenseId}` | backend | plan.md §3.2 | nenhum | Concluída |
 | TASK-717 | Criar `PersonalSpendingPurger::forUser` e o teste que prova que apaga só os dados do titular | backend | plan.md §3.4 | nenhum (o serviço não é executado sobre dado real nesta feature; o gate do hard delete é do item 072) | Concluída |
-| TASK-718 | Revisar a segurança das rotas novas (`security-reviewer`) e corrigir os achados críticos e altos | backend | plan.md §3.4 | antes do merge (revisão de rota com dado financeiro) | Pendente |
+| TASK-718 | Revisar a segurança das rotas novas (`security-reviewer`) e corrigir os achados críticos e altos | backend | plan.md §3.4 | antes do merge (revisão de rota com dado financeiro) | Concluída |
 | TASK-719 | Medir a consulta mensal com 50 grupos e 12 meses e fixar o orçamento de queries com teste | backend | plan.md §2.1 | nenhum | Pendente |
 | TASK-720 | Criar os tipos e o hook de dados de Meus gastos (consulta, lançamento e classificação) | frontend | plan.md §1.2 | nenhum | Pendente |
 | TASK-721 | Registrar a rota `/meus-gastos` e o item "Meus gastos" nos menus fora de grupo e de grupo | frontend | plan.md §1.2 e D8 | nenhum | Pendente |

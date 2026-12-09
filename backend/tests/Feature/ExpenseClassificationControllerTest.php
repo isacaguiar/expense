@@ -230,6 +230,11 @@ class ExpenseClassificationControllerTest extends TestCase
         $this->classify($this->bruno, 'abc', 'food')->assertStatus(404);
     }
 
+    public function test_an_id_beyond_the_integer_range_is_a_404_not_a_server_error(): void
+    {
+        $this->classify($this->bruno, '99999999999999999999', 'food')->assertStatus(404);
+    }
+
     public function test_the_route_shares_the_per_user_spending_limit(): void
     {
         $route = collect(Route::getRoutes()->getRoutes())

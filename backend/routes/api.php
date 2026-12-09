@@ -45,10 +45,10 @@ Route::middleware('jwt.auth')->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::get('/me/overview', [OverviewController::class, 'show'])->middleware('throttle:overview');
     Route::get('/me/spending', [SpendingController::class, 'index'])->middleware('throttle:spending');
-    Route::put('/me/spending/classifications/{expenseId}', [ExpenseClassificationController::class, 'update'])->middleware('throttle:spending')->whereNumber('expenseId');
+    Route::put('/me/spending/classifications/{expenseId}', [ExpenseClassificationController::class, 'update'])->middleware('throttle:spending')->where('expenseId', '[0-9]{1,18}');
     Route::post('/me/personal-expenses', [PersonalExpenseController::class, 'store'])->middleware('throttle:spending');
-    Route::put('/me/personal-expenses/{id}', [PersonalExpenseController::class, 'update'])->middleware('throttle:spending')->whereNumber('id');
-    Route::delete('/me/personal-expenses/{id}', [PersonalExpenseController::class, 'destroy'])->middleware('throttle:spending')->whereNumber('id');
+    Route::put('/me/personal-expenses/{id}', [PersonalExpenseController::class, 'update'])->middleware('throttle:spending')->where('id', '[0-9]{1,18}');
+    Route::delete('/me/personal-expenses/{id}', [PersonalExpenseController::class, 'destroy'])->middleware('throttle:spending')->where('id', '[0-9]{1,18}');
     Route::get('/me/invitations', [MyInvitationController::class, 'index']);
     Route::post('/me/invitations/{invitationId}/accept', [MyInvitationController::class, 'accept']);
     Route::post('/me/invitations/{invitationId}/decline', [MyInvitationController::class, 'decline']);

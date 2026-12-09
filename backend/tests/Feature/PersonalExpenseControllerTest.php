@@ -198,6 +198,12 @@ class PersonalExpenseControllerTest extends TestCase
         $this->send('DELETE', '/api/me/personal-expenses/abc', $this->bruno)->assertStatus(404);
     }
 
+    public function test_an_id_beyond_the_integer_range_is_a_404_not_a_server_error(): void
+    {
+        $this->send('PUT', '/api/me/personal-expenses/99999999999999999999', $this->bruno, $this->payload())->assertStatus(404);
+        $this->send('DELETE', '/api/me/personal-expenses/99999999999999999999', $this->bruno)->assertStatus(404);
+    }
+
     public function test_the_routes_share_the_per_user_spending_limit(): void
     {
         foreach (['POST', 'PUT', 'DELETE'] as $method) {

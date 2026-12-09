@@ -38,8 +38,8 @@ class SpendingController extends Controller
             'month' => ['required', 'date_format:Y-m', 'after_or_equal:'.self::FIRST_MONTH, 'before_or_equal:'.$currentMonth],
             'origin' => ['nullable', 'string', 'max:40'],
             'category' => ['nullable', 'string', 'max:20'],
-            'page' => ['nullable', 'integer', 'min:1'],
-            'per_page' => ['nullable', 'integer', 'min:1'],
+            'page' => ['nullable', 'integer', 'min:1', 'max:100000'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:1000'],
         ], [
             'month.required' => 'Informe o mês no formato AAAA-MM.',
             'month.date_format' => 'Informe o mês no formato AAAA-MM.',

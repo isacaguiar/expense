@@ -209,8 +209,15 @@ class SpendingControllerTest extends TestCase
         $page->assertJsonPath('page', 2)->assertJsonPath('per_page', 2)->assertJsonPath('total_items', 3)->assertJsonPath('total', 30);
         $this->assertCount(1, $page->json('items'));
 
-        // O tamanho de página é limitado pelo serviço, sem erro.
+        // Acima do teto da página o serviço limita, sem erro; só número absurdo é 422 (teste abaixo).
         $this->spendingAs($this->bruno, 'month=2026-12&per_page=1000')->assertOk()->assertJsonPath('per_page', 100);
+    }
+
+    public function test_absurdly_large_paging_numbers_are_a_422_not_a_server_error(): void
+    {
+        $this->spendingAs($this->bruno, 'month=2026-12&page=9223372036854775807')->assertStatus(422)->assertJsonValidationErrors('page');
+        $this->spendingAs($this->bruno, 'month=2026-12&per_page=9223372036854775807')->assertStatus(422)->assertJsonValidationErrors('per_page');
+        $this->spendingAs($this->bruno, 'month=2026-12&page=100000&per_page=100')->assertOk();
     }
 
     public function test_an_empty_month_is_a_zeroed_response_not_an_error(): void
