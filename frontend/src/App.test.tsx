@@ -41,4 +41,29 @@ describe('App routing', () => {
     expect(screen.getByRole('heading', { name: 'Painel' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Painel/ })).toHaveAttribute('href', '/painel');
   });
+
+  it('serves Meus gastos at /meus-gastos, inside the simple shell with its title (TASK-721)', async () => {
+    render(
+      <MemoryRouter initialEntries={['/meus-gastos']}>
+        <App />
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText('Seus gastos do mês aparecem aqui.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Meus gastos' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Meus gastos/ })).toHaveAttribute('href', '/meus-gastos');
+  });
+
+  it('requires login for /meus-gastos: without a token it goes back to the login page (TASK-721)', async () => {
+    localStorage.removeItem('accessToken');
+
+    render(
+      <MemoryRouter initialEntries={['/meus-gastos']}>
+        <App />
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByLabelText(/E-mail/i)).toBeInTheDocument();
+    expect(screen.queryByText('Seus gastos do mês aparecem aqui.')).not.toBeInTheDocument();
+  });
 });

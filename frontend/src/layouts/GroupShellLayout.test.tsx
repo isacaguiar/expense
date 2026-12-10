@@ -84,6 +84,17 @@ describe('GroupShellLayout', () => {
     expect(links[0]).toHaveAttribute('href', '/painel');
   });
 
+  it('offers "Meus gastos" right after "Painel" in the group sidebar, linking to /meus-gastos (TASK-721)', async () => {
+    renderShell('/groups/1/summary');
+
+    await screen.findByText('Conteúdo Resumo');
+
+    const links = within(screen.getByRole('navigation')).getAllByRole('link');
+    expect(links[0]).toHaveTextContent('Painel');
+    expect(links[1]).toHaveTextContent('Meus gastos');
+    expect(links[1]).toHaveAttribute('href', '/meus-gastos');
+  });
+
   it('nests "Meus Grupos", "Minha Conta" and "Alterar Senha" under "Configurações" instead of linking straight to the group edit page', async () => {
     const user = userEvent.setup();
     renderShell('/groups/1/summary');

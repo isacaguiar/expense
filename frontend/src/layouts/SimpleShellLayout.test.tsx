@@ -94,6 +94,39 @@ describe('SimpleShellLayout', () => {
     expect(await screen.findByRole('heading', { name: 'Painel' })).toBeInTheDocument();
   });
 
+  it('puts "Meus gastos" right after "Painel", linking to /meus-gastos (TASK-721)', async () => {
+    render(
+      <MemoryRouter initialEntries={['/meus-grupos']}>
+        <Routes>
+          <Route element={<SimpleShellLayout />}>
+            <Route path="/meus-grupos" element={<div>Conteúdo Dashboard</div>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    );
+
+    await screen.findByText('Conteúdo Dashboard');
+
+    const links = within(screen.getByRole('navigation')).getAllByRole('link');
+    expect(links[0]).toHaveTextContent('Painel');
+    expect(links[1]).toHaveTextContent('Meus gastos');
+    expect(links[1]).toHaveAttribute('href', '/meus-gastos');
+  });
+
+  it('shows "Meus gastos" in the header title when the route is /meus-gastos (TASK-721)', async () => {
+    render(
+      <MemoryRouter initialEntries={['/meus-gastos']}>
+        <Routes>
+          <Route element={<SimpleShellLayout />}>
+            <Route path="/meus-gastos" element={<div>Conteúdo Gastos</div>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByRole('heading', { name: 'Meus gastos' })).toBeInTheDocument();
+  });
+
   it('offers "Painel" in the mobile nav drawer too', async () => {
     const user = userEvent.setup();
 
