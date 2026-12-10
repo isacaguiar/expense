@@ -14,6 +14,7 @@ describe('App routing', () => {
       if (url.includes('/api/me/overview')) {
         return Promise.resolve({ data: { user: { id: 1, name: 'QA' }, groups: [], truncated: false } });
       }
+      if (url.includes('/api/me/spending')) return Promise.reject(new Error('sem rede no teste'));
       if (url.includes('/api/me')) return Promise.resolve({ data: { id: 1, name: 'QA', email: 'qa@example.com' } });
       if (url.includes('/api/groups')) return Promise.resolve({ data: [] });
       return Promise.reject(new Error(`unexpected GET ${url}`));
@@ -49,7 +50,7 @@ describe('App routing', () => {
       </MemoryRouter>
     );
 
-    expect(await screen.findByText('Seus gastos do mês aparecem aqui.')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Mês anterior' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Meus gastos' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Meus gastos/ })).toHaveAttribute('href', '/meus-gastos');
   });
@@ -64,6 +65,6 @@ describe('App routing', () => {
     );
 
     expect(await screen.findByLabelText(/E-mail/i)).toBeInTheDocument();
-    expect(screen.queryByText('Seus gastos do mês aparecem aqui.')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Mês anterior' })).not.toBeInTheDocument();
   });
 });

@@ -22,7 +22,7 @@ Maior TASK usada antes desta feature: TASK-707 (conferido em `docs/` inteiro). E
 | TASK-719 | Medir a consulta mensal com 50 grupos e 12 meses e fixar o orçamento de queries com teste | backend | plan.md §2.1 | nenhum | Concluída |
 | TASK-720 | Criar os tipos e o hook de dados de Meus gastos (consulta, lançamento e classificação) | frontend | plan.md §1.2 | nenhum | Concluída |
 | TASK-721 | Registrar a rota `/meus-gastos` e o item "Meus gastos" nos menus fora de grupo e de grupo | frontend | plan.md §1.2 e D8 | nenhum | Concluída |
-| TASK-722 | Criar a página com seletor de mês, filtros na URL, total do mês e totais por categoria | frontend | plan.md §1.2 | nenhum | Pendente |
+| TASK-722 | Criar a página com seletor de mês, filtros na URL, total do mês e totais por categoria | frontend | plan.md §1.2 | nenhum | Concluída |
 | TASK-723 | Mostrar a lista paginada com origem, e os estados de carregamento, erro com nova tentativa e vazio | frontend | plan.md §1.2 | nenhum | Pendente |
 | TASK-724 | Criar o diálogo de criar, editar e excluir lançamento, com dados preservados em falha de salvamento | frontend | plan.md §3.3 | nenhum | Pendente |
 | TASK-725 | Mostrar o seletor de categoria nos itens compartilhados e ligá-lo à classificação | frontend | plan.md §3.3 | nenhum | Pendente |
