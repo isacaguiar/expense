@@ -23,8 +23,8 @@ Maior TASK usada antes desta feature: TASK-707 (conferido em `docs/` inteiro). E
 | TASK-720 | Criar os tipos e o hook de dados de Meus gastos (consulta, lançamento e classificação) | frontend | plan.md §1.2 | nenhum | Concluída |
 | TASK-721 | Registrar a rota `/meus-gastos` e o item "Meus gastos" nos menus fora de grupo e de grupo | frontend | plan.md §1.2 e D8 | nenhum | Concluída |
 | TASK-722 | Criar a página com seletor de mês, filtros na URL, total do mês e totais por categoria | frontend | plan.md §1.2 | nenhum | Concluída |
-| TASK-723 | Mostrar a lista paginada com origem, e os estados de carregamento, erro com nova tentativa e vazio | frontend | plan.md §1.2 | nenhum | Pendente |
-| TASK-724 | Criar o diálogo de criar, editar e excluir lançamento, com dados preservados em falha de salvamento | frontend | plan.md §3.3 | nenhum | Pendente |
+| TASK-723 | Mostrar a lista paginada com origem, e os estados de carregamento, erro com nova tentativa e vazio | frontend | plan.md §1.2 | nenhum | Concluída |
+| TASK-724 | Criar o diálogo de criar, editar e excluir lançamento, com dados preservados em falha de salvamento | frontend | plan.md §3.3 | nenhum | Concluída |
 | TASK-725 | Mostrar o seletor de categoria nos itens compartilhados e ligá-lo à classificação | frontend | plan.md §3.3 | nenhum | Pendente |
 | TASK-726 | Fixar com teste que a tela não envia descrição, valor ou id aos eventos de analytics | frontend | plan.md §1.2 | nenhum | Pendente |
 | TASK-727 | Atualizar a documentação (baseline do `01-specify.md` e contrato em `implementation.md`) | doc | plan.md §4 | nenhum | Pendente |

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Alert,
@@ -16,7 +16,11 @@ import {
 } from '@mui/material';
 import ArrowBackIosNewIcon from '@mui/icons-material/ArrowBackIosNew';
 import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
+import AddIcon from '@mui/icons-material/Add';
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import SpendingExpenseDialog from '../components/SpendingExpenseDialog';
 import { useMySpending } from '../hooks/useMySpending';
+import { useSpendingActions } from '../hooks/useSpendingActions';
 import DespesasThemeScope from '../theme/DespesasThemeScope';
 import {
   FIRST_SPENDING_MONTH,
@@ -27,7 +31,8 @@ import {
   originOrUndefined,
   shiftMonth
 } from '../utils/spendingMonth';
-import type { SpendingOrigin } from '../types/spending';
+import { formatShortDate } from '../utils/dates';
+import type { PersonalExpenseInput, SpendingCategoryOption, SpendingItem, SpendingOrigin } from '../types/spending';
 
 const formatMoney = (value: number): string =>
   `R$ ${value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -35,13 +40,46 @@ const formatMoney = (value: number): string =>
 const originValue = (origin: SpendingOrigin): string =>
   origin.type === 'personal' ? 'personal' : `group:${origin.group_id}`;
 
+/** Uma linha da lista: o quê, quando, quanto, em que categoria e de onde vem (Pessoal ou o nome do grupo). */
+const SpendingRow: React.FC<{ item: SpendingItem; onEdit?: (item: SpendingItem) => void }> = ({ item, onEdit }) => (
+  <Card component="li" variant="outlined">
+    <CardContent sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap', '&:last-child': { pb: 2 } }}>
+      <Box flexGrow={1} minWidth={0}>
+        <Typography variant="body1" noWrap>
+          {item.description}
+        </Typography>
+        <Typography variant="caption" color="text.secondary" display="block">
+          {formatShortDate(item.date)}
+          {item.installment ? ` · Parcela ${item.installment.number}/${item.installment.total}` : ''}
+        </Typography>
+        <Stack direction="row" gap={0.5} mt={0.5} flexWrap="wrap">
+          <Chip size="small" variant="outlined" label={item.origin.name} />
+          <Chip size="small" label={item.category_label} />
+        </Stack>
+      </Box>
+      <Typography variant="h6" component="p">
+        {formatMoney(item.amount)}
+      </Typography>
+      {/* Só o lançamento privado se edita aqui; a cota de grupo é do grupo e só ganha categoria (TASK-725). */}
+      {onEdit && item.kind === 'personal' && (
+        <IconButton size="small" aria-label={`Editar ${item.description}`} onClick={() => onEdit(item)}>
+          <EditOutlinedIcon fontSize="small" />
+        </IconButton>
+      )}
+    </CardContent>
+  </Card>
+);
+
 /**
  * "Meus gastos" (`/meus-gastos`): o mês do usuário entre as cotas dos grupos e os lançamentos privados dele.
  * O mês e os filtros de origem e categoria moram na URL (`?mes=AAAA-MM&origem=…&categoria=…`), então
  * recarregar a página ou compartilhar o link mantém a seleção; valor inválido na URL vale como "mês atual" ou
  * "todas". O total do mês e os subtotais por categoria vêm prontos de `GET /api/me/spending` e cobrem o mês
- * inteiro, não só a página carregada. A lista dos itens e o diálogo de lançamento entram nas tarefas
- * seguintes da feature.
+ * inteiro, não só a página carregada. A lista traz cada item com descrição, data, valor, categoria e
+ * origem, e "Carregar mais" busca a próxima página sem repetir item. "Adicionar despesa" e o lápis dos
+ * lançamentos privados abrem o diálogo de criar, editar e excluir; depois de salvar, a tela vai para o mês do
+ * lançamento (ou recarrega o atual), então o mês antigo e o novo sempre vêm frescos do servidor. O seletor de
+ * categoria dos itens de grupo entra na tarefa seguinte.
  *
  * docs/feature/20261206-controle-de-gastos-pessoais/plan.md §1.2
  */
@@ -52,7 +90,45 @@ const MySpending: React.FC = () => {
   const origin = originOrUndefined(searchParams.get('origem'));
   const category = categoryOrUndefined(searchParams.get('categoria'));
 
-  const { data, loading, error, reload } = useMySpending({ month, origin, category });
+  const { data, loading, loadingMore, error, loadMoreError, hasMore, reload, loadMore } = useMySpending({
+    month,
+    origin,
+    category
+  });
+
+  const actions = useSpendingActions();
+  // As categorias não mudam de um mês para o outro: lembrar a última lista evita que o diálogo, que fecha com
+  // animação enquanto o mês novo carrega, perca as opções do que está selecionado.
+  const knownCategories = useRef<SpendingCategoryOption[]>([]);
+  if (data) knownCategories.current = data.categories;
+  // `undefined`: fechado; `null`: criando; um item: editando.
+  const [editing, setEditing] = useState<SpendingItem | null | undefined>(undefined);
+
+  const openDialog = (item: SpendingItem | null) => {
+    actions.clearError();
+    setEditing(item);
+  };
+
+  /** Depois de salvar ou excluir: fecha e mostra o mês do lançamento, ou recarrega o mês que já está na tela. */
+  const afterChange = (savedDate?: string) => {
+    setEditing(undefined);
+    const savedMonth = savedDate?.slice(0, 7);
+    if (savedMonth && savedMonth !== month) goToMonth(savedMonth);
+    else reload();
+  };
+
+  const save = async (input: PersonalExpenseInput) => {
+    const saved =
+      editing && editing.personal_id !== null
+        ? await actions.updatePersonal(editing.personal_id, input)
+        : await actions.createPersonal(input);
+    if (saved) afterChange(saved.date);
+  };
+
+  const remove = async () => {
+    if (!editing || editing.personal_id === null) return;
+    if (await actions.deletePersonal(editing.personal_id)) afterChange();
+  };
 
   const atCurrentMonth = month === currentMonth();
   const atFirstMonth = month === FIRST_SPENDING_MONTH;
@@ -183,6 +259,57 @@ const MySpending: React.FC = () => {
           </CardContent>
         </Card>
       )}
+
+      {data && (
+        <>
+          <Box display="flex" justifyContent="space-between" alignItems="center" mb={1}>
+            <Typography variant="h6" component="h2">
+              Gastos do mês
+            </Typography>
+            <Button variant="contained" size="small" startIcon={<AddIcon />} onClick={() => openDialog(null)}>
+              Adicionar despesa
+            </Button>
+          </Box>
+
+          {data.items.length === 0 ? (
+            <Box textAlign="center" py={4}>
+              <Typography color="text.secondary">
+                {hasFilter ? 'Nenhum gasto com esse filtro neste mês.' : 'Você ainda não tem gastos neste mês.'}
+              </Typography>
+            </Box>
+          ) : (
+            <Stack component="ul" spacing={1} sx={{ listStyle: 'none', p: 0, m: 0 }} aria-label="Gastos do mês">
+              {data.items.map(item => (
+                <SpendingRow key={item.key} item={item} onEdit={openDialog} />
+              ))}
+            </Stack>
+          )}
+
+          {loadMoreError && (
+            <Alert severity="error" sx={{ mt: 2 }}>
+              {loadMoreError}
+            </Alert>
+          )}
+
+          {(hasMore || loadMoreError) && (
+            <Box display="flex" justifyContent="center" mt={2}>
+              <Button variant="outlined" onClick={loadMore} disabled={loadingMore}>
+                {loadingMore ? 'Carregando…' : loadMoreError ? 'Tentar novamente' : 'Carregar mais'}
+              </Button>
+            </Box>
+          )}
+        </>
+      )}
+      <SpendingExpenseDialog
+        open={editing !== undefined}
+        item={editing ?? null}
+        categories={knownCategories.current}
+        busy={actions.submitting}
+        error={actions.error}
+        onClose={() => setEditing(undefined)}
+        onSave={save}
+        onDelete={remove}
+      />
     </DespesasThemeScope>
   );
 };
