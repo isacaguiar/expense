@@ -129,3 +129,24 @@ Validação (`PersonalExpenseRequest`, 422 com `errors` por campo): `description
 
 `/meus-gastos` (`MySpending`), com o mês e os filtros na URL (`?mes=AAAA-MM&origem=…&categoria=…`, valor inválido vale como "mês atual" e "todas"); hooks `useMySpending` e `useSpendingActions`; diálogo `SpendingExpenseDialog`. Sem evento de analytics novo.
 | TASK-727 | Concluída | 2026-12-10 | Claude | `docs/sdd/01-specify.md` v1.13 → v1.14 (2026-12-10): glossário com `ex_personal_expenses` e `ex_expense_classifications`, nova seção 3.8 "Meus gastos (visão pessoal do mês)" (o que entra no mês, ciclo selado, API, tela, exclusão de conta) e regra de negócio 10 ("Meus gastos" é privado e não é saldo). Seção 4 deste `implementation.md`: contrato de `GET /api/me/spending` (parâmetros, validação, resposta de exemplo, ordem, `by_category`, `origins`, custo medido), das 3 rotas de lançamento (corpo, respostas, validação, 404 uniforme), da classificação (inclusive o 404 de ciclo selado antigo) e do `PersonalSpendingPurger`. **Links conferidos por busca** em `01-specify.md` e `implementation.md`: todo caminho `docs/…​.md` citado existe, e os arquivos de código citados também. Sem código alterado nesta task; não há suíte a rodar. | A pasta da feature ainda está em `docs/feature/20261206-controle-de-gastos-pessoais/`: quando ela for arquivada (ADR-009), os dois caminhos que a citam (3.8 do `01-specify.md` e §4 aqui) passam para `docs/feature/concluidas/202612/…` no PR de arquivamento. |
+
+## 5. Validação local e teste de regressão da jornada (2026-12-10)
+
+Stack isolada (API 8001, Vite 3001, MySQL 3307), no Chrome, com `ana`, `bruno` e `carla` de teste: Ana em 2 grupos (Casa, Viagem) com 4 despesas e 4 lançamentos privados; Bruno no mesmo par de grupos; Carla sem grupo.
+
+| Passo | Resultado |
+|---|---|
+| Mês de Ana | R$ 643,40 = cotas 100 + 75 + 240 + 80 (495) + privados 148,40; subtotais fecham com o total; 8 itens |
+| Filtro Viagem | R$ 320,00 (240 + 80), "Filtro ativo" mostrado e `?origem=group:…` na URL; recarregar mantém o filtro |
+| Classificar Hotel como Moradia | "Moradia: R$ 240,00" e "Sem categoria: R$ 80,00"; total igual |
+| Criar "Teste validação" R$ 33,33 | Total R$ 676,73 |
+| Editar para R$ 40,00 | Total R$ 683,40 |
+| Excluir (com confirmação) | Volta a R$ 643,40, 8 itens |
+| API, Bruno | 4 cotas (495), nenhum lançamento da Ana e **todas as categorias nulas** (a que Ana deu ao Hotel não aparece para ele) |
+| API, Carla | 200, total 0, sem itens |
+
+Não coberto nesta rodada: o layout no celular (já medido nos testes de tela, não na máquina).
+
+**Observação de UX (não é defeito do contrato):** com um filtro de origem ativo, o lançamento privado criado fica fora da lista, porque "Pessoal" não está no filtro. O diálogo fecha sem avisar, e a pessoa pode achar que não salvou. Fica como candidato a backlog (por exemplo, limpar o filtro ao criar, ou avisar).
+
+**Teste de regressão:** `backend/tests/Feature/MySpendingJourneyTest.php` repete essa jornada pela API (1 teste, 55 asserções): total e subtotais fechando a cada passo, classificação, criar, editar, excluir (lógica), isolamento do Bruno e mesmo 404 para o lançamento alheio, mês vazio da Carla. Dentes provados com duas mutações: tirar o escopo por `user_id` do lançamento (falha: 200 em vez de 404) e trocar a exclusão lógica por física (falha no `assertDatabaseHas ... deleted`); as duas restauradas.
