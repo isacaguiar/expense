@@ -343,6 +343,40 @@ describe('MySpending (TASK-722)', () => {
     expect(axios.get).toHaveBeenCalledTimes(2);
   });
 
+  it('clears the filters when a new expense is created, so it does not vanish from the list', async () => {
+    const user = userEvent.setup();
+    vi.mocked(axios.post).mockResolvedValue(personalSaved({ date: '2026-11-10' }));
+    renderAt('/meus-gastos?mes=2026-11&origem=group:1&categoria=food');
+    await screen.findByTestId('spending-total');
+    expect(lastParams()).toMatchObject({ origin: 'group:1', category: 'food' });
+
+    await user.click(screen.getByRole('button', { name: 'Adicionar despesa' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Adicionar despesa' });
+    fillForm({ description: 'Padaria', amount: '12,50', date: '2026-11-10' });
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(/^\/meus-gastos\?mes=2026-11$/));
+    await waitFor(() => expect(lastParams()).toEqual({ month: '2026-11', page: 1 }));
+    expect(screen.queryByText('Filtro ativo', { exact: false })).not.toBeInTheDocument();
+  });
+
+  it('keeps the filters when an existing expense is edited', async () => {
+    const user = userEvent.setup();
+    vi.mocked(axios.put).mockResolvedValue(personalSaved({ date: '2026-12-05', amount: 60 }));
+    renderAt('/meus-gastos?mes=2026-12&origem=personal');
+    await screen.findByTestId('spending-total');
+
+    await user.click(screen.getByRole('button', { name: 'Editar Padaria' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Editar despesa' });
+    fillForm({ amount: '60' });
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+
+    await waitFor(() => expect(axios.put).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByTestId('where')).toHaveTextContent('origem=personal');
+    expect(lastParams()).toMatchObject({ origin: 'personal' });
+  });
+
   it('blocks a wrong value with the message on the field and sends nothing', async () => {
     const user = userEvent.setup();
     renderAt('/meus-gastos');

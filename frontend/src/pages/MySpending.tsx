@@ -146,20 +146,28 @@ const MySpending: React.FC = () => {
     setEditing(item);
   };
 
-  /** Depois de salvar ou excluir: fecha e mostra o mês do lançamento, ou recarrega o mês que já está na tela. */
-  const afterChange = (savedDate?: string) => {
+  /**
+   * Depois de salvar ou excluir: fecha e mostra o mês do lançamento, ou recarrega o mês que já está na tela.
+   * Lançamento **novo** limpa os filtros: com "Viagem" ativo, por exemplo, o gasto pessoal recém-criado ficaria
+   * fora da lista e a pessoa acharia que não salvou. Editar e excluir mantêm o filtro.
+   */
+  const afterChange = (savedDate?: string, created = false) => {
     setEditing(undefined);
     const savedMonth = savedDate?.slice(0, 7);
-    if (savedMonth && savedMonth !== month) goToMonth(savedMonth);
+    const changes: Record<string, string | undefined> = {};
+    if (savedMonth && savedMonth !== month) changes.mes = savedMonth === currentMonth() ? undefined : savedMonth;
+    if (created && hasFilter) Object.assign(changes, { origem: undefined, categoria: undefined });
+
+    if (Object.keys(changes).length > 0) update(changes);
     else reload();
   };
 
   const save = async (input: PersonalExpenseInput) => {
-    const saved =
-      editing && editing.personal_id !== null
-        ? await actions.updatePersonal(editing.personal_id, input)
-        : await actions.createPersonal(input);
-    if (saved) afterChange(saved.date);
+    const creating = !editing || editing.personal_id === null;
+    const saved = creating
+      ? await actions.createPersonal(input)
+      : await actions.updatePersonal(editing.personal_id as number, input);
+    if (saved) afterChange(saved.date, creating);
   };
 
   /**
