@@ -2,7 +2,7 @@
 
 > Visão privada para reunir as cotas do usuário nas despesas dos grupos e seus lançamentos pessoais, com total mensal por categoria. Origem: [backlog 170 — Controle individual de despesas](../../backlog/controle-de-gastos-pessoais.md).
 
-Versão: 1.1 · Criado em: 20261206 · Status: em revisão
+Versão: 1.1 · Criado em: 20261206 · Status: aprovado
 
 v1.1 (decisão D7 do plan): como o fluxo de exclusão de conta (item 072) ainda não existe, "integrar" os registros privados a ele significa entregar um serviço que apaga os lançamentos e as classificações do usuário, pronto e testado, para o 072 chamar. O fluxo em si fica no 072.
 

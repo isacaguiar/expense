@@ -2,7 +2,7 @@
 
 > Formato igual ao usado no SDD geral — ver `docs/sdd/03-tasks.md` para a definição completa do formato e a regra de atomicidade ("se a descrição tem 'e' ligando duas entregas independentes, é duas tasks").
 
-Versão: 1.0 · Criado em: 20261206 · Status: em revisão
+Versão: 1.0 · Criado em: 20261206 · Status: aprovado
 
 Maior TASK usada antes desta feature: TASK-707 (conferido em `docs/` inteiro). Execução uma task por vez, com parada depois de cada uma. Backend inteiro antes do front (plan, ordem de execução). A nota de requisito no item 072 (plan §3.4) já foi registrada em `docs/backlog/exclusao-de-conta.md` junto com a aprovação do plan, por isso não vira task.
 
