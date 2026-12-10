@@ -50,3 +50,82 @@ Conferido e correto, segundo o relatório: isolamento entre contas em lista, tot
 | TASK-724 | Concluída | 2026-12-10 | Claude | `npx tsc --noEmit`: exit 0. `npx vitest run src/pages/MySpending.test.tsx src/components/SpendingExpenseDialog.test.ts`: 2 arquivos, 27 testes verdes, 8 deles da 724 na tela (criar: corpo enviado, diálogo fecha e o mês recarrega; valor inválido bloqueia o envio com a mensagem no campo; falha de rede mantém o formulário preenchido, mostra o erro e permite repetir (CA-06); salvar com data de outro mês leva a tela ao mês do lançamento; editar mudando a data segue para o mês novo; excluir pede confirmação, só então chama a API e recarrega; "Voltar" desiste da exclusão; só lançamento privado tem lápis de editar) e 3 dos helpers (valor com vírgula ou ponto, até 2 casas e o teto; descrição de 1 a 120; data de 2020-01-01 ao fim do mês atual). **Dentes provados com duas mutações:** formulário refeito quando `error` muda (perde os dados na falha), 1 falha; excluir sem confirmação, 2 falhas; restaurado. `npx vitest run --maxWorkers=2` (suíte inteira): 123 arquivos, **1527 verdes e 2 falhas por timeout** (`RegisterPage.test.tsx`, 14 a 15 s cada, arquivo não tocado pela feature), em 17 min com a máquina carregada; o mesmo arquivo isolado: 23 de 23 verdes. | Não é verde limpo: as 2 falhas são timeout de carga em arquivo alheio; conferir de novo na suíte final da feature, sem outras sessões rodando testes. Arquivos: `components/SpendingExpenseDialog.tsx` e a página (diálogo, lápis, mês do lançamento). Ajustes feitos no caminho: o teste esperava o diálogo sumir sem `waitFor` (ele fecha com animação) e a página passou a lembrar a última lista de categorias para o seletor não perder a opção enquanto o mês novo carrega. |
 | TASK-725 | Concluída | 2026-12-10 | Claude | `npx tsc --noEmit`: exit 0. `npx vitest run src/pages/MySpending.test.tsx`: 29 testes verdes, 5 da 725 (cota de grupo tem seletor de categoria e o lançamento privado não; trocar chama `PUT /api/me/spending/classifications/10` com `{category}`, depois recarrega e o item e os subtotais vêm do servidor; "Sem categoria" envia `null`; em falha de rede o item continua na categoria anterior, o erro aparece e o seletor volta a ficar habilitado; 404 de despesa selada antiga mostra a mensagem do servidor e mantém a categoria). **Dentes provados com duas mutações:** sem recarregar depois de classificar, 1 falha; seletor também no lançamento privado, 2 falhas; restaurado. `npx vitest run --maxWorkers=2` (suíte inteira): 123 arquivos, 1534 testes, **todos verdes**, 7 min 47 s, sem outras sessões rodando testes. | Item sem categoria precisou de `displayEmpty` no `Select`: sem ele o MUI mostra o seletor em branco em vez de "Sem categoria". A suíte limpa também cobre a 723 e a 724 (as 2 falhas por timeout de `RegisterPage` da rodada anterior não se repetiram). |
 | TASK-726 | Concluída | 2026-12-10 | Claude | `npx tsc --noEmit`: exit 0. `npx vitest run src/pages/MySpending.analytics.test.tsx`: 3 testes verdes (com a tela aberta em `?mes=2026-11&origem=group:1&categoria=food`, depois de criar, classificar, editar e excluir, o único evento que vai ao GA é um `page_view` com `page_path` `/app/meus-gastos` e `page_location` sem query; `trackEvent` nunca é chamado; o `dataLayer` inteiro não contém nenhum dos 15 valores proibidos (descrições, valores, ids de rota, categorias, mês, filtros) nem `?`; mudar mês e filtro não gera outra medição; sem consentimento não mede nada). **Dentes provados com duas mutações:** a tela chamando `trackEvent('expense_created')` ao salvar, 1 falha; a tela empurrando a descrição ao `dataLayer`, 1 falha; restaurado. `npx vitest run --maxWorkers=2` (suíte inteira): 124 arquivos, 1537 testes, todos verdes, 9 min 42 s. | Nenhum evento de analytics novo: a feature não mede ações (plan §1.2); o teste só fixa isso. O `page_view` leva o prefixo `/app` do `basename`, como todas as telas. |
+
+## 4. Contrato da API (TASK-727)
+
+Todas as rotas ficam dentro de `jwt.auth` e do limitador `spending` (30 por minuto por usuário; a 31ª chamada responde 429; chamada sem token válido responde 401 e não gasta o limite de ninguém). O escopo é sempre o do token: não há id de usuário na rota nem no corpo. Valores em **reais com 2 casas**; as somas rodam em centavos inteiros. O web e o app Flutter usam o mesmo contrato (aditivo, Constitution §4.1).
+
+### 4.1 `GET /api/me/spending`
+
+Consulta (`SpendingController@index`):
+
+| Parâmetro | Regra |
+|---|---|
+| `month` | Obrigatório, `AAAA-MM`, de `2020-01` até o mês atual. Fora disso ou mal formado: 422 |
+| `origin` | Opcional: `personal` ou `group:{id}`. Origem sem correspondência (grupo alheio, inexistente, formato inválido) devolve a visão vazia, igual nos três casos |
+| `category` | Opcional: uma chave da lista ou `none` ("Sem categoria"). Valor desconhecido devolve a visão vazia |
+| `page` | Opcional, inteiro de 1 a 100000 (acima: 422). Página fora do intervalo devolve `items` vazio com os totais intactos |
+| `per_page` | Opcional, padrão 50, inteiro de 1 a 1000 (acima: 422); o serviço limita a 100 |
+
+Resposta 200:
+
+```json
+{
+  "month": "2026-12",
+  "categories": [{ "key": "food", "label": "Alimentação" }, "... housing, transport, health, leisure, other"],
+  "total": 230.0,
+  "by_category": [
+    { "category": "food", "label": "Alimentação", "total": 50.0 },
+    { "category": "none", "label": "Sem categoria", "total": 180.0 }
+  ],
+  "items": [
+    {
+      "key": "s:10:2026-12-03", "kind": "shared", "expense_id": 10, "personal_id": null,
+      "description": "Mercado", "date": "2026-12-03", "amount": 100.0,
+      "category": null, "category_label": "Sem categoria",
+      "origin": { "type": "group", "group_id": 1, "name": "Casa" },
+      "installment": { "number": 2, "total": 3 }
+    },
+    {
+      "key": "p:7", "kind": "personal", "expense_id": null, "personal_id": 7,
+      "description": "Padaria", "date": "2026-12-05", "amount": 50.0,
+      "category": "food", "category_label": "Alimentação",
+      "origin": { "type": "personal", "group_id": null, "name": "Pessoal" },
+      "installment": null
+    }
+  ],
+  "page": 1, "per_page": 50, "total_items": 3,
+  "origins": [
+    { "type": "personal", "group_id": null, "name": "Pessoal" },
+    { "type": "group", "group_id": 1, "name": "Casa" }
+  ]
+}
+```
+
+- `total` e `by_category` cobrem **todos** os itens do filtro, não só a página; a soma de `by_category` é sempre `total`. `by_category` segue a ordem fixa das categorias, com "Sem categoria" (`none`) por último, e omite a categoria sem item.
+- `items`: data decrescente, desempate por `key`. `key` é `s:{expense_id}:{data}` (cota de grupo) ou `p:{id}` (lançamento privado). `installment` só aparece em parcela. `kind: "shared"` tem `expense_id`; `kind: "personal"` tem `personal_id`.
+- `origins` vem **antes** dos filtros (não encolhe quando se filtra): "Pessoal", só se houver lançamento no mês, e os grupos com cota no mês, por nome.
+- Custo medido (TASK-719): 8 queries por mês, com 1 ou 50 grupos; 50 grupos × 12 ciclos selados em cerca de 0,1 a 0,3 s e 7,5 MiB.
+
+### 4.2 Lançamentos privados (`PersonalExpenseController`)
+
+| Rota | Corpo | Resposta |
+|---|---|---|
+| `POST /api/me/personal-expenses` | `description`, `date`, `amount`, `category` (opcional) | 201 com o item (formato de 4.1) |
+| `PUT /api/me/personal-expenses/{id}` | os mesmos campos | 200 com o item |
+| `DELETE /api/me/personal-expenses/{id}` | nenhum | 200 `{ "message": "Lançamento excluído." }`; marca `deleted`, o item sai do mês |
+
+Validação (`PersonalExpenseRequest`, 422 com `errors` por campo): `description` obrigatória, até 120 caracteres; `date` obrigatória, `AAAA-MM-DD`, de 2020-01-01 até o último dia do mês atual; `amount` maior que zero, até 2 casas decimais e até 99999999.99; `category` opcional, uma das 6 chaves (`none` não vale). `user_id` e `deleted` enviados no corpo são ignorados. `{id}` aceita de 1 a 18 dígitos; fora disso é 404 de rota. Lançamento de outra conta, já excluído ou inexistente responde o mesmo **404** `{ "message": "Lançamento não encontrado." }` e a linha não muda. Mover a `date` de mês tira o item do mês antigo e o põe no novo.
+
+### 4.3 Classificação (`ExpenseClassificationController`)
+
+`PUT /api/me/spending/classifications/{expenseId}` com `{ "category": "housing" }` (a chave é obrigatória; `null` remove a classificação). Resposta 200: `{ "expense_id": 10, "category": "housing", "category_label": "Moradia" }`. Grava só em `ex_expense_classifications`, uma linha por (usuário, despesa), válida para todas as parcelas; a despesa, o rateio e a linha do grupo não mudam, e a classificação de uma pessoa não aparece para outra. String vazia vira `null` (remove). Quem não é membro vivo de um grupo vivo, não participa do rateio, ou a despesa está excluída ou não existe recebe o mesmo **404** `{ "message": "Despesa não encontrada." }`. Categoria fora da lista responde 422. Efeito conhecido: item de ciclo selado antigo cuja despesa foi excluída depois, ou de grupo de que o usuário saiu, não aceita classificar (404); a tela mostra a mensagem e mantém a categoria.
+
+### 4.4 `PersonalSpendingPurger`
+
+`PersonalSpendingPurger::forUser(int $userId)` apaga, numa transação, os lançamentos (inclusive os `deleted`) e as classificações do usuário e devolve `{ "personal_expenses": n, "classifications": n }`. Idempotente (a segunda chamada devolve zeros) e restrito ao `user_id`: despesas, cotas, participantes e grupos não são tocados. **Nenhuma rota, comando ou job o chama** (um teste varre o código e falha se aparecer um chamador): o gate do hard delete e a decisão de bloquear a exclusão de quem tem dívida em aberto são do item 072 (`docs/backlog/exclusao-de-conta.md`).
+
+### 4.5 Tela web
+
+`/meus-gastos` (`MySpending`), com o mês e os filtros na URL (`?mes=AAAA-MM&origem=…&categoria=…`, valor inválido vale como "mês atual" e "todas"); hooks `useMySpending` e `useSpendingActions`; diálogo `SpendingExpenseDialog`. Sem evento de analytics novo.
+| TASK-727 | Concluída | 2026-12-10 | Claude | `docs/sdd/01-specify.md` v1.13 → v1.14 (2026-12-10): glossário com `ex_personal_expenses` e `ex_expense_classifications`, nova seção 3.8 "Meus gastos (visão pessoal do mês)" (o que entra no mês, ciclo selado, API, tela, exclusão de conta) e regra de negócio 10 ("Meus gastos" é privado e não é saldo). Seção 4 deste `implementation.md`: contrato de `GET /api/me/spending` (parâmetros, validação, resposta de exemplo, ordem, `by_category`, `origins`, custo medido), das 3 rotas de lançamento (corpo, respostas, validação, 404 uniforme), da classificação (inclusive o 404 de ciclo selado antigo) e do `PersonalSpendingPurger`. **Links conferidos por busca** em `01-specify.md` e `implementation.md`: todo caminho `docs/…​.md` citado existe, e os arquivos de código citados também. Sem código alterado nesta task; não há suíte a rodar. | A pasta da feature ainda está em `docs/feature/20261206-controle-de-gastos-pessoais/`: quando ela for arquivada (ADR-009), os dois caminhos que a citam (3.8 do `01-specify.md` e §4 aqui) passam para `docs/feature/concluidas/202612/…` no PR de arquivamento. |
