@@ -32,7 +32,13 @@ import {
   shiftMonth
 } from '../utils/spendingMonth';
 import { formatShortDate } from '../utils/dates';
-import type { PersonalExpenseInput, SpendingCategoryOption, SpendingItem, SpendingOrigin } from '../types/spending';
+import type {
+  PersonalExpenseInput,
+  SpendingCategoryKey,
+  SpendingCategoryOption,
+  SpendingItem,
+  SpendingOrigin
+} from '../types/spending';
 
 const formatMoney = (value: number): string =>
   `R$ ${value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -41,7 +47,16 @@ const originValue = (origin: SpendingOrigin): string =>
   origin.type === 'personal' ? 'personal' : `group:${origin.group_id}`;
 
 /** Uma linha da lista: o quê, quando, quanto, em que categoria e de onde vem (Pessoal ou o nome do grupo). */
-const SpendingRow: React.FC<{ item: SpendingItem; onEdit?: (item: SpendingItem) => void }> = ({ item, onEdit }) => (
+type SpendingRowProps = {
+  item: SpendingItem;
+  categories: SpendingCategoryOption[];
+  /** `true` enquanto a categoria desse item está sendo gravada. */
+  classifying: boolean;
+  onEdit: (item: SpendingItem) => void;
+  onClassify: (item: SpendingItem, category: SpendingCategoryKey | null) => void;
+};
+
+const SpendingRow: React.FC<SpendingRowProps> = ({ item, categories, classifying, onEdit, onClassify }) => (
   <Card component="li" variant="outlined">
     <CardContent sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap', '&:last-child': { pb: 2 } }}>
       <Box flexGrow={1} minWidth={0}>
@@ -54,14 +69,35 @@ const SpendingRow: React.FC<{ item: SpendingItem; onEdit?: (item: SpendingItem) 
         </Typography>
         <Stack direction="row" gap={0.5} mt={0.5} flexWrap="wrap">
           <Chip size="small" variant="outlined" label={item.origin.name} />
-          <Chip size="small" label={item.category_label} />
+          {item.kind === 'personal' ? (
+            <Chip size="small" label={item.category_label} />
+          ) : null}
         </Stack>
+        {/* A cota de grupo ganha só a categoria privada do usuário; o valor e o rateio são do grupo. */}
+        {item.kind === 'shared' && item.expense_id !== null && (
+          <TextField
+            select
+            size="small"
+            value={item.category ?? ''}
+            disabled={classifying}
+            onChange={event => onClassify(item, (event.target.value || null) as SpendingCategoryKey | null)}
+            sx={{ mt: 1, minWidth: 180 }}
+            SelectProps={{ displayEmpty: true, SelectDisplayProps: { 'aria-label': `Categoria de ${item.description}` } as React.HTMLAttributes<HTMLDivElement> }}
+          >
+            <MenuItem value="">Sem categoria</MenuItem>
+            {categories.map(option => (
+              <MenuItem key={option.key} value={option.key}>
+                {option.label}
+              </MenuItem>
+            ))}
+          </TextField>
+        )}
       </Box>
       <Typography variant="h6" component="p">
         {formatMoney(item.amount)}
       </Typography>
       {/* Só o lançamento privado se edita aqui; a cota de grupo é do grupo e só ganha categoria (TASK-725). */}
-      {onEdit && item.kind === 'personal' && (
+      {item.kind === 'personal' && (
         <IconButton size="small" aria-label={`Editar ${item.description}`} onClick={() => onEdit(item)}>
           <EditOutlinedIcon fontSize="small" />
         </IconButton>
@@ -102,6 +138,7 @@ const MySpending: React.FC = () => {
   const knownCategories = useRef<SpendingCategoryOption[]>([]);
   if (data) knownCategories.current = data.categories;
   // `undefined`: fechado; `null`: criando; um item: editando.
+  const [classifyingKey, setClassifyingKey] = useState<string | null>(null);
   const [editing, setEditing] = useState<SpendingItem | null | undefined>(undefined);
 
   const openDialog = (item: SpendingItem | null) => {
@@ -123,6 +160,19 @@ const MySpending: React.FC = () => {
         ? await actions.updatePersonal(editing.personal_id, input)
         : await actions.createPersonal(input);
     if (saved) afterChange(saved.date);
+  };
+
+  /**
+   * Troca a categoria de uma cota de grupo. A lista não muda localmente: só depois da resposta o mês é
+   * recarregado (item e totais vêm do servidor). Em falha o item continua na categoria anterior e a mensagem
+   * aparece acima da lista.
+   */
+  const classify = async (item: SpendingItem, next: SpendingCategoryKey | null) => {
+    if (item.expense_id === null) return;
+    setClassifyingKey(item.key);
+    const done = await actions.classify(item.expense_id, next);
+    setClassifyingKey(null);
+    if (done) reload();
   };
 
   const remove = async () => {
@@ -271,6 +321,12 @@ const MySpending: React.FC = () => {
             </Button>
           </Box>
 
+          {actions.error && editing === undefined && (
+            <Alert severity="error" sx={{ mb: 1 }} onClose={actions.clearError}>
+              {actions.error}
+            </Alert>
+          )}
+
           {data.items.length === 0 ? (
             <Box textAlign="center" py={4}>
               <Typography color="text.secondary">
@@ -280,7 +336,14 @@ const MySpending: React.FC = () => {
           ) : (
             <Stack component="ul" spacing={1} sx={{ listStyle: 'none', p: 0, m: 0 }} aria-label="Gastos do mês">
               {data.items.map(item => (
-                <SpendingRow key={item.key} item={item} onEdit={openDialog} />
+                <SpendingRow
+                  key={item.key}
+                  item={item}
+                  categories={data.categories}
+                  classifying={classifyingKey === item.key}
+                  onEdit={openDialog}
+                  onClassify={classify}
+                />
               ))}
             </Stack>
           )}

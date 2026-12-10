@@ -460,4 +460,99 @@ describe('MySpending (TASK-722)', () => {
     expect(screen.getByRole('button', { name: 'Editar Padaria' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Editar Mercado' })).not.toBeInTheDocument();
   });
+
+  // --- categoria dos itens de grupo (TASK-725) -------------------------------------------------
+
+  it('gives a group share a category select and a personal expense none', async () => {
+    renderAt('/meus-gastos');
+    await screen.findByTestId('spending-total');
+
+    expect(screen.getByRole('combobox', { name: 'Categoria de Mercado' })).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Categoria de Padaria' })).not.toBeInTheDocument();
+  });
+
+  it('changes the category through the route, then reloads so the item and the totals come from the server', async () => {
+    const user = userEvent.setup();
+    vi.mocked(axios.put).mockResolvedValue({
+      data: { expense_id: 10, category: 'housing', category_label: 'Moradia' }
+    });
+    renderAt('/meus-gastos');
+    await screen.findByTestId('spending-total');
+
+    vi.mocked(axios.get).mockResolvedValue({
+      data: mySpendingFixture({
+        items: [personalItemFixture(), sharedItemFixture({ category: 'housing', category_label: 'Moradia' })],
+        by_category: [
+          { category: 'food', label: 'Alimentação', total: 50 },
+          { category: 'housing', label: 'Moradia', total: 100 }
+        ]
+      })
+    });
+
+    await user.click(screen.getByRole('combobox', { name: 'Categoria de Mercado' }));
+    await user.click(await screen.findByRole('option', { name: 'Moradia' }));
+
+    await waitFor(() => expect(axios.put).toHaveBeenCalledTimes(1));
+    const [url, body] = vi.mocked(axios.put).mock.calls[0];
+    expect(url).toMatch(/\/api\/me\/spending\/classifications\/10$/);
+    expect(body).toEqual({ category: 'housing' });
+
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Categoria de Mercado' })).toHaveTextContent('Moradia'));
+    expect(screen.getByText('Moradia: R$ 100,00')).toBeInTheDocument();
+    expect(screen.queryByText('Sem categoria: R$ 100,00')).not.toBeInTheDocument();
+    expect(axios.get).toHaveBeenCalledTimes(2);
+  });
+
+  it('removes the category with "Sem categoria", sending null', async () => {
+    const user = userEvent.setup();
+    vi.mocked(axios.get).mockResolvedValue({
+      data: mySpendingFixture({
+        items: [personalItemFixture(), sharedItemFixture({ category: 'leisure', category_label: 'Lazer' })]
+      })
+    });
+    vi.mocked(axios.put).mockResolvedValue({
+      data: { expense_id: 10, category: null, category_label: 'Sem categoria' }
+    });
+    renderAt('/meus-gastos');
+    await screen.findByTestId('spending-total');
+
+    await user.click(screen.getByRole('combobox', { name: 'Categoria de Mercado' }));
+    await user.click(await screen.findByRole('option', { name: 'Sem categoria' }));
+
+    await waitFor(() => expect(axios.put).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(axios.put).mock.calls[0][1]).toEqual({ category: null });
+  });
+
+  it('puts the item back on its previous category and shows the error when the change fails', async () => {
+    const user = userEvent.setup();
+    vi.mocked(axios.get).mockResolvedValue({
+      data: mySpendingFixture({
+        items: [personalItemFixture(), sharedItemFixture({ category: 'leisure', category_label: 'Lazer' })]
+      })
+    });
+    vi.mocked(axios.put).mockRejectedValue(new Error('Network Error'));
+    renderAt('/meus-gastos');
+    await screen.findByTestId('spending-total');
+
+    await user.click(screen.getByRole('combobox', { name: 'Categoria de Mercado' }));
+    await user.click(await screen.findByRole('option', { name: 'Moradia' }));
+
+    expect(await screen.findByText('Não foi possível trocar a categoria.')).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Categoria de Mercado' })).toHaveTextContent('Lazer');
+    expect(axios.get).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('combobox', { name: 'Categoria de Mercado' })).toBeEnabled();
+  });
+
+  it('shows the server message when the expense can no longer be classified (404 of an old sealed cycle)', async () => {
+    const user = userEvent.setup();
+    vi.mocked(axios.put).mockRejectedValue({ response: { status: 404, data: { message: 'Despesa não encontrada.' } } });
+    renderAt('/meus-gastos');
+    await screen.findByTestId('spending-total');
+
+    await user.click(screen.getByRole('combobox', { name: 'Categoria de Mercado' }));
+    await user.click(await screen.findByRole('option', { name: 'Moradia' }));
+
+    expect(await screen.findByText('Despesa não encontrada.')).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Categoria de Mercado' })).toHaveTextContent('Sem categoria');
+  });
 });
