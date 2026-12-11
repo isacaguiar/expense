@@ -67,7 +67,7 @@ describe('MySpending (TASK-722)', () => {
 
     const subtotals = within(screen.getByLabelText('Totais por categoria'));
     expect(subtotals.getByText('Alimentação: R$ 50,00')).toBeInTheDocument();
-    expect(subtotals.getByText('Sem categoria: R$ 100,00')).toBeInTheDocument();
+    expect(subtotals.getByText('Categoria não informada: R$ 100,00')).toBeInTheDocument();
     expect(screen.queryByText(/Filtro ativo/)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Limpar filtros' })).not.toBeInTheDocument();
   });
@@ -138,13 +138,13 @@ describe('MySpending (TASK-722)', () => {
     expect(screen.queryByText(/Filtro ativo/)).not.toBeInTheDocument();
   });
 
-  it('filters by category, including "Sem categoria", keeping the month in the URL', async () => {
+  it('filters by category, including "Categoria não informada", keeping the month in the URL', async () => {
     const user = userEvent.setup();
     renderAt('/meus-gastos?mes=2026-11');
     await screen.findByTestId('spending-total');
 
     await user.click(screen.getByRole('combobox', { name: 'Categoria' }));
-    await user.click(await screen.findByRole('option', { name: 'Sem categoria' }));
+    await user.click(await screen.findByRole('option', { name: 'Categoria não informada' }));
 
     await waitFor(() => expect(lastParams()).toEqual({ month: '2026-11', page: 1, category: 'none' }));
     expect(screen.getByTestId('where')).toHaveTextContent('/meus-gastos?mes=2026-11&categoria=none');
@@ -162,7 +162,7 @@ describe('MySpending (TASK-722)', () => {
 
     expect(await screen.findByTestId('spending-total')).toHaveTextContent('R$ 50,00');
     expect(screen.getByText('Alimentação: R$ 50,00')).toBeInTheDocument();
-    expect(screen.queryByText(/Sem categoria: /)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Categoria não informada: /)).not.toBeInTheDocument();
   });
 
   it('keeps the selected origin in the selector even when the month has no item from it', async () => {
@@ -218,7 +218,7 @@ describe('MySpending (TASK-722)', () => {
     expect(within(rows[1]).getByText('Sofá')).toBeInTheDocument();
     expect(within(rows[1]).getByText('R$ 40,00')).toBeInTheDocument();
     expect(within(rows[1]).getByText('Casa')).toBeInTheDocument();
-    expect(within(rows[1]).getByText('Sem categoria')).toBeInTheDocument();
+    expect(within(rows[1]).getByText('Categoria não informada')).toBeInTheDocument();
     expect(rows[1]).toHaveTextContent('Parcela 2/3');
   });
 
@@ -341,6 +341,25 @@ describe('MySpending (TASK-722)', () => {
     expect(body).toEqual({ description: 'Mercado', date: '2026-12-10', amount: 12.5, category: null });
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(axios.get).toHaveBeenCalledTimes(2);
+  });
+
+  it('offers "Categoria não informada" in the dialog and sends category null when none is picked', async () => {
+    const user = userEvent.setup();
+    vi.mocked(axios.post).mockResolvedValue(personalSaved({ date: '2026-12-10' }));
+    renderAt('/meus-gastos');
+    await screen.findByTestId('spending-total');
+
+    await user.click(screen.getByRole('button', { name: 'Adicionar despesa' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Adicionar despesa' });
+    await user.click(within(dialog).getByRole('combobox', { name: 'Categoria' }));
+    expect(await screen.findByRole('option', { name: 'Categoria não informada' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+
+    fillForm({ description: 'Padaria', amount: '12,50', date: '2026-12-10' });
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+
+    await waitFor(() => expect(axios.post).toHaveBeenCalled());
+    expect(vi.mocked(axios.post).mock.calls[0][1]).toMatchObject({ description: 'Padaria', category: null });
   });
 
   it('clears the filters when a new expense is created, so it does not vanish from the list', async () => {
@@ -533,11 +552,11 @@ describe('MySpending (TASK-722)', () => {
 
     await waitFor(() => expect(screen.getByRole('combobox', { name: 'Categoria de Mercado' })).toHaveTextContent('Moradia'));
     expect(screen.getByText('Moradia: R$ 100,00')).toBeInTheDocument();
-    expect(screen.queryByText('Sem categoria: R$ 100,00')).not.toBeInTheDocument();
+    expect(screen.queryByText('Categoria não informada: R$ 100,00')).not.toBeInTheDocument();
     expect(axios.get).toHaveBeenCalledTimes(2);
   });
 
-  it('removes the category with "Sem categoria", sending null', async () => {
+  it('removes the category with "Categoria não informada", sending null', async () => {
     const user = userEvent.setup();
     vi.mocked(axios.get).mockResolvedValue({
       data: mySpendingFixture({
@@ -545,13 +564,13 @@ describe('MySpending (TASK-722)', () => {
       })
     });
     vi.mocked(axios.put).mockResolvedValue({
-      data: { expense_id: 10, category: null, category_label: 'Sem categoria' }
+      data: { expense_id: 10, category: null, category_label: 'Categoria não informada' }
     });
     renderAt('/meus-gastos');
     await screen.findByTestId('spending-total');
 
     await user.click(screen.getByRole('combobox', { name: 'Categoria de Mercado' }));
-    await user.click(await screen.findByRole('option', { name: 'Sem categoria' }));
+    await user.click(await screen.findByRole('option', { name: 'Categoria não informada' }));
 
     await waitFor(() => expect(axios.put).toHaveBeenCalledTimes(1));
     expect(vi.mocked(axios.put).mock.calls[0][1]).toEqual({ category: null });
@@ -587,6 +606,6 @@ describe('MySpending (TASK-722)', () => {
     await user.click(await screen.findByRole('option', { name: 'Moradia' }));
 
     expect(await screen.findByText('Despesa não encontrada.')).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: 'Categoria de Mercado' })).toHaveTextContent('Sem categoria');
+    expect(screen.getByRole('combobox', { name: 'Categoria de Mercado' })).toHaveTextContent('Categoria não informada');
   });
 });

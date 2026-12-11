@@ -11,7 +11,7 @@ export function sharedItemFixture(overrides: Partial<SpendingItem> = {}): Spendi
     date: '2026-12-03',
     amount: 100,
     category: null,
-    category_label: 'Sem categoria',
+    category_label: 'Categoria não informada',
     origin: { type: 'group', group_id: 1, name: 'Casa' },
     installment: null,
     ...overrides
@@ -51,7 +51,7 @@ export function mySpendingFixture(overrides: Partial<MySpending> = {}): MySpendi
     total: 150,
     by_category: [
       { category: 'food', label: 'Alimentação', total: 50 },
-      { category: 'none', label: 'Sem categoria', total: 100 }
+      { category: 'none', label: 'Categoria não informada', total: 100 }
     ],
     items: [personalItemFixture(), sharedItemFixture()],
     page: 1,

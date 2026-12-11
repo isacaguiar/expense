@@ -84,7 +84,7 @@ const SpendingRow: React.FC<SpendingRowProps> = ({ item, categories, classifying
             sx={{ mt: 1, minWidth: 180 }}
             SelectProps={{ displayEmpty: true, SelectDisplayProps: { 'aria-label': `Categoria de ${item.description}` } as React.HTMLAttributes<HTMLDivElement> }}
           >
-            <MenuItem value="">Sem categoria</MenuItem>
+            <MenuItem value="">Categoria não informada</MenuItem>
             {categories.map(option => (
               <MenuItem key={option.key} value={option.key}>
                 {option.label}
@@ -265,7 +265,7 @@ const MySpending: React.FC = () => {
               {option.label}
             </MenuItem>
           ))}
-          <MenuItem value="none">Sem categoria</MenuItem>
+          <MenuItem value="none">Categoria não informada</MenuItem>
         </TextField>
         {hasFilter && (
           <Button onClick={() => update({ origem: undefined, categoria: undefined })}>Limpar filtros</Button>
