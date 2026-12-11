@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Helpers\PixPayload;
 use App\Models\User;
+use App\Support\PixKey;
 use Endroid\QrCode\Builder\Builder;
 use Illuminate\Http\Request;
 
@@ -21,12 +22,26 @@ class PixController extends Controller
             return response()->json(['message' => 'Você não tem permissão para gerar o Pix deste usuário.'], 403);
         }
 
-        if (! $user->pix) {
+        // A mesma normalização do `pix_status`: um e-mail antigo gravado com maiúsculas está certo e vai minúsculo
+        // para o código; uma chave vazia ou só com espaços é "sem chave".
+        $key = PixKey::normalize($user->pix);
+
+        if ($key === null) {
             return response()->json(['message' => 'Usuário não tem chave Pix.'], 400);
         }
 
+        // Depois do 403 e do 400, para quem não tem acesso não descobrir se a chave do outro é válida. Código gerado
+        // com uma chave fora de CPF, CNPJ, celular, e-mail ou chave aleatória o banco recusa; melhor dizer isso aqui.
+        if (! PixKey::isValid($key)) {
+            return response()->json([
+                'message' => $user->id === $authUser->id
+                    ? 'Sua chave Pix parece inválida. Atualize no seu perfil.'
+                    : "A chave Pix de {$user->name} parece inválida. Peça para revisar a chave no perfil.",
+            ], 422);
+        }
+
         $pix = (new PixPayload)
-            ->setPixKey($user->pix)
+            ->setPixKey($key)
             ->setDescription('Pagamento via Pix')
             ->setMerchantName('Novemax')
             ->setMerchantCity('SAO PAULO')
