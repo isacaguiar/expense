@@ -17,7 +17,8 @@ Este item acrescenta um campo **opcional** de categoria no cadastro e na ediçã
 - **Precedência em Meus gastos**, para cada pessoa: a escolha dela (inclusive em branco) → a sugerida da despesa → "Categoria não informada". A escolha de outra pessoa nunca aparece.
 - **Seletor:** as 6 categorias; "Categoria não informada" (grava o vazio e vence a sugerida); e, só quando existe sugerida, "Voltar à sugerida" (apaga a linha da pessoa).
 - **Se a sugerida mudar depois,** quem nunca escolheu passa a ver a nova; quem já escolheu não muda.
-- **Texto:** "Sem categoria" vira **"Categoria não informada"** na tela, no filtro e no resumo por categoria. A chave interna `none` e o contrato da API ficam como estão.
+- **Texto:** a troca de "Sem categoria" para "Categoria não informada" **saiu deste item e é feita no item 172** (layout de Meus gastos). Aqui o rótulo já é o novo.
+- **Ordem:** este item vem **depois do 172**: a categoria sugerida entra na linha compacta e no seletor novos, sem refazer o que o 172 entrega.
 - **Lançamento privado** (`ex_personal_expenses`) não muda: já tem categoria própria.
 
 ## Decisões em aberto
@@ -35,7 +36,7 @@ Classificar na hora do cadastro é o único momento em que a pessoa sabe o que c
 
 ## Riscos a vigiar
 - A regra de precedência precisa dar o **mesmo resultado** na lista, no total por categoria (`by_category`) e no filtro, sem uma consulta a mais por despesa (há teste de orçamento de consultas em `PersonalSpendingQueryBudgetTest`).
-- O rótulo antigo "Sem categoria" aparece em `SpendingCategory.php`, `PersonalSpendingService.php`, `MySpending.tsx`, `SpendingExpenseDialog.tsx`, `types/spending.ts` e nos testes e fixtures de Meus gastos; a troca é de texto e exige ajustar esses testes.
+- A linha e o seletor de categoria de Meus gastos são refeitos pelo item 172; conferir o estado real da tela antes do specify deste item.
 - Tornar `category` anulável em uma tabela já em produção é uma migration de alteração (aditiva em efeito, mas não é só `create`): conferir o comportamento no MySQL do ambiente.
 
 ## Fora deste item
