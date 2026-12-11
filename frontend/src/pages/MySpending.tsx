@@ -14,6 +14,7 @@ import ArrowBackIosNewIcon from '@mui/icons-material/ArrowBackIosNew';
 import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
 import AddIcon from '@mui/icons-material/Add';
 import SpendingExpenseDialog from '../components/SpendingExpenseDialog';
+import SpendingCategoryView from '../components/SpendingCategoryView';
 import SpendingDayList from '../components/SpendingDayList';
 import SpendingFilters from '../components/SpendingFilters';
 import SpendingSummary from '../components/SpendingSummary';
@@ -58,11 +59,19 @@ const MySpending: React.FC = () => {
   const category = categoryOrUndefined(searchParams.get('categoria'));
   const view = viewOrDefault(searchParams.get('visao'));
 
-  const { data, loading, loadingMore, error, loadMoreError, hasMore, reload, loadMore } = useMySpending({
+  const { data, loading, loadingMore, error, loadMoreError, hasMore, reload: reloadTop, loadMore } = useMySpending({
     month,
     origin,
     category
   });
+
+  // Na visão "Por categoria" cada seção aberta tem a própria consulta. Depois de classificar, salvar ou excluir,
+  // o topo e as seções abertas têm de refletir: o contador avisa as seções (o topo recarrega pelo `reloadTop`).
+  const [reloadSignal, setReloadSignal] = useState(0);
+  const reload = () => {
+    reloadTop();
+    setReloadSignal(value => value + 1);
+  };
 
   const actions = useSpendingActions();
   // As categorias não mudam de um mês para o outro: lembrar a última lista evita que o diálogo, que fecha com
@@ -228,6 +237,18 @@ const MySpending: React.FC = () => {
                 {hasFilter ? 'Nenhum gasto com esse filtro neste mês.' : 'Você ainda não tem gastos neste mês.'}
               </Typography>
             </Box>
+          ) : view === 'categoria' ? (
+            <SpendingCategoryView
+              data={data}
+              month={month}
+              origin={origin}
+              category={category}
+              classifyingKey={classifyingKey}
+              onEdit={openDialog}
+              onClassify={classify}
+              onChange={update}
+              reloadSignal={reloadSignal}
+            />
           ) : (
             <SpendingDayList
               items={data.items}
@@ -239,13 +260,13 @@ const MySpending: React.FC = () => {
             />
           )}
 
-          {loadMoreError && (
+          {view === 'dia' && loadMoreError && (
             <Alert severity="error" sx={{ mt: 2 }}>
               {loadMoreError}
             </Alert>
           )}
 
-          {(hasMore || loadMoreError) && (
+          {view === 'dia' && (hasMore || loadMoreError) && (
             <Box display="flex" justifyContent="center" mt={2}>
               <Button variant="outlined" onClick={loadMore} disabled={loadingMore}>
                 {loadingMore ? 'Carregando…' : loadMoreError ? 'Tentar novamente' : 'Carregar mais'}

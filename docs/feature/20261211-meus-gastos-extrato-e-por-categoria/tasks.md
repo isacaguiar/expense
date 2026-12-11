@@ -22,7 +22,7 @@ Maior TASK usada antes desta feature: TASK-727 (conferido em `docs/` inteiro). E
 | TASK-739 | Criar o componente `SpendingCategoryView`, com a ordem das seções e o aviso de triagem | frontend | plan.md §4 | nenhum | Concluída |
 | TASK-740 | Integrar em `MySpending` o controle de visão, o topo novo e os filtros em chips | frontend | plan.md §1 e §2 | nenhum | Concluída |
 | TASK-741 | Integrar em `MySpending` a visão "Por dia" no lugar da lista de cards | frontend | plan.md §3 e §8 | nenhum | Concluída |
-| TASK-742 | Integrar em `MySpending` a visão "Por categoria" e o recarregamento coordenado das seções | frontend | plan.md §4 | nenhum | Pendente |
+| TASK-742 | Integrar em `MySpending` a visão "Por categoria" e o recarregamento coordenado das seções | frontend | plan.md §4 | nenhum | Concluída |
 | TASK-743 | Limitar a tela a 720px e fixar os estados vazio e de erro nas duas visões | frontend | plan.md §7 | nenhum | Pendente |
 | TASK-744 | Estender o teste de analytics para a visão "Por categoria" | frontend | plan.md §8 | nenhum | Pendente |
 | TASK-745 | Validar no navegador (desktop e 375px, tema claro e escuro) os critérios CA-01 a CA-15 | frontend | plan.md §7 e §8 | nenhum | Pendente |

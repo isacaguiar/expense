@@ -235,6 +235,144 @@ describe('MySpending (TASK-722)', () => {
     expect(screen.getByRole('button', { name: 'Por categoria' })).toHaveAttribute('aria-pressed', 'true');
   });
 
+  // --- visão "Por categoria" (TASK-742) ---------------------------------------------------------
+
+  type GetConfig = { params: Record<string, unknown> };
+  /** O topo (sem `category`) devolve o mês; cada seção (com `category`) devolve os itens dela. */
+  const byCategoryApi = (sections: Record<string, ReturnType<typeof mySpendingFixture>>, top = mySpendingFixture()) => {
+    vi.mocked(axios.get).mockImplementation(async (_url: string, config?: unknown) => {
+      const params = (config as GetConfig).params;
+      const category = params.category as string | undefined;
+      return { data: category ? sections[category] ?? mySpendingFixture({ items: [], total_items: 0 }) : top };
+    });
+  };
+  const sectionHeader = (name: RegExp) => screen.getByRole('button', { name });
+  const calls = () => vi.mocked(axios.get).mock.calls.map(call => (call[1] as GetConfig).params);
+
+  it('lists the sections in order, opens only the largest and asks the API for its items with the screen origin', async () => {
+    // O topo vem com mais páginas por carregar: nesta visão o botão do modo "Por dia" não existe.
+    byCategoryApi(
+      { none: mySpendingFixture({ items: [sharedItemFixture()], total_items: 1 }) },
+      mySpendingFixture({ total_items: 9 })
+    );
+    renderAt('/meus-gastos?visao=categoria&origem=personal');
+
+    await screen.findByText('Mercado');
+
+    const headers = screen.getAllByRole('button').filter(button => button.hasAttribute('aria-controls'));
+    expect(headers.map(button => button.textContent?.replace(/R\$.*/, '').trim())).toEqual([
+      'Alimentação',
+      'Categoria não informada'
+    ]);
+    expect(headers.map(button => button.getAttribute('aria-expanded'))).toEqual(['false', 'true']);
+    expect(calls()).toEqual([
+      { month: '2026-12', page: 1, origin: 'personal' },
+      { month: '2026-12', page: 1, origin: 'personal', category: 'none' }
+    ]);
+    // A lista do modo "Por dia" não aparece junto.
+    expect(screen.queryByRole('group', { name: 'Gastos do mês' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Carregar mais' })).not.toBeInTheDocument();
+  });
+
+  it('opens another section with one query that carries its category', async () => {
+    const user = userEvent.setup();
+    byCategoryApi({
+      none: mySpendingFixture({ items: [sharedItemFixture()], total_items: 1 }),
+      food: mySpendingFixture({ items: [personalItemFixture()], total_items: 1 })
+    });
+    renderAt('/meus-gastos?visao=categoria');
+    await screen.findByText('Mercado');
+
+    await user.click(sectionHeader(/^Alimentação/));
+
+    expect(await screen.findByText('Padaria')).toBeInTheDocument();
+    expect(calls().filter(params => params.category === 'food')).toEqual([{ month: '2026-12', page: 1, category: 'food' }]);
+  });
+
+  it('"Classificar" filters the screen by "Categoria não informada" through the URL', async () => {
+    const user = userEvent.setup();
+    byCategoryApi({ none: mySpendingFixture({ items: [sharedItemFixture()], total_items: 1 }) });
+    renderAt('/meus-gastos?visao=categoria&mes=2026-11');
+    await screen.findByText('R$ 100,00 sem categoria');
+
+    await user.click(screen.getByRole('button', { name: 'Classificar' }));
+
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('categoria=none'));
+    expect(screen.getByTestId('where')).toHaveTextContent('visao=categoria');
+    expect(screen.getByTestId('where')).toHaveTextContent('mes=2026-11');
+  });
+
+  it('after classifying inside a section, reloads the top and the open sections (the reload signal)', async () => {
+    const user = userEvent.setup();
+    vi.mocked(axios.put).mockResolvedValue({ data: { expense_id: 10, category: 'housing', category_label: 'Moradia' } });
+    byCategoryApi({ none: mySpendingFixture({ items: [sharedItemFixture()], total_items: 1 }) });
+    renderAt('/meus-gastos?visao=categoria');
+    await screen.findByText('Mercado');
+    expect(axios.get).toHaveBeenCalledTimes(2);
+
+    await user.click(screen.getByRole('button', { name: 'Definir categoria de Mercado' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Moradia' }));
+
+    await waitFor(() => expect(axios.put).toHaveBeenCalledTimes(1));
+    // Topo uma vez e a seção aberta uma vez: 2 consultas novas.
+    await waitFor(() => expect(axios.get).toHaveBeenCalledTimes(4));
+    expect(calls().slice(2).map(params => params.category)).toEqual(expect.arrayContaining([undefined, 'none']));
+  });
+
+  it('does not refetch a section that was never opened after an action', async () => {
+    const user = userEvent.setup();
+    vi.mocked(axios.put).mockResolvedValue({ data: { expense_id: 10, category: 'housing', category_label: 'Moradia' } });
+    byCategoryApi({ none: mySpendingFixture({ items: [sharedItemFixture()], total_items: 1 }) });
+    renderAt('/meus-gastos?visao=categoria');
+    await screen.findByText('Mercado');
+
+    await user.click(screen.getByRole('button', { name: 'Definir categoria de Mercado' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Moradia' }));
+    await waitFor(() => expect(axios.get).toHaveBeenCalledTimes(4));
+
+    expect(calls().some(params => params.category === 'food')).toBe(false);
+  });
+
+  it('refetches the sections when the month changes', async () => {
+    const user = userEvent.setup();
+    byCategoryApi({ none: mySpendingFixture({ items: [sharedItemFixture()], total_items: 1 }) });
+    renderAt('/meus-gastos?visao=categoria');
+    await screen.findByText('Mercado');
+
+    await user.click(screen.getByRole('button', { name: 'Mês anterior' }));
+
+    await waitFor(() =>
+      expect(calls().some(params => params.month === '2026-11' && params.category === 'none')).toBe(true)
+    );
+  });
+
+  it('leaves the "load more" failure of "Por dia" behind when the view changes', async () => {
+    const user = userEvent.setup();
+    vi.mocked(axios.get)
+      .mockResolvedValueOnce({
+        data: mySpendingFixture({ items: [personalItemFixture(), sharedItemFixture()], total_items: 3, per_page: 2 })
+      })
+      .mockRejectedValueOnce(new Error('Network Error'))
+      .mockResolvedValue({ data: mySpendingFixture() });
+    renderAt('/meus-gastos');
+    await user.click(await screen.findByRole('button', { name: 'Carregar mais' }));
+    expect(await screen.findByText('Falha ao carregar mais gastos.')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Por categoria' }));
+
+    expect(screen.queryByText('Falha ao carregar mais gastos.')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Tentar novamente' })).not.toBeInTheDocument();
+  });
+
+  it('shows the empty message in this view too', async () => {
+    vi.mocked(axios.get).mockResolvedValue({
+      data: mySpendingFixture({ items: [], total: 0, total_items: 0, by_category: [], origins: [] })
+    });
+    renderAt('/meus-gastos?visao=categoria');
+
+    expect(await screen.findByText('Você ainda não tem gastos neste mês.')).toBeInTheDocument();
+  });
+
   // --- lista, estados e paginação (TASK-723) ---------------------------------------------------
 
   it('shows a visible loading state while the month is being fetched', async () => {
