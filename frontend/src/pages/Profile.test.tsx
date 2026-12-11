@@ -484,15 +484,6 @@ describe('Profile: chave Pix com tipo e máscara', () => {
     expect(await screen.findByText('A chave Pix não é válida. Informe um CPF.')).toBeInTheDocument();
   });
 
-  it('clears the field when the type is changed', async () => {
-    const user = await renderWith({ pix: '52998224725', pix_status: 'ok' });
-
-    await chooseType(user, 'CNPJ');
-
-    expect(typeSelector()).toHaveTextContent('CNPJ');
-    expect(pixField()).toHaveValue('');
-  });
-
   it('keeps an old invalid key untouched: the field stays disabled with no type and a name-only save sends the old value', async () => {
     const user = await renderWith({ pix: '71999999999', pix_status: 'invalid' });
 
@@ -502,5 +493,89 @@ describe('Profile: chave Pix com tipo e máscara', () => {
     await user.click(screen.getByRole('button', { name: 'Salvar' }));
 
     expect(putBody().pix).toBe('71999999999');
+  });
+
+  const LEGACY_WARNING = 'Sua chave Pix não está em um formato válido. Escolha o tipo e digite de novo.';
+
+  it('warns about an old invalid key and shows it, with no type chosen and the field disabled', async () => {
+    await renderWith({ pix: '71999999999', pix_status: 'invalid' });
+
+    expect(screen.getByText(LEGACY_WARNING)).toBeInTheDocument();
+    expect(screen.getByText('Chave atual: 71999999999')).toBeInTheDocument();
+    expect(typeSelector()).not.toHaveTextContent(/CPF|CNPJ|Celular|E-mail|aleatória/);
+    expect(pixField()).toBeDisabled();
+    expect(pixField()).toHaveValue('');
+  });
+
+  it.each([
+    ['valid', { pix: 'ana@pix.com', pix_status: 'ok' }],
+    ['empty', { pix: null, pix_status: 'none' }],
+  ])('does not warn when the key is %s', async (_label, overrides) => {
+    await renderWith(overrides);
+
+    expect(screen.queryByText(LEGACY_WARNING)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Chave atual:/)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['Celular', '(71) 99999-9999'],
+    ['CPF', '719.999.999-99'],
+  ])('reuses the old key with the mask of the type chosen (%s)', async (label, masked) => {
+    const user = await renderWith({ pix: '71999999999', pix_status: 'invalid' });
+
+    await chooseType(user, label);
+
+    expect(pixField()).toHaveValue(masked);
+    expect(pixField()).toBeEnabled();
+  });
+
+  it('keeps the warning and the old key on screen after the type is chosen, until the key is saved', async () => {
+    const user = await renderWith({ pix: '71999999999', pix_status: 'invalid' });
+
+    await chooseType(user, 'Celular');
+
+    expect(screen.getByText(LEGACY_WARNING)).toBeInTheDocument();
+    expect(screen.getByText('Chave atual: 71999999999')).toBeInTheDocument();
+  });
+
+  it('sends the reused old key in its clean form and drops the warning after saving', async () => {
+    const user = await renderWith({ pix: '71999999999', pix_status: 'invalid' });
+
+    await chooseType(user, 'Celular');
+    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(axios.put).toHaveBeenCalledTimes(1);
+    expect(putBody().pix).toBe('+5571999999999');
+    expect(await screen.findByText('Perfil atualizado com sucesso.')).toBeInTheDocument();
+    expect(screen.queryByText(LEGACY_WARNING)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Chave atual:/)).not.toBeInTheDocument();
+  });
+
+  it('keeps the digits when the type is switched among CPF, CNPJ and Celular', async () => {
+    const user = await renderWith({ pix: null, pix_status: 'none' });
+
+    await chooseType(user, 'CPF');
+    await user.type(pixField(), '52998224725');
+    expect(pixField()).toHaveValue('529.982.247-25');
+
+    await chooseType(user, 'CNPJ');
+    expect(pixField()).toHaveValue('52.998.224/725');
+
+    await chooseType(user, 'Celular');
+    expect(pixField()).toHaveValue('(52) 99822-4725');
+  });
+
+  it.each([
+    ['CPF', '52998224725', 'E-mail'],
+    ['E-mail', 'ana@pix.com', 'Chave aleatória'],
+    ['Chave aleatória', UUID, 'CPF'],
+  ])('clears the field when the type is switched from %s to %s', async (_from, stored, to) => {
+    const user = await renderWith({ pix: stored, pix_status: 'ok' });
+    expect(pixField()).not.toHaveValue('');
+
+    await chooseType(user, to);
+
+    expect(typeSelector()).toHaveTextContent(to);
+    expect(pixField()).toHaveValue('');
   });
 });
