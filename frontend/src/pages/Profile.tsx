@@ -21,6 +21,7 @@ import { API_BASE_URL } from '../config';
 import { getInitials } from '../layouts/group/getInitials';
 import { openConsentBanner } from '../analytics/consent';
 import { apiErrorMessage } from '../utils/expenseRequest';
+import { useShellOutletContext } from '../layouts/shellOutletContext';
 import {
   PIX_KEY_TYPE_OPTIONS,
   convertPixKeyText,
@@ -74,6 +75,7 @@ const formatWhatsapp = (value: string): string => {
 const Profile: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const shell = useShellOutletContext();
 
   const [name, setName] = useState<string>('');
   const [email, setEmail] = useState<string>('');
@@ -253,11 +255,14 @@ const Profile: React.FC = () => {
 
     const token = localStorage.getItem('accessToken');
     try {
-      await axios.put(
+      const res = await axios.put<{ pix_status?: PixStatus }>(
         `${API_BASE_URL}/api/user/profile`,
         { name, email, pix, whatsapp: whatsapp || null, notify_whatsapp: notifyWhatsapp },
         { headers: { Authorization: token ? `Bearer ${token}` : '' } }
       );
+      // O aviso do topo vive no shell, que só leu `/api/me` ao abrir: conta a ele a situação da chave que acabou de
+      // ser salva, em vez de recarregar tudo. Sem o campo na resposta (API antiga) ou fora do shell, nada a avisar.
+      if (res.data.pix_status) shell?.onPixStatusChange(res.data.pix_status);
       // Com um tipo escolhido, o que foi gravado passou pela validação do servidor: a chave antiga ficou para trás.
       if (pixType !== '') setPixLegacy(null);
       setSuccess(true);

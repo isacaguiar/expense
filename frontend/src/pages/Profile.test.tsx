@@ -1,9 +1,10 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import axios from 'axios';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Outlet, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import Profile from './Profile';
+import type { PixStatus } from '../utils/pixKey';
 
 const navigateMock = vi.fn();
 
@@ -577,5 +578,92 @@ describe('Profile: chave Pix com tipo e máscara', () => {
 
     expect(typeSelector()).toHaveTextContent(to);
     expect(pixField()).toHaveValue('');
+  });
+});
+
+// Depois de salvar, o perfil avisa o shell da situação da chave (feature 20261211-chave-pix-tipada-e-crc, TASK-761), para
+// o aviso do topo sumir sem recarregar `/api/me`. O shell oferece o aviso pelo `context` do <Outlet>; fora dele (nestes
+// testes, sem Outlet) o perfil salva do mesmo jeito, sem avisar ninguém.
+describe('Profile: avisa o shell da situação da chave depois de salvar', () => {
+  const renderInShell = (onPixStatusChange: (status: PixStatus) => void) => {
+    vi.mocked(axios.get).mockResolvedValue({ data: me });
+    return render(
+      <MemoryRouter>
+        <Routes>
+          <Route element={<Outlet context={{ onPixStatusChange }} />}>
+            <Route index element={<Profile />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    );
+  };
+
+  beforeEach(() => {
+    vi.mocked(axios.get).mockReset();
+    vi.mocked(axios.put).mockReset();
+  });
+
+  it.each([['ok'], ['none'], ['invalid']] as [PixStatus][])('hands the shell the pix_status %s of the PUT response', async status => {
+    vi.mocked(axios.put).mockResolvedValue({ data: { message: 'ok', pix_status: status } });
+    const onPixStatusChange = vi.fn();
+    const user = userEvent.setup();
+    renderInShell(onPixStatusChange);
+    await screen.findByDisplayValue('Ana Silva');
+
+    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    await waitFor(() => expect(onPixStatusChange).toHaveBeenCalledWith(status));
+    expect(onPixStatusChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not call the shell when the PUT response has no pix_status', async () => {
+    vi.mocked(axios.put).mockResolvedValue({ data: { message: 'ok' } });
+    const onPixStatusChange = vi.fn();
+    const user = userEvent.setup();
+    renderInShell(onPixStatusChange);
+    await screen.findByDisplayValue('Ana Silva');
+
+    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(await screen.findByText('Perfil atualizado com sucesso.')).toBeInTheDocument();
+    expect(onPixStatusChange).not.toHaveBeenCalled();
+  });
+
+  it('does not call the shell when the server refuses the save', async () => {
+    vi.mocked(axios.put).mockRejectedValue({
+      response: { status: 422, data: { errors: { pix: ['A chave Pix não é válida. Informe um CPF.'] } } },
+    });
+    const onPixStatusChange = vi.fn();
+    const user = userEvent.setup();
+    renderInShell(onPixStatusChange);
+    await screen.findByDisplayValue('Ana Silva');
+
+    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(await screen.findByText('A chave Pix não é válida. Informe um CPF.')).toBeInTheDocument();
+    expect(onPixStatusChange).not.toHaveBeenCalled();
+  });
+
+  it('does not call the shell when an incomplete key blocks the submit', async () => {
+    vi.mocked(axios.get).mockResolvedValue({ data: { ...me, pix: '52998224725', pix_status: 'ok' } });
+    const onPixStatusChange = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <Routes>
+          <Route element={<Outlet context={{ onPixStatusChange }} />}>
+            <Route index element={<Profile />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    );
+    await screen.findByDisplayValue('Ana Silva');
+
+    await user.type(screen.getByLabelText(/^Chave Pix/), '{Backspace}');
+    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(await screen.findByText('O CPF precisa ter 11 dígitos.')).toBeInTheDocument();
+    expect(axios.put).not.toHaveBeenCalled();
+    expect(onPixStatusChange).not.toHaveBeenCalled();
   });
 });
