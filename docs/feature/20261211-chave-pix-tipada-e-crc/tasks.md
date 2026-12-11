@@ -10,7 +10,7 @@ Faixa 750 a 764. A faixa 728 a 746 é do item 172 (outra sessão, ainda não mer
 |---|---|---|---|---|---|
 | TASK-750 | Completar o CRC do código Pix com zeros à esquerda | backend | plan.md §1 | nenhum | Concluída |
 | TASK-751 | Omitir a descrição do código Pix quando a chave não couber no campo 26 | backend | plan.md §1 | nenhum | Concluída |
-| TASK-752 | Criar `PixKey` (normalizar, tipar, validar e dar o status da chave) | backend | plan.md §2 | nenhum | Pendente |
+| TASK-752 | Criar `PixKey` (normalizar, tipar, validar e dar o status da chave) | backend | plan.md §2 | nenhum | Concluída |
 | TASK-753 | Validar e normalizar a chave Pix nas duas rotas de escrita | backend | plan.md §3 | nenhum | Pendente |
 | TASK-754 | Recusar chave inválida no gerador de Pix com `422` e mensagem clara | backend | plan.md §4 | nenhum | Pendente |
 | TASK-755 | Devolver `pix_status` em `GET /api/me` e na resposta do perfil | backend | plan.md §5 | nenhum | Pendente |
