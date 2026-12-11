@@ -154,3 +154,7 @@ Não coberto nesta rodada: o layout no celular (já medido nos testes de tela, n
 ### 5.1 Ajuste pós-validação: criar limpa os filtros (2026-12-10)
 
 Decisão dele sobre a observação de UX acima: **criar** um lançamento limpa `origem` e `categoria` da URL (o mês do lançamento é mantido); editar e excluir mantêm o filtro. Mudança em `afterChange` de `frontend/src/pages/MySpending.tsx`, com 2 testes de tela (criar limpa; editar mantém), 31 no arquivo. Mutações: sem a limpeza, o teste de criar falha; limpando também ao editar, o de editar falha (rodado isolado). `npx tsc --noEmit`: exit 0; `npx vitest run --maxWorkers=2`: 124 arquivos, 1539 testes, verdes. **No navegador** (Ana, filtro Viagem + "Sem categoria"): ao salvar R$ 10,00 a URL ficou sem filtro, o total foi de R$ 643,40 para R$ 653,40 e o lançamento apareceu no topo da lista.
+
+## 6. Arquivamento (2026-12-11)
+
+PR #335 mergeado por ele em `dev` (`adecbe9212`). Pasta movida para `docs/feature/concluidas/202612/` por `git mv` (ADR-009); caminhos citados no `01-specify.md` (§3.8) e no item 072 (`exclusao-de-conta.md`) atualizados; item 170 baixado para `docs/backlog/concluidos/`. Só docs, sem teste. O gate humano da TASK-718 (revisão da rota) e os itens do 072 seguem com ele.
