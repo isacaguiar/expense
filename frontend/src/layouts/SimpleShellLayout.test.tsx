@@ -273,3 +273,61 @@ describe('SimpleShellLayout', () => {
     });
   });
 });
+
+// Aviso da chave Pix inválida no topo (feature 20261211-chave-pix-tipada-e-crc, TASK-760): o shell lê o `pix_status` da
+// mesma chamada de `GET /api/me` que já faz e põe o PixKeyAlert entre o cabeçalho e a página.
+describe('SimpleShellLayout: aviso da chave Pix', () => {
+  const WARNING = 'Sua chave Pix precisa de revisão: do jeito que está, o pagamento por QR Code pode falhar.';
+
+  const renderShell = (meData: Record<string, unknown>, path = '/meus-grupos') => {
+    vi.mocked(axios.get).mockImplementation((url: string) =>
+      url.includes('/api/me') ? Promise.resolve({ data: meData }) : Promise.reject(new Error(`unexpected GET ${url}`))
+    );
+
+    return render(
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route element={<SimpleShellLayout />}>
+            <Route path='/meus-grupos' element={<div>Conteúdo Dashboard</div>} />
+            <Route path='/profile' element={<div>Conteúdo Perfil</div>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    );
+  };
+
+  beforeEach(() => {
+    vi.mocked(axios.get).mockReset();
+    localStorage.setItem('accessToken', 'a-token');
+    sessionStorage.clear();
+  });
+
+  it('shows the alert between the header and the page content when the key is invalid, without a second /api/me call', async () => {
+    renderShell({ ...currentUser, pix_status: 'invalid' });
+
+    const alert = await screen.findByText(WARNING);
+    const header = screen.getByRole('heading', { name: 'Meus Grupos' });
+    const content = screen.getByText('Conteúdo Dashboard');
+
+    expect(header.compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(alert.compareDocumentPosition(content) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(vi.mocked(axios.get).mock.calls.filter(([url]) => String(url).includes('/api/me'))).toHaveLength(1);
+  });
+
+  it.each([['ok'], ['none'], [undefined]])('does not show the alert when pix_status is %s', async status => {
+    renderShell(status === undefined ? currentUser : { ...currentUser, pix_status: status });
+
+    await screen.findByText('QA Simple Usuario');
+
+    expect(screen.queryByText(WARNING)).not.toBeInTheDocument();
+  });
+
+  it('does not show the alert on the profile page, where the field warns already', async () => {
+    renderShell({ ...currentUser, pix_status: 'invalid' }, '/profile');
+
+    await screen.findByText('QA Simple Usuario');
+
+    expect(screen.getByText('Conteúdo Perfil')).toBeInTheDocument();
+    expect(screen.queryByText(WARNING)).not.toBeInTheDocument();
+  });
+});
