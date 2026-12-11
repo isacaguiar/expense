@@ -2,7 +2,7 @@
 
 > Traduz `specify.md` em decisão técnica, item por item. Toda task em `tasks.md` aponta para uma seção daqui.
 
-Versão: 1.0 · Criado em: 20261211 · Status: em revisão
+Versão: 1.0 · Criado em: 20261211 · Status: aprovado
 
 ---
 
