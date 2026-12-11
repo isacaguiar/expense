@@ -147,144 +147,146 @@ const MySpending: React.FC = () => {
 
   return (
     <DespesasThemeScope>
-      <Box display="flex" alignItems="center" justifyContent="center" mb={2} gap={1}>
-        <IconButton onClick={() => goToMonth(shiftMonth(month, -1))} disabled={atFirstMonth} aria-label="Mês anterior">
-          <ArrowBackIosNewIcon />
-        </IconButton>
-        <Typography
-          variant="h6"
-          component="p"
-          textTransform="capitalize"
-          sx={{ minWidth: 0, textAlign: 'center', fontSize: { xs: '1rem', md: '1.25rem' } }}
-        >
-          {monthLabel(month)}
-        </Typography>
-        {atCurrentMonth ? (
-          // Mesmo espaço do botão, para o nome do mês não pular de lugar ao chegar no mês atual.
-          <Box width={40} height={40} aria-hidden />
-        ) : (
-          <IconButton onClick={() => goToMonth(shiftMonth(month, 1))} aria-label="Próximo mês">
-            <ArrowForwardIosIcon />
+      <Box data-testid="my-spending-content" sx={{ maxWidth: 720, mx: 'auto', width: '100%' }}>
+        <Box display="flex" alignItems="center" justifyContent="center" mb={2} gap={1}>
+          <IconButton onClick={() => goToMonth(shiftMonth(month, -1))} disabled={atFirstMonth} aria-label="Mês anterior">
+            <ArrowBackIosNewIcon />
           </IconButton>
-        )}
-      </Box>
-
-      <ToggleButtonGroup
-        exclusive
-        fullWidth
-        size="small"
-        value={view}
-        aria-label="Visão dos gastos"
-        onChange={(_, next: string | null) => {
-          if (next !== null) update({ visao: next === 'categoria' ? 'categoria' : undefined });
-        }}
-        sx={{ mb: 2 }}
-      >
-        <ToggleButton value="dia">Por dia</ToggleButton>
-        <ToggleButton value="categoria">Por categoria</ToggleButton>
-      </ToggleButtonGroup>
-
-      {data && <SpendingSummary total={data.total} byCategory={data.by_category} />}
-
-      <SpendingFilters
-        origins={data?.origins ?? []}
-        categories={data?.categories ?? knownCategories.current}
-        origin={origin}
-        category={category}
-        onChange={update}
-      />
-
-      {loading && (
-        <Box display="flex" justifyContent="center" mt={4}>
-          <CircularProgress />
-        </Box>
-      )}
-
-      {error && (
-        <Alert
-          severity="error"
-          sx={{ mb: 2 }}
-          action={
-            <Button color="inherit" size="small" onClick={reload}>
-              Tentar novamente
-            </Button>
-          }
-        >
-          {error}
-        </Alert>
-      )}
-
-      {data && (
-        <>
-          <Box display="flex" justifyContent="space-between" alignItems="center" mb={1}>
-            <Typography variant="h6" component="h2">
-              Gastos do mês
-            </Typography>
-            <Button variant="contained" size="small" startIcon={<AddIcon />} onClick={() => openDialog(null)}>
-              Adicionar despesa
-            </Button>
-          </Box>
-
-          {actions.error && editing === undefined && (
-            <Alert severity="error" sx={{ mb: 1 }} onClose={actions.clearError}>
-              {actions.error}
-            </Alert>
-          )}
-
-          {data.items.length === 0 ? (
-            <Box textAlign="center" py={4}>
-              <Typography color="text.secondary">
-                {hasFilter ? 'Nenhum gasto com esse filtro neste mês.' : 'Você ainda não tem gastos neste mês.'}
-              </Typography>
-            </Box>
-          ) : view === 'categoria' ? (
-            <SpendingCategoryView
-              data={data}
-              month={month}
-              origin={origin}
-              category={category}
-              classifyingKey={classifyingKey}
-              onEdit={openDialog}
-              onClassify={classify}
-              onChange={update}
-              reloadSignal={reloadSignal}
-            />
+          <Typography
+            variant="h6"
+            component="p"
+            textTransform="capitalize"
+            sx={{ minWidth: 0, textAlign: 'center', fontSize: { xs: '1rem', md: '1.25rem' } }}
+          >
+            {monthLabel(month)}
+          </Typography>
+          {atCurrentMonth ? (
+            // Mesmo espaço do botão, para o nome do mês não pular de lugar ao chegar no mês atual.
+            <Box width={40} height={40} aria-hidden />
           ) : (
-            <SpendingDayList
-              items={data.items}
-              hasMore={hasMore}
-              categories={data.categories}
-              classifyingKey={classifyingKey}
-              onEdit={openDialog}
-              onClassify={classify}
-            />
+            <IconButton onClick={() => goToMonth(shiftMonth(month, 1))} aria-label="Próximo mês">
+              <ArrowForwardIosIcon />
+            </IconButton>
           )}
+        </Box>
 
-          {view === 'dia' && loadMoreError && (
-            <Alert severity="error" sx={{ mt: 2 }}>
-              {loadMoreError}
-            </Alert>
-          )}
+        <ToggleButtonGroup
+          exclusive
+          fullWidth
+          size="small"
+          value={view}
+          aria-label="Visão dos gastos"
+          onChange={(_, next: string | null) => {
+            if (next !== null) update({ visao: next === 'categoria' ? 'categoria' : undefined });
+          }}
+          sx={{ mb: 2 }}
+        >
+          <ToggleButton value="dia">Por dia</ToggleButton>
+          <ToggleButton value="categoria">Por categoria</ToggleButton>
+        </ToggleButtonGroup>
 
-          {view === 'dia' && (hasMore || loadMoreError) && (
-            <Box display="flex" justifyContent="center" mt={2}>
-              <Button variant="outlined" onClick={loadMore} disabled={loadingMore}>
-                {loadingMore ? 'Carregando…' : loadMoreError ? 'Tentar novamente' : 'Carregar mais'}
+        {data && <SpendingSummary total={data.total} byCategory={data.by_category} />}
+
+        <SpendingFilters
+          origins={data?.origins ?? []}
+          categories={data?.categories ?? knownCategories.current}
+          origin={origin}
+          category={category}
+          onChange={update}
+        />
+
+        {loading && (
+          <Box display="flex" justifyContent="center" mt={4}>
+            <CircularProgress />
+          </Box>
+        )}
+
+        {error && (
+          <Alert
+            severity="error"
+            sx={{ mb: 2 }}
+            action={
+              <Button color="inherit" size="small" onClick={reload}>
+                Tentar novamente
+              </Button>
+            }
+          >
+            {error}
+          </Alert>
+        )}
+
+        {data && (
+          <>
+            <Box display="flex" justifyContent="space-between" alignItems="center" mb={1}>
+              <Typography variant="h6" component="h2">
+                Gastos do mês
+              </Typography>
+              <Button variant="contained" size="small" startIcon={<AddIcon />} onClick={() => openDialog(null)}>
+                Adicionar despesa
               </Button>
             </Box>
-          )}
-        </>
-      )}
-      <SpendingExpenseDialog
-        open={editing !== undefined}
-        item={editing ?? null}
-        categories={knownCategories.current}
-        busy={actions.submitting}
-        error={actions.error}
-        onClose={() => setEditing(undefined)}
-        onSave={save}
-        onDelete={remove}
-      />
+
+            {actions.error && editing === undefined && (
+              <Alert severity="error" sx={{ mb: 1 }} onClose={actions.clearError}>
+                {actions.error}
+              </Alert>
+            )}
+
+            {data.items.length === 0 ? (
+              <Box textAlign="center" py={4}>
+                <Typography color="text.secondary">
+                  {hasFilter ? 'Nenhum gasto com esse filtro neste mês.' : 'Você ainda não tem gastos neste mês.'}
+                </Typography>
+              </Box>
+            ) : view === 'categoria' ? (
+              <SpendingCategoryView
+                data={data}
+                month={month}
+                origin={origin}
+                category={category}
+                classifyingKey={classifyingKey}
+                onEdit={openDialog}
+                onClassify={classify}
+                onChange={update}
+                reloadSignal={reloadSignal}
+              />
+            ) : (
+              <SpendingDayList
+                items={data.items}
+                hasMore={hasMore}
+                categories={data.categories}
+                classifyingKey={classifyingKey}
+                onEdit={openDialog}
+                onClassify={classify}
+              />
+            )}
+
+            {view === 'dia' && loadMoreError && (
+              <Alert severity="error" sx={{ mt: 2 }}>
+                {loadMoreError}
+              </Alert>
+            )}
+
+            {view === 'dia' && (hasMore || loadMoreError) && (
+              <Box display="flex" justifyContent="center" mt={2}>
+                <Button variant="outlined" onClick={loadMore} disabled={loadingMore}>
+                  {loadingMore ? 'Carregando…' : loadMoreError ? 'Tentar novamente' : 'Carregar mais'}
+                </Button>
+              </Box>
+            )}
+          </>
+        )}
+        <SpendingExpenseDialog
+          open={editing !== undefined}
+          item={editing ?? null}
+          categories={knownCategories.current}
+          busy={actions.submitting}
+          error={actions.error}
+          onClose={() => setEditing(undefined)}
+          onSave={save}
+          onDelete={remove}
+        />
+      </Box>
     </DespesasThemeScope>
   );
 };

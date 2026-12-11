@@ -373,6 +373,60 @@ describe('MySpending (TASK-722)', () => {
     expect(await screen.findByText('Você ainda não tem gastos neste mês.')).toBeInTheDocument();
   });
 
+  // --- largura e estados nas duas visões (TASK-743) ---------------------------------------------
+
+  it.each([
+    ['Por dia', '/meus-gastos'],
+    ['Por categoria', '/meus-gastos?visao=categoria']
+  ])('limits the content to 720px, centered, in "%s"', async (_name, entry) => {
+    renderAt(entry);
+    await screen.findByTestId('spending-total');
+
+    const content = screen.getByTestId('my-spending-content');
+    expect(content).toHaveStyle({ maxWidth: '720px', width: '100%', marginLeft: 'auto', marginRight: 'auto' });
+    expect(within(content).getByTestId('spending-total')).toBeInTheDocument();
+    expect(within(content).getByRole('button', { name: 'Adicionar despesa' })).toBeInTheDocument();
+  });
+
+  it.each([
+    ['Por dia', ''],
+    ['Por categoria', '?visao=categoria']
+  ])('shows the empty message and no list in "%s", with or without a filter', async (_name, query) => {
+    vi.mocked(axios.get).mockResolvedValue({
+      data: mySpendingFixture({ items: [], total: 0, total_items: 0, by_category: [], origins: [] })
+    });
+    const first = renderAt(`/meus-gastos${query}`);
+    expect(await screen.findByText('Você ainda não tem gastos neste mês.')).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Gastos do mês' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
+    first.unmount();
+
+    renderAt(`/meus-gastos${query}${query ? '&' : '?'}origem=personal`);
+    expect(await screen.findByText('Nenhum gasto com esse filtro neste mês.')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['Por dia', ''],
+    ['Por categoria', '?visao=categoria']
+  ])('shows the loading indicator and then the error with "Tentar novamente" in "%s"', async (_name, query) => {
+    const user = userEvent.setup();
+    let rejectGet: (reason: unknown) => void = () => {};
+    vi.mocked(axios.get)
+      .mockReturnValueOnce(new Promise((_resolve, reject) => (rejectGet = reject)))
+      .mockResolvedValue({ data: mySpendingFixture() });
+    renderAt(`/meus-gastos${query}`);
+
+    expect(await screen.findByRole('progressbar')).toBeInTheDocument();
+    rejectGet(new Error('Network Error'));
+    expect(await screen.findByText('Falha ao carregar seus gastos.')).toBeInTheDocument();
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Tentar novamente' }));
+
+    expect(await screen.findByTestId('spending-total')).toBeInTheDocument();
+    expect(screen.queryByText('Falha ao carregar seus gastos.')).not.toBeInTheDocument();
+  });
+
   // --- lista, estados e paginação (TASK-723) ---------------------------------------------------
 
   it('shows a visible loading state while the month is being fetched', async () => {
