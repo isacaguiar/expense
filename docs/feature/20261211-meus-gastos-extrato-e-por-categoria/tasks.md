@@ -16,7 +16,7 @@ Maior TASK usada antes desta feature: TASK-727 (conferido em `docs/` inteiro). E
 | TASK-733 | Acrescentar o parâmetro opcional `reloadSignal` a `useMySpending` | frontend | plan.md §4 | nenhum | Concluída |
 | TASK-734 | Criar o componente `SpendingRow` compacto, com o menu de categoria no ícone | frontend | plan.md §3 | nenhum | Concluída |
 | TASK-735 | Criar o componente `SpendingDayList`, com cabeçalho e subtotal por dia | frontend | plan.md §3 | nenhum | Concluída |
-| TASK-736 | Criar o componente `SpendingSummary`, com o total e a barra empilhada por categoria | frontend | plan.md §2 | nenhum | Pendente |
+| TASK-736 | Criar o componente `SpendingSummary`, com o total e a barra empilhada por categoria | frontend | plan.md §2 | nenhum | Concluída |
 | TASK-737 | Criar o componente `SpendingFilters`, com os chips de origem e categoria | frontend | plan.md §2 | nenhum | Pendente |
 | TASK-738 | Criar o componente `SpendingCategorySection`, que busca os itens ao abrir | frontend | plan.md §4 | nenhum | Pendente |
 | TASK-739 | Criar o componente `SpendingCategoryView`, com a ordem das seções e o aviso de triagem | frontend | plan.md §4 | nenhum | Pendente |
