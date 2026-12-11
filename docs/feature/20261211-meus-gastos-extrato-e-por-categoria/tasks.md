@@ -13,7 +13,7 @@ Maior TASK usada antes desta feature: TASK-727 (conferido em `docs/` inteiro). E
 | TASK-730 | Criar `viewOrDefault` para o parâmetro `visao` da URL | frontend | plan.md §1 | nenhum | Concluída |
 | TASK-731 | Criar `groupByDay`, com subtotal em centavos e a regra do dia completo | frontend | plan.md §3 | nenhum | Concluída |
 | TASK-732 | Criar a tabela `CATEGORY_STYLE` e o componente `CategoryIcon` | frontend | plan.md §6 | nenhum | Concluída |
-| TASK-733 | Acrescentar o parâmetro opcional `reloadSignal` a `useMySpending` | frontend | plan.md §4 | nenhum | Pendente |
+| TASK-733 | Acrescentar o parâmetro opcional `reloadSignal` a `useMySpending` | frontend | plan.md §4 | nenhum | Concluída |
 | TASK-734 | Criar o componente `SpendingRow` compacto, com o menu de categoria no ícone | frontend | plan.md §3 | nenhum | Pendente |
 | TASK-735 | Criar o componente `SpendingDayList`, com cabeçalho e subtotal por dia | frontend | plan.md §3 | nenhum | Pendente |
 | TASK-736 | Criar o componente `SpendingSummary`, com o total e a barra empilhada por categoria | frontend | plan.md §2 | nenhum | Pendente |
