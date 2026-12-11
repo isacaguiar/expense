@@ -267,21 +267,50 @@ describe('MySpending (TASK-722)', () => {
 
     renderAt('/meus-gastos');
 
-    const list = await screen.findByRole('list', { name: 'Gastos do mês' });
+    const list = await screen.findByRole('group', { name: 'Gastos do mês' });
     const rows = within(list).getAllByRole('listitem');
     expect(rows).toHaveLength(2);
+    // Um título por dia, do mais novo ao mais velho, com o subtotal do dia.
+    expect(within(list).getAllByRole('heading', { level: 3 }).map(heading => heading.textContent)).toEqual([
+      '05 de dez.',
+      '02 de dez.'
+    ]);
+    expect(screen.getByTestId('day-subtotal-2026-12-05')).toHaveTextContent('R$ 50,00');
+    expect(screen.getByTestId('day-subtotal-2026-12-02')).toHaveTextContent('R$ 40,00');
 
     expect(within(rows[0]).getByText('Padaria')).toBeInTheDocument();
-    expect(within(rows[0]).getByText('R$ 50,00')).toBeInTheDocument();
-    expect(within(rows[0]).getByText('Pessoal')).toBeInTheDocument();
-    expect(within(rows[0]).getByText('Alimentação')).toBeInTheDocument();
-    expect(rows[0]).toHaveTextContent('05');
+    expect(rows[0]).toHaveTextContent('R$ 50,00');
+    expect(rows[0]).toHaveTextContent('Pessoal');
+    expect(rows[0]).toHaveTextContent('Alimentação');
 
     expect(within(rows[1]).getByText('Sofá')).toBeInTheDocument();
-    expect(within(rows[1]).getByText('R$ 40,00')).toBeInTheDocument();
-    expect(within(rows[1]).getByText('Casa')).toBeInTheDocument();
-    expect(within(rows[1]).getByText('Categoria não informada')).toBeInTheDocument();
-    expect(rows[1]).toHaveTextContent('Parcela 2/3');
+    expect(rows[1]).toHaveTextContent('R$ 40,00');
+    expect(rows[1]).toHaveTextContent('Casa');
+    expect(rows[1]).toHaveTextContent('Categoria não informada');
+    expect(rows[1]).toHaveTextContent('parcela 2/3');
+  });
+
+  it('shows a dash for the last day while more pages exist, and the subtotal once everything is loaded', async () => {
+    const user = userEvent.setup();
+    const extra = personalItemFixture({ key: 'p:8', personal_id: 8, description: 'Café', amount: 5, date: '2026-12-03' });
+    vi.mocked(axios.get)
+      .mockResolvedValueOnce({
+        data: mySpendingFixture({ items: [personalItemFixture(), sharedItemFixture()], total_items: 3, per_page: 2 })
+      })
+      .mockResolvedValueOnce({
+        data: mySpendingFixture({ items: [extra], total_items: 3, per_page: 2, page: 2 })
+      });
+
+    renderAt('/meus-gastos');
+    await screen.findByRole('group', { name: 'Gastos do mês' });
+
+    expect(screen.getByTestId('day-subtotal-2026-12-05')).toHaveTextContent('R$ 50,00');
+    expect(screen.getByTestId('day-subtotal-2026-12-03')).toHaveTextContent('—');
+    expect(screen.getByTestId('day-subtotal-2026-12-03')).not.toHaveTextContent('R$');
+
+    await user.click(screen.getByRole('button', { name: 'Carregar mais' }));
+
+    await waitFor(() => expect(screen.getByTestId('day-subtotal-2026-12-03')).toHaveTextContent('R$ 105,00'));
   });
 
   it('shows the error with "Tentar novamente", which fetches the month again (CA-09)', async () => {
@@ -338,7 +367,7 @@ describe('MySpending (TASK-722)', () => {
       });
 
     renderAt('/meus-gastos');
-    await screen.findByRole('list', { name: 'Gastos do mês' });
+    await screen.findByRole('group', { name: 'Gastos do mês' });
     expect(screen.getAllByRole('listitem')).toHaveLength(2);
 
     await user.click(screen.getByRole('button', { name: 'Carregar mais' }));
@@ -361,7 +390,7 @@ describe('MySpending (TASK-722)', () => {
       .mockRejectedValueOnce(new Error('Network Error'));
 
     renderAt('/meus-gastos');
-    await screen.findByRole('list', { name: 'Gastos do mês' });
+    await screen.findByRole('group', { name: 'Gastos do mês' });
 
     await user.click(screen.getByRole('button', { name: 'Carregar mais' }));
 
@@ -578,12 +607,14 @@ describe('MySpending (TASK-722)', () => {
 
   // --- categoria dos itens de grupo (TASK-725) -------------------------------------------------
 
-  it('gives a group share a category select and a personal expense none', async () => {
+  it('gives a group share a category menu on its icon and a personal expense the edit', async () => {
     renderAt('/meus-gastos');
     await screen.findByTestId('spending-total');
 
-    expect(screen.getByRole('combobox', { name: 'Categoria de Mercado' })).toBeInTheDocument();
-    expect(screen.queryByRole('combobox', { name: 'Categoria de Padaria' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Definir categoria de Mercado' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /categoria de Padaria/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Editar Padaria' })).toBeInTheDocument();
+    expect(screen.queryAllByRole('combobox', { name: /Categoria de/ })).toEqual([]);
   });
 
   it('changes the category through the route, then reloads so the item and the totals come from the server', async () => {
@@ -604,18 +635,36 @@ describe('MySpending (TASK-722)', () => {
       })
     });
 
-    await user.click(screen.getByRole('combobox', { name: 'Categoria de Mercado' }));
-    await user.click(await screen.findByRole('option', { name: 'Moradia' }));
+    await user.click(screen.getByRole('button', { name: 'Definir categoria de Mercado' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Moradia' }));
 
     await waitFor(() => expect(axios.put).toHaveBeenCalledTimes(1));
     const [url, body] = vi.mocked(axios.put).mock.calls[0];
     expect(url).toMatch(/\/api\/me\/spending\/classifications\/10$/);
     expect(body).toEqual({ category: 'housing' });
 
-    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Categoria de Mercado' })).toHaveTextContent('Moradia'));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Alterar categoria de Mercado' })).toBeInTheDocument());
+    expect(screen.getByText('Mercado').closest('li')).toHaveTextContent('Moradia');
     expect(screen.getByText('Moradia: R$ 100,00')).toBeInTheDocument();
     expect(screen.queryByText('Categoria não informada: R$ 100,00')).not.toBeInTheDocument();
     expect(axios.get).toHaveBeenCalledTimes(2);
+  });
+
+  it('disables only the icon of the row being classified while the request is pending', async () => {
+    const user = userEvent.setup();
+    let resolvePut: (value: unknown) => void = () => {};
+    vi.mocked(axios.put).mockReturnValue(new Promise(resolve => (resolvePut = resolve)));
+    renderAt('/meus-gastos');
+    await screen.findByTestId('spending-total');
+
+    await user.click(screen.getByRole('button', { name: 'Definir categoria de Mercado' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Moradia' }));
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Definir categoria de Mercado' })).toBeDisabled());
+    expect(screen.getByRole('button', { name: 'Editar Padaria' })).toBeEnabled();
+
+    resolvePut({ data: { expense_id: 10, category: 'housing', category_label: 'Moradia' } });
+    await waitFor(() => expect(axios.get).toHaveBeenCalledTimes(2));
   });
 
   it('removes the category with "Categoria não informada", sending null', async () => {
@@ -631,8 +680,8 @@ describe('MySpending (TASK-722)', () => {
     renderAt('/meus-gastos');
     await screen.findByTestId('spending-total');
 
-    await user.click(screen.getByRole('combobox', { name: 'Categoria de Mercado' }));
-    await user.click(await screen.findByRole('option', { name: 'Categoria não informada' }));
+    await user.click(screen.getByRole('button', { name: 'Alterar categoria de Mercado' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Categoria não informada' }));
 
     await waitFor(() => expect(axios.put).toHaveBeenCalledTimes(1));
     expect(vi.mocked(axios.put).mock.calls[0][1]).toEqual({ category: null });
@@ -649,13 +698,13 @@ describe('MySpending (TASK-722)', () => {
     renderAt('/meus-gastos');
     await screen.findByTestId('spending-total');
 
-    await user.click(screen.getByRole('combobox', { name: 'Categoria de Mercado' }));
-    await user.click(await screen.findByRole('option', { name: 'Moradia' }));
+    await user.click(screen.getByRole('button', { name: 'Alterar categoria de Mercado' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Moradia' }));
 
     expect(await screen.findByText('Não foi possível trocar a categoria.')).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: 'Categoria de Mercado' })).toHaveTextContent('Lazer');
+    expect(screen.getByText('Mercado').closest('li')).toHaveTextContent('Lazer');
     expect(axios.get).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('combobox', { name: 'Categoria de Mercado' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Alterar categoria de Mercado' })).toBeEnabled();
   });
 
   it('shows the server message when the expense can no longer be classified (404 of an old sealed cycle)', async () => {
@@ -664,10 +713,10 @@ describe('MySpending (TASK-722)', () => {
     renderAt('/meus-gastos');
     await screen.findByTestId('spending-total');
 
-    await user.click(screen.getByRole('combobox', { name: 'Categoria de Mercado' }));
-    await user.click(await screen.findByRole('option', { name: 'Moradia' }));
+    await user.click(screen.getByRole('button', { name: 'Definir categoria de Mercado' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Moradia' }));
 
     expect(await screen.findByText('Despesa não encontrada.')).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: 'Categoria de Mercado' })).toHaveTextContent('Categoria não informada');
+    expect(screen.getByText('Mercado').closest('li')).toHaveTextContent('Categoria não informada');
   });
 });

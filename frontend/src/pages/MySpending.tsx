@@ -4,14 +4,8 @@ import {
   Alert,
   Box,
   Button,
-  Card,
-  CardContent,
-  Chip,
   CircularProgress,
   IconButton,
-  MenuItem,
-  Stack,
-  TextField,
   ToggleButton,
   ToggleButtonGroup,
   Typography
@@ -19,8 +13,8 @@ import {
 import ArrowBackIosNewIcon from '@mui/icons-material/ArrowBackIosNew';
 import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
 import AddIcon from '@mui/icons-material/Add';
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import SpendingExpenseDialog from '../components/SpendingExpenseDialog';
+import SpendingDayList from '../components/SpendingDayList';
 import SpendingFilters from '../components/SpendingFilters';
 import SpendingSummary from '../components/SpendingSummary';
 import { useMySpending } from '../hooks/useMySpending';
@@ -36,80 +30,12 @@ import {
   shiftMonth,
   viewOrDefault
 } from '../utils/spendingMonth';
-import { formatShortDate } from '../utils/dates';
 import type {
   PersonalExpenseInput,
   SpendingCategoryKey,
   SpendingCategoryOption,
-  SpendingItem,
-  SpendingOrigin
+  SpendingItem
 } from '../types/spending';
-
-const formatMoney = (value: number): string =>
-  `R$ ${value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-
-const originValue = (origin: SpendingOrigin): string =>
-  origin.type === 'personal' ? 'personal' : `group:${origin.group_id}`;
-
-/** Uma linha da lista: o quê, quando, quanto, em que categoria e de onde vem (Pessoal ou o nome do grupo). */
-type SpendingRowProps = {
-  item: SpendingItem;
-  categories: SpendingCategoryOption[];
-  /** `true` enquanto a categoria desse item está sendo gravada. */
-  classifying: boolean;
-  onEdit: (item: SpendingItem) => void;
-  onClassify: (item: SpendingItem, category: SpendingCategoryKey | null) => void;
-};
-
-const SpendingRow: React.FC<SpendingRowProps> = ({ item, categories, classifying, onEdit, onClassify }) => (
-  <Card component="li" variant="outlined">
-    <CardContent sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap', '&:last-child': { pb: 2 } }}>
-      <Box flexGrow={1} minWidth={0}>
-        <Typography variant="body1" noWrap>
-          {item.description}
-        </Typography>
-        <Typography variant="caption" color="text.secondary" display="block">
-          {formatShortDate(item.date)}
-          {item.installment ? ` · Parcela ${item.installment.number}/${item.installment.total}` : ''}
-        </Typography>
-        <Stack direction="row" gap={0.5} mt={0.5} flexWrap="wrap">
-          <Chip size="small" variant="outlined" label={item.origin.name} />
-          {item.kind === 'personal' ? (
-            <Chip size="small" label={item.category_label} />
-          ) : null}
-        </Stack>
-        {/* A cota de grupo ganha só a categoria privada do usuário; o valor e o rateio são do grupo. */}
-        {item.kind === 'shared' && item.expense_id !== null && (
-          <TextField
-            select
-            size="small"
-            value={item.category ?? ''}
-            disabled={classifying}
-            onChange={event => onClassify(item, (event.target.value || null) as SpendingCategoryKey | null)}
-            sx={{ mt: 1, minWidth: 180 }}
-            SelectProps={{ displayEmpty: true, SelectDisplayProps: { 'aria-label': `Categoria de ${item.description}` } as React.HTMLAttributes<HTMLDivElement> }}
-          >
-            <MenuItem value="">Categoria não informada</MenuItem>
-            {categories.map(option => (
-              <MenuItem key={option.key} value={option.key}>
-                {option.label}
-              </MenuItem>
-            ))}
-          </TextField>
-        )}
-      </Box>
-      <Typography variant="h6" component="p">
-        {formatMoney(item.amount)}
-      </Typography>
-      {/* Só o lançamento privado se edita aqui; a cota de grupo é do grupo e só ganha categoria (TASK-725). */}
-      {item.kind === 'personal' && (
-        <IconButton size="small" aria-label={`Editar ${item.description}`} onClick={() => onEdit(item)}>
-          <EditOutlinedIcon fontSize="small" />
-        </IconButton>
-      )}
-    </CardContent>
-  </Card>
-);
 
 /**
  * "Meus gastos" (`/meus-gastos`): o mês do usuário entre as cotas dos grupos e os lançamentos privados dele.
@@ -303,18 +229,14 @@ const MySpending: React.FC = () => {
               </Typography>
             </Box>
           ) : (
-            <Stack component="ul" spacing={1} sx={{ listStyle: 'none', p: 0, m: 0 }} aria-label="Gastos do mês">
-              {data.items.map(item => (
-                <SpendingRow
-                  key={item.key}
-                  item={item}
-                  categories={data.categories}
-                  classifying={classifyingKey === item.key}
-                  onEdit={openDialog}
-                  onClassify={classify}
-                />
-              ))}
-            </Stack>
+            <SpendingDayList
+              items={data.items}
+              hasMore={hasMore}
+              categories={data.categories}
+              classifyingKey={classifyingKey}
+              onEdit={openDialog}
+              onClassify={classify}
+            />
           )}
 
           {loadMoreError && (

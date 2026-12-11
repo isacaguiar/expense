@@ -107,8 +107,8 @@ describe('MySpending analytics (TASK-726)', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
     // Classificar.
-    await user.click(await screen.findByRole('combobox', { name: 'Categoria de Mercado' }));
-    await user.click(await screen.findByRole('option', { name: 'Moradia' }));
+    await user.click(await screen.findByRole('button', { name: 'Definir categoria de Mercado' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Moradia' }));
     await waitFor(() => expect(axios.put).toHaveBeenCalledTimes(1));
 
     // Editar.
