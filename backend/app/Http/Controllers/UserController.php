@@ -74,6 +74,9 @@ class UserController extends Controller
             'name' => $user->name,
             'email' => $user->email,
             'pix' => $user->pix,
+            // O aviso do topo some ao salvar o perfil, sem nova chamada a `/api/me`. Quem trocou só o nome e mantém
+            // uma chave antiga inválida segue `invalid` (a P2 deixa salvar, mas não finge que a chave está certa).
+            'pix_status' => PixKey::status($user->pix),
             'whatsapp' => $user->whatsapp,
             'notify_whatsapp' => $user->notify_whatsapp,
         ]);

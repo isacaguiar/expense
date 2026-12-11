@@ -13,7 +13,7 @@ Faixa 750 a 764. A faixa 728 a 746 é do item 172 (outra sessão, ainda não mer
 | TASK-752 | Criar `PixKey` (normalizar, tipar, validar e dar o status da chave) | backend | plan.md §2 | nenhum | Concluída |
 | TASK-753 | Validar e normalizar a chave Pix nas duas rotas de escrita | backend | plan.md §3 | nenhum | Concluída |
 | TASK-754 | Recusar chave inválida no gerador de Pix com `422` e mensagem clara | backend | plan.md §4 | nenhum | Concluída |
-| TASK-755 | Devolver `pix_status` em `GET /api/me` e na resposta do perfil | backend | plan.md §5 | nenhum | Pendente |
+| TASK-755 | Devolver `pix_status` em `GET /api/me` e na resposta do perfil | backend | plan.md §5 | nenhum | Concluída |
 | TASK-756 | Criar o utilitário `pixKey.ts` com tipo, máscara e forma limpa | frontend | plan.md §6 | nenhum | Pendente |
 | TASK-757 | Trocar o campo de chave do perfil por seletor de tipo com máscara | frontend | plan.md §7 | nenhum | Pendente |
 | TASK-758 | Tratar no perfil a chave antiga inválida (aviso, escolha do tipo, texto reaproveitado) | frontend | plan.md §7 | nenhum | Pendente |

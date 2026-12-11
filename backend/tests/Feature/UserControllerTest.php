@@ -212,6 +212,31 @@ class UserControllerTest extends TestCase
         $this->assertDatabaseHas('ex_users', ['id' => $user->id, 'pix' => 'ana@example.com']);
     }
 
+    public function test_update_profile_response_carries_the_pix_status_of_the_saved_key(): void
+    {
+        $user = User::factory()->create(['pix' => null]);
+        $token = $this->tokenFor($user);
+
+        $this->withToken($token)
+            ->putJson('/api/user/profile', $this->profilePayload($user, ['pix' => '52998224725']))
+            ->assertStatus(200)->assertJsonPath('pix_status', 'ok');
+
+        $this->withToken($token)
+            ->putJson('/api/user/profile', $this->profilePayload($user, ['pix' => null]))
+            ->assertStatus(200)->assertJsonPath('pix_status', 'none');
+    }
+
+    public function test_update_profile_response_keeps_saying_invalid_while_an_old_invalid_key_is_untouched(): void
+    {
+        // P2 deixa trocar só o nome, mas a resposta não pode fingir que a chave está certa: o aviso do topo segue.
+        $user = User::factory()->create(['pix' => 'minha chave antiga']);
+
+        $response = $this->withToken($this->tokenFor($user))
+            ->putJson('/api/user/profile', $this->profilePayload($user, ['name' => 'Nome Novo', 'pix' => 'minha chave antiga']));
+
+        $response->assertStatus(200)->assertJsonPath('pix_status', 'invalid')->assertJsonPath('pix', 'minha chave antiga');
+    }
+
     /** @dataProvider pixKeysAndTheirStoredForm */
     public function test_atualizar_pix_stores_each_key_in_its_clean_form(string $sent, string $stored): void
     {
