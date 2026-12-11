@@ -107,6 +107,8 @@ class PixPayload
             }
         }
 
-        return strtoupper(dechex($result));
+        // Sempre 4 caracteres: `dechex` não completa com zeros, e um CRC abaixo de 0x1000 saía com 3 ou menos
+        // (`6303` + `5FB`), código que o banco recusa (feature 20261211-chave-pix-tipada-e-crc, TASK-750).
+        return str_pad(strtoupper(dechex($result)), 4, '0', STR_PAD_LEFT);
     }
 }

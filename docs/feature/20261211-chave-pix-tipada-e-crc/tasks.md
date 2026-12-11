@@ -8,7 +8,7 @@ Faixa 750 a 764. A faixa 728 a 746 é do item 172 (outra sessão, ainda não mer
 
 | ID | Título | Tipo | Plan ref | Gate humano | Status |
 |---|---|---|---|---|---|
-| TASK-750 | Completar o CRC do código Pix com zeros à esquerda | backend | plan.md §1 | nenhum | Pendente |
+| TASK-750 | Completar o CRC do código Pix com zeros à esquerda | backend | plan.md §1 | nenhum | Concluída |
 | TASK-751 | Omitir a descrição do código Pix quando a chave não couber no campo 26 | backend | plan.md §1 | nenhum | Pendente |
 | TASK-752 | Criar `PixKey` (normalizar, tipar, validar e dar o status da chave) | backend | plan.md §2 | nenhum | Pendente |
 | TASK-753 | Validar e normalizar a chave Pix nas duas rotas de escrita | backend | plan.md §3 | nenhum | Pendente |
