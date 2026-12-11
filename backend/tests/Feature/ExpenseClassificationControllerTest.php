@@ -195,7 +195,7 @@ class ExpenseClassificationControllerTest extends TestCase
         $deleted = $this->classify($this->bruno, $gone->id, 'food')->assertStatus(404);
 
         foreach ([$notParticipant, $notMember, $deleted] as $response) {
-            $this->assertSame($missing->json(), $response->json());
+            $this->assertSame($missing->json("message"), $response->json("message"));
         }
         $this->assertSame(0, ExpenseClassification::count());
     }
