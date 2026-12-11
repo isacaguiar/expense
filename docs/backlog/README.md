@@ -148,6 +148,7 @@ O `ID` é só numérico e sequencial (não reaproveita número de item removido/
 | 167 | [auth-controller-loga-email-em-claro-no-login-e-logout.md](auth-controller-loga-email-em-claro-no-login-e-logout.md) | `AuthController` grava o e-mail em claro nos logs de tentativa, falha, sucesso e logout de login (linhas 20-22, 31, 37, 45-48 e 72-75); o `user_id` já identifica quem é | feature 20261125-log-sem-mensagem-da-excecao-restantes (fora do escopo) | 2026-11-26 | BAIXA | Aberto |
 | 168 | [whatsapp-no-aviso-de-adiantamento-de-parcela.md](whatsapp-no-aviso-de-adiantamento-de-parcela.md) | WhatsApp no aviso de adiantamento de parcela: a v1 avisa só pelo sino; o WhatsApp exige um template novo aprovado pela Meta | feature adiantamento-de-parcela (plan P5) | 2026-11-30 | BAIXA | Aberto |
 | 169 | [pwa-instalavel-com-web-push.md](pwa-instalavel-com-web-push.md) | PWA instalável com Web Push: `manifest`, service worker e envio de push a partir do `Notifier`, como ponte antes do app Flutter (074). Vem depois de 072, 071 e 073 | conversa de 2026-11-16 e nota do item 074 | 2026-11-16 | MEDIA | Aberto |
+| 171 | [categoria-sugerida-da-despesa.md](categoria-sugerida-da-despesa.md) | Categoria sugerida da despesa, informada no cadastro: todos começam com ela em Meus gastos e cada um troca só a sua | conversa de 2026-12-11 (depois do item 170) | 2026-12-11 | MEDIA | Aberto |
 
 ## Itens concluídos
 
