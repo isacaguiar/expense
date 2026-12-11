@@ -45,6 +45,17 @@ class RouteServiceProvider extends ServiceProvider
             return $userId ? Limit::perMinute(30)->by($userId) : Limit::none();
         });
 
+        // "Meus gastos" (`/me/spending` e, nas tarefas seguintes, os lançamentos e a classificação): limite por
+        // usuário, 30 por minuto, o mesmo molde do `overview` e pelo mesmo motivo. A consulta consolida o mês de
+        // todos os grupos do usuário, e o `api` global chaveia por IP. Quem não tem token válido não gasta o
+        // limite de ninguém (o `jwt.auth` devolve 401 depois). Feature 20261206-controle-de-gastos-pessoais,
+        // plan §1.1.
+        RateLimiter::for('spending', function (Request $request) {
+            $userId = $request->user('api')?->id;
+
+            return $userId ? Limit::perMinute(30)->by('spending:'.$userId) : Limit::none();
+        });
+
         $this->routes(function () {
             Route::middleware('api')
                 ->prefix('api')

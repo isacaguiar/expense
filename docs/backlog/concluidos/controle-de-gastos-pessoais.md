@@ -4,7 +4,7 @@ ID: 170
 Origem: proposta de evolução do Expense discutida em 2026-12-06
 Criado em: 2026-12-06
 Prioridade: ALTA
-Status: Aberto
+Status: Concluído
 
 ## Descrição
 
@@ -56,3 +56,9 @@ Tipo sugerido: backend e frontend web
 ## Evolução posterior
 
 Depois da primeira entrega, priorizar limites mensais por categoria e exibição de gasto, limite e valor disponível. Avaliar conforme o uso a recorrência de lançamentos privados, comparações entre meses e exportação. Renda, saldo bancário, Open Finance e conciliação de cartão ficam para uma discussão própria.
+
+## Resolução
+Concluído em: 2026-12-11
+Feature: docs/feature/concluidas/202612/20261206-controle-de-gastos-pessoais/   (arquivada após o merge do PR #335 em `dev` — `ADR-009`)
+Tasks: TASK-708 a TASK-727
+PRs: https://github.com/isacaguiar/expense/pull/335

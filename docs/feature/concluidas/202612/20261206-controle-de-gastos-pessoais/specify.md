@@ -2,7 +2,9 @@
 
 > Visão privada para reunir as cotas do usuário nas despesas dos grupos e seus lançamentos pessoais, com total mensal por categoria. Origem: [backlog 170 — Controle individual de despesas](../../backlog/controle-de-gastos-pessoais.md).
 
-Versão: 1.0 · Criado em: 20261206 · Status: em revisão
+Versão: 1.1 · Criado em: 20261206 · Status: aprovado
+
+v1.1 (decisão D7 do plan): como o fluxo de exclusão de conta (item 072) ainda não existe, "integrar" os registros privados a ele significa entregar um serviço que apaga os lançamentos e as classificações do usuário, pronto e testado, para o 072 chamar. O fluxo em si fica no 072.
 
 ## 1. Problema
 
@@ -29,7 +31,7 @@ O [Painel Financeiro Pessoal](../concluidas/202610/20261010-painel-financeiro-pe
 
 - Permitir criar, editar e excluir logicamente lançamentos com descrição, data, valor positivo em reais e categoria. A data informada determina o mês. Ao mover um lançamento de mês, refletir a remoção no mês anterior e a inclusão no novo. Preservar os dados digitados se o salvamento falhar.
 - Oferecer as categorias Alimentação, Moradia, Transporte, Saúde, Lazer e Outros, além de **Sem categoria**. Cotas compartilhadas começam como **Sem categoria**. A classificação feita pelo titular vale para as parcelas e ocorrências que têm a mesma despesa de origem e é independente da classificação feita por outro usuário.
-- Restringir leitura, totais e alterações ao titular. Manter a privacidade dos lançamentos e das classificações perante outros usuários, inclusive administradores dos grupos. A classificação pessoal só pode ser alterada enquanto houver acesso à despesa de origem. Integrar os registros privados ao fluxo de exclusão de conta e manter valores, descrições e identificadores fora dos eventos de analytics.
+- Restringir leitura, totais e alterações ao titular. Manter a privacidade dos lançamentos e das classificações perante outros usuários, inclusive administradores dos grupos. A classificação pessoal só pode ser alterada enquanto houver acesso à despesa de origem. Entregar um serviço de remoção dos lançamentos e das classificações privadas de um usuário, para o fluxo de exclusão de conta (item 072) chamar, e manter valores, descrições e identificadores fora dos eventos de analytics.
 
 ### 2.4 Critérios de aceite
 
