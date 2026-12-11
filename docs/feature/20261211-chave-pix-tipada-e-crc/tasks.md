@@ -15,7 +15,7 @@ Faixa 750 a 764. A faixa 728 a 746 é do item 172 (outra sessão, ainda não mer
 | TASK-754 | Recusar chave inválida no gerador de Pix com `422` e mensagem clara | backend | plan.md §4 | nenhum | Concluída |
 | TASK-755 | Devolver `pix_status` em `GET /api/me` e na resposta do perfil | backend | plan.md §5 | nenhum | Concluída |
 | TASK-756 | Criar o utilitário `pixKey.ts` com tipo, máscara e forma limpa | frontend | plan.md §6 | nenhum | Concluída |
-| TASK-757 | Trocar o campo de chave do perfil por seletor de tipo com máscara | frontend | plan.md §7 | nenhum | Pendente |
+| TASK-757 | Trocar o campo de chave do perfil por seletor de tipo com máscara | frontend | plan.md §7 | nenhum | Concluída |
 | TASK-758 | Tratar no perfil a chave antiga inválida (aviso, escolha do tipo, texto reaproveitado) | frontend | plan.md §7 | nenhum | Pendente |
 | TASK-759 | Criar o componente `PixKeyAlert` | frontend | plan.md §8 | nenhum | Pendente |
 | TASK-760 | Mostrar o `PixKeyAlert` nos dois shells a partir do `pix_status` de `/me` | frontend | plan.md §8 | nenhum | Pendente |

@@ -10,6 +10,9 @@ import { formatWhatsapp } from './phone';
  */
 export type PixKeyType = 'cpf' | 'cnpj' | 'phone' | 'email' | 'random';
 
+/** Situação da chave gravada, calculada pelo servidor (`pix_status` de `GET /api/me`): sem chave, válida ou inválida. */
+export type PixStatus = 'none' | 'ok' | 'invalid';
+
 /** Opções do seletor "Tipo da chave", na ordem em que aparecem. */
 export const PIX_KEY_TYPE_OPTIONS: ReadonlyArray<{ value: PixKeyType; label: string }> = [
   { value: 'cpf', label: 'CPF' },

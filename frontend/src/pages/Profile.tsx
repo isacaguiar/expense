@@ -12,6 +12,7 @@ import {
   CircularProgress,
   Divider,
   FormControlLabel,
+  MenuItem,
   Snackbar,
   TextField,
   Typography
@@ -20,6 +21,42 @@ import { API_BASE_URL } from '../config';
 import { getInitials } from '../layouts/group/getInitials';
 import { openConsentBanner } from '../analytics/consent';
 import { apiErrorMessage } from '../utils/expenseRequest';
+import {
+  PIX_KEY_TYPE_OPTIONS,
+  displayStoredPixKey,
+  inferPixKeyType,
+  isCompletePixKey,
+  maskPixKey,
+  toStoredPixKey,
+  type PixKeyType,
+  type PixStatus
+} from '../utils/pixKey';
+
+// Texto do campo da chave Pix por tipo: dica de preenchimento, teclado do celular e o aviso de campo incompleto
+// (o comprimento é conferido aqui; os dígitos verificadores, só no servidor).
+const PIX_KEY_PLACEHOLDER: Record<PixKeyType, string> = {
+  cpf: '000.000.000-00',
+  cnpj: '00.000.000/0000-00',
+  phone: '(71) 99999-9999',
+  email: 'nome@exemplo.com',
+  random: '00000000-0000-0000-0000-000000000000'
+};
+
+const PIX_KEY_INPUT_MODE: Record<PixKeyType, 'numeric' | 'tel' | 'email' | 'text'> = {
+  cpf: 'numeric',
+  cnpj: 'numeric',
+  phone: 'tel',
+  email: 'email',
+  random: 'text'
+};
+
+const PIX_KEY_INCOMPLETE_MESSAGE: Record<PixKeyType, string> = {
+  cpf: 'O CPF precisa ter 11 dígitos.',
+  cnpj: 'O CNPJ precisa ter 14 dígitos.',
+  phone: 'O celular precisa ter DDD e 9 dígitos.',
+  email: 'Informe um e-mail com @, como nome@exemplo.com.',
+  random: 'A chave aleatória tem 36 caracteres.'
+};
 
 const formatWhatsapp = (value: string): string => {
   const digits = value.replace(/\D/g, '').slice(0, 11);
@@ -39,7 +76,12 @@ const Profile: React.FC = () => {
 
   const [name, setName] = useState<string>('');
   const [email, setEmail] = useState<string>('');
-  const [pix, setPix] = useState<string>('');
+  // Chave Pix: o tipo escolhido, o texto como aparece na tela (com máscara) e, quando a chave gravada não serve (o
+  // servidor disse `invalid`), o valor antigo, que segue como está até a pessoa escolher um tipo e digitar de novo.
+  const [pixType, setPixType] = useState<PixKeyType | ''>('');
+  const [pixText, setPixText] = useState<string>('');
+  const [pixLegacy, setPixLegacy] = useState<string | null>(null);
+  const [pixError, setPixError] = useState<string | null>(null);
   const [whatsapp, setWhatsapp] = useState<string>('');
   const [notifyWhatsapp, setNotifyWhatsapp] = useState<boolean>(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
@@ -62,6 +104,7 @@ const Profile: React.FC = () => {
         name: string;
         email: string;
         pix: string | null;
+        pix_status?: PixStatus;
         whatsapp: string | null;
         notify_whatsapp: boolean;
         avatar_url: string | null;
@@ -69,7 +112,19 @@ const Profile: React.FC = () => {
       .then(res => {
         setName(res.data.name);
         setEmail(res.data.email);
-        setPix(res.data.pix ?? '');
+
+        // Quem diz se a chave gravada é válida é o servidor (`pix_status`): 11 dígitos têm a forma de um CPF mesmo
+        // quando são um celular antigo, e só ele confere os dígitos verificadores. Sem o campo (API antiga), vale a forma.
+        const stored = (res.data.pix ?? '').trim();
+        const status: PixStatus =
+          res.data.pix_status ?? (stored === '' ? 'none' : inferPixKeyType(stored) ? 'ok' : 'invalid');
+        const type = status === 'ok' ? inferPixKeyType(stored) : null;
+        if (type) {
+          setPixType(type);
+          setPixText(displayStoredPixKey(type, stored));
+        } else if (status !== 'none') {
+          setPixLegacy(stored);
+        }
         setWhatsapp(res.data.whatsapp ?? '');
         setNotifyWhatsapp(res.data.notify_whatsapp ?? false);
         setAvatarUrl(res.data.avatar_url ?? null);
@@ -160,8 +215,35 @@ const Profile: React.FC = () => {
     }
   };
 
+  const handlePixTypeChange = (type: PixKeyType) => {
+    setPixType(type);
+    setPixText('');
+    setPixError(null);
+  };
+
+  const handlePixTextChange = (typed: string) => {
+    if (pixType === '') return;
+    setPixText(maskPixKey(pixType, typed));
+    setPixError(null);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    // A API recebe só a forma limpa da chave (dígitos, +55…, minúsculas). Sem tipo escolhido, ou não há chave ou é a
+    // chave antiga, que segue como está (o servidor a aceita enquanto não for trocada).
+    let pix: string | null;
+    if (pixType === '') {
+      pix = pixLegacy;
+    } else if (pixText.trim() === '') {
+      pix = null;
+    } else if (!isCompletePixKey(pixType, pixText)) {
+      setPixError(PIX_KEY_INCOMPLETE_MESSAGE[pixType]);
+      return;
+    } else {
+      pix = toStoredPixKey(pixType, pixText);
+    }
+
     setSubmitting(true);
     setError(null);
 
@@ -169,7 +251,7 @@ const Profile: React.FC = () => {
     try {
       await axios.put(
         `${API_BASE_URL}/api/user/profile`,
-        { name, email, pix: pix || null, whatsapp: whatsapp || null, notify_whatsapp: notifyWhatsapp },
+        { name, email, pix, whatsapp: whatsapp || null, notify_whatsapp: notifyWhatsapp },
         { headers: { Authorization: token ? `Bearer ${token}` : '' } }
       );
       setSuccess(true);
@@ -242,9 +324,29 @@ const Profile: React.FC = () => {
               required
             />
             <TextField
+              select
+              id="pix-key-type"
+              label="Tipo da chave"
+              value={pixType}
+              onChange={e => handlePixTypeChange(e.target.value as PixKeyType)}
+              fullWidth
+              margin="normal"
+            >
+              {PIX_KEY_TYPE_OPTIONS.map(option => (
+                <MenuItem key={option.value} value={option.value}>
+                  {option.label}
+                </MenuItem>
+              ))}
+            </TextField>
+            <TextField
               label="Chave Pix (opcional)"
-              value={pix}
-              onChange={e => setPix(e.target.value)}
+              value={pixText}
+              onChange={e => handlePixTextChange(e.target.value)}
+              disabled={pixType === ''}
+              placeholder={pixType === '' ? undefined : PIX_KEY_PLACEHOLDER[pixType]}
+              inputProps={pixType === '' ? undefined : { inputMode: PIX_KEY_INPUT_MODE[pixType] }}
+              error={pixError !== null}
+              helperText={pixError ?? (pixType === '' ? 'Escolha o tipo da chave para preencher.' : undefined)}
               fullWidth
               margin="normal"
             />
