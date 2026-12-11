@@ -6,7 +6,9 @@ import {
   monthLabel,
   monthOrCurrent,
   originOrUndefined,
-  shiftMonth
+  shiftMonth,
+  viewOrDefault,
+  type SpendingView
 } from './spendingMonth';
 
 const now = new Date(2026, 11, 15);
@@ -52,5 +54,12 @@ describe('spendingMonth', () => {
     expect(categoryOrUndefined('food')).toBe('food');
     expect(categoryOrUndefined('none')).toBe('none');
     for (const bad of [null, '', 'FOOD', 'comida']) expect(categoryOrUndefined(bad)).toBeUndefined();
+  });
+
+  it('reads the view from the URL: only "categoria" changes it, anything else is "dia"', () => {
+    const categoria: SpendingView = viewOrDefault('categoria');
+    expect(categoria).toBe('categoria');
+    expect(viewOrDefault('dia')).toBe('dia');
+    for (const bad of [null, '', 'qualquer', 'CATEGORIA', ' categoria', 'categoria ', 'categorias', 'categ']) expect(viewOrDefault(bad)).toBe('dia');
   });
 });

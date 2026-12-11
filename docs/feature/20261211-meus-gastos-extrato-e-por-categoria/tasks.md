@@ -10,7 +10,7 @@ Maior TASK usada antes desta feature: TASK-727 (conferido em `docs/` inteiro). E
 |---|---|---|---|---|---|
 | TASK-728 | Trocar o rótulo "Sem categoria" por "Categoria não informada" no backend (`SpendingCategory::label()`, comentários e testes) | backend | plan.md §5 | nenhum | Concluída |
 | TASK-729 | Trocar o rótulo no frontend (textos fixos, tipos, fixtures e testes) e fechar a busca por "Sem categoria" | frontend | plan.md §5 | nenhum | Concluída |
-| TASK-730 | Criar `viewOrDefault` para o parâmetro `visao` da URL | frontend | plan.md §1 | nenhum | Pendente |
+| TASK-730 | Criar `viewOrDefault` para o parâmetro `visao` da URL | frontend | plan.md §1 | nenhum | Concluída |
 | TASK-731 | Criar `groupByDay`, com subtotal em centavos e a regra do dia completo | frontend | plan.md §3 | nenhum | Pendente |
 | TASK-732 | Criar a tabela `CATEGORY_STYLE` e o componente `CategoryIcon` | frontend | plan.md §6 | nenhum | Pendente |
 | TASK-733 | Acrescentar o parâmetro opcional `reloadSignal` a `useMySpending` | frontend | plan.md §4 | nenhum | Pendente |
