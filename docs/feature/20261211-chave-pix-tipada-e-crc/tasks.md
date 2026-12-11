@@ -17,7 +17,7 @@ Faixa 750 a 764. A faixa 728 a 746 é do item 172 (outra sessão, ainda não mer
 | TASK-756 | Criar o utilitário `pixKey.ts` com tipo, máscara e forma limpa | frontend | plan.md §6 | nenhum | Concluída |
 | TASK-757 | Trocar o campo de chave do perfil por seletor de tipo com máscara | frontend | plan.md §7 | nenhum | Concluída |
 | TASK-758 | Tratar no perfil a chave antiga inválida (aviso, escolha do tipo, texto reaproveitado) | frontend | plan.md §7 | nenhum | Concluída |
-| TASK-759 | Criar o componente `PixKeyAlert` | frontend | plan.md §8 | nenhum | Pendente |
+| TASK-759 | Criar o componente `PixKeyAlert` | frontend | plan.md §8 | nenhum | Concluída |
 | TASK-760 | Mostrar o `PixKeyAlert` nos dois shells a partir do `pix_status` de `/me` | frontend | plan.md §8 | nenhum | Pendente |
 | TASK-761 | Fazer o aviso sumir ao salvar o perfil, sem recarregar | frontend | plan.md §8 | nenhum | Pendente |
 | TASK-762 | Atualizar `01-specify.md` e os contextos `05` e `06` | doc | plan.md §9 | nenhum | Pendente |
