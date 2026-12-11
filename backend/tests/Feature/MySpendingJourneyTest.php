@@ -114,7 +114,7 @@ class MySpendingJourneyTest extends TestCase
         // 2. Filtro por origem: só a Viagem (240 + 80), e os subtotais seguem fechando com o total.
         $this->assertMonth($this->ana, 320, 2, '&origin=group:'.$this->viagem->id);
 
-        // 3. Classificar o Hotel como Moradia move 240 de "Sem categoria" para "housing", sem mudar o total.
+        // 3. Classificar o Hotel como Moradia move 240 de "Categoria não informada" para "housing", sem mudar o total.
         $this->api($this->ana, 'PUT', 'me/spending/classifications/'.$hotel->id, ['category' => 'housing'])->assertOk();
         $month = $this->assertMonth($this->ana, 573.5, 6);
         $byCategory = collect($month['by_category'])->keyBy('category');
@@ -137,7 +137,7 @@ class MySpendingJourneyTest extends TestCase
         // A exclusão é lógica (Constitution, regra 5): a linha fica, marcada, e só some da visão.
         $this->assertDatabaseHas('ex_personal_expenses', ['id' => $personalId, 'deleted' => true]);
 
-        // 7. Remover a classificação devolve o Hotel a "Sem categoria".
+        // 7. Remover a classificação devolve o Hotel a "Categoria não informada".
         $this->api($this->ana, 'PUT', 'me/spending/classifications/'.$hotel->id, ['category' => null])->assertOk();
         $month = $this->assertMonth($this->ana, 573.5, 6);
         $this->assertArrayNotHasKey('housing', collect($month['by_category'])->keyBy('category')->all());

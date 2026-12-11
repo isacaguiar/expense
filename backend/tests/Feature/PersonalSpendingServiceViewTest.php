@@ -168,7 +168,7 @@ class PersonalSpendingServiceViewTest extends TestCase
         $this->assertSame(10000, $housing['total_cents']);
         $this->assertSame([['category' => 'housing', 'total_cents' => 10000]], $housing['by_category']);
 
-        // "Sem categoria": a cota não classificada da Viagem e o lançamento pessoal sem categoria.
+        // "Categoria não informada": a cota não classificada da Viagem e o lançamento pessoal sem categoria.
         $none = $this->monthView(null, 'none');
         $this->assertSame(8700, $none['total_cents']);
         $this->assertSame(2, $none['total_items']);

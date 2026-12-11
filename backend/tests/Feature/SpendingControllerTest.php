@@ -118,14 +118,14 @@ class SpendingControllerTest extends TestCase
         $this->assertEquals(50, $byCategory['food']['total']);
         $this->assertSame('Alimentação', $byCategory['food']['label']);
         $this->assertEquals(180, $byCategory['none']['total']);
-        $this->assertSame('Sem categoria', $byCategory['none']['label']);
+        $this->assertSame('Categoria não informada', $byCategory['none']['label']);
 
         $items = collect($response->json('items'))->keyBy('kind');
         $shared = collect($response->json('items'))->firstWhere('origin.name', 'Casa');
         $this->assertEquals(100, $shared['amount']);
         $this->assertSame('shared', $shared['kind']);
         $this->assertNull($shared['category']);
-        $this->assertSame('Sem categoria', $shared['category_label']);
+        $this->assertSame('Categoria não informada', $shared['category_label']);
         $this->assertEquals(50, $items['personal']['amount']);
         $this->assertSame('Padaria', $items['personal']['description']);
         $this->assertSame('Alimentação', $items['personal']['category_label']);

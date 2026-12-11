@@ -133,7 +133,7 @@ class PersonalSpendingService
      *
      * - Cota de grupo: `key` `s:{despesa}:{data}`, origem `group`. A categoria é a classificação do próprio
      *   usuário na despesa (uma por despesa, vale para todas as parcelas e ocorrências dela) ou `null`,
-     *   "Sem categoria". A classificação de outro usuário nunca aparece.
+     *   "Categoria não informada". A classificação de outro usuário nunca aparece.
      * - Lançamento privado: `key` `p:{id}`, origem `personal`. Só os do titular, não excluídos e com a data
      *   no intervalo.
      *
@@ -285,7 +285,7 @@ class PersonalSpendingService
     }
 
     /**
-     * Subtotais por categoria, na ordem da lista fixa e com "Sem categoria" por último; categoria sem item
+     * Subtotais por categoria, na ordem da lista fixa e com "Categoria não informada" por último; categoria sem item
      * fica de fora. A soma dos `total_cents` é o `total_cents` da visão.
      *
      * @param  Collection<int, array<string, mixed>>  $items
