@@ -2,7 +2,7 @@
 
 > Formato igual ao usado no SDD geral — ver `docs/sdd/03-tasks.md` para a definição completa do formato e a regra de atomicidade ("se a descrição tem 'e' ligando duas entregas independentes, é duas tasks").
 
-Versão: 1.0 · Criado em: 20261211 · Status: em revisão
+Versão: 1.0 · Criado em: 20261211 · Status: aprovado
 
 Maior TASK usada antes desta feature: TASK-727 (conferido em `docs/` inteiro). Execução uma task por vez, com parada depois de cada uma, na ordem do `plan.md` §10: rótulo, utilitários, hook e linha, topo e seções, integração, validação e documentação. A tela atual continua funcionando até a integração (TASK-740 a 742). Um PR único contra `dev` no fim; o fechamento (suítes cheias, `pr-readiness-checker`, validação local dele) não é task.
 

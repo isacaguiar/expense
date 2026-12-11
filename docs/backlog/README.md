@@ -149,7 +149,7 @@ O `ID` é só numérico e sequencial (não reaproveita número de item removido/
 | 168 | [whatsapp-no-aviso-de-adiantamento-de-parcela.md](whatsapp-no-aviso-de-adiantamento-de-parcela.md) | WhatsApp no aviso de adiantamento de parcela: a v1 avisa só pelo sino; o WhatsApp exige um template novo aprovado pela Meta | feature adiantamento-de-parcela (plan P5) | 2026-11-30 | BAIXA | Aberto |
 | 169 | [pwa-instalavel-com-web-push.md](pwa-instalavel-com-web-push.md) | PWA instalável com Web Push: `manifest`, service worker e envio de push a partir do `Notifier`, como ponte antes do app Flutter (074). Vem depois de 072, 071 e 073 | conversa de 2026-11-16 e nota do item 074 | 2026-11-16 | MEDIA | Aberto |
 | 171 | [categoria-sugerida-da-despesa.md](categoria-sugerida-da-despesa.md) | Categoria sugerida da despesa, informada no cadastro: todos começam com ela em Meus gastos e cada um troca só a sua | conversa de 2026-12-11 (depois do item 170) | 2026-12-11 | MEDIA | Aberto (vem depois do 172) |
-| 172 | [meus-gastos-layout-em-extrato-e-por-categoria.md](meus-gastos-layout-em-extrato-e-por-categoria.md) | Meus gastos: lista compacta por dia (padrão) e visão alternativa por categoria com triagem; troca "Sem categoria" por "Categoria não informada". Vem antes do 171 | conversa de 2026-12-11 (depois do item 170) | 2026-12-11 | MEDIA | Aberto |
+| 172 | [meus-gastos-layout-em-extrato-e-por-categoria.md](meus-gastos-layout-em-extrato-e-por-categoria.md) | Meus gastos: lista compacta por dia (padrão) e visão alternativa por categoria com triagem; troca "Sem categoria" por "Categoria não informada". Vem antes do 171 | conversa de 2026-12-11 (depois do item 170) | 2026-12-11 | MEDIA | Promovido para TASK-728 |
 
 ## Itens concluídos
 

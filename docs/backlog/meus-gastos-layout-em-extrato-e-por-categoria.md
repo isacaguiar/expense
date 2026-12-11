@@ -4,7 +4,7 @@ ID: 172
 Origem: conversa de 2026-12-11 sobre a tela "Gastos do mês" (item 170): os cards ocupam muito espaço e ficam ruins com muitas despesas; dois layouts foram apresentados e o usuário escolheu o A como padrão, com a opção de alternar para o B.
 Criado em: 2026-12-11
 Prioridade: MEDIA
-Status: Aberto
+Status: Promovido para TASK-728
 
 ## Descrição
 Hoje cada gasto é um card com borda de cerca de 110px, e quase todo card de cota de grupo carrega um seletor de categoria de 180px. Com até 50 itens por página (`DEFAULT_PER_PAGE`), a tela vira uma rolagem longa e repetitiva, sem agrupamento por data, e o topo (total em card, chips de categoria, dois selects de filtro) não mostra proporção.
