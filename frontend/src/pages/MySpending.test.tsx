@@ -173,6 +173,22 @@ describe('MySpending (TASK-722)', () => {
     expect(screen.getByRole('button', { name: /Origem: Grupo sem gastos no mês/ })).toBeInTheDocument();
   });
 
+  it('keeps the name of the origin in the chip while the new filter is loading', async () => {
+    const user = userEvent.setup();
+    vi.mocked(axios.get).mockResolvedValueOnce({ data: mySpendingFixture() });
+    renderAt('/meus-gastos');
+    await screen.findByTestId('spending-total');
+
+    // A resposta do filtro nunca chega: a tela fica em "carregando" com o filtro já escolhido.
+    vi.mocked(axios.get).mockReturnValue(new Promise(() => {}));
+    await user.click(screen.getByRole('button', { name: 'Origem' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Casa' }));
+
+    expect(await screen.findByRole('progressbar')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Origem: Casa/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Grupo sem gastos no mês/ })).not.toBeInTheDocument();
+  });
+
   // --- controle de visão (TASK-740) ------------------------------------------------------------
 
   it('opens on "Por dia" with no visao in the URL, and the control marks it pressed', async () => {
@@ -384,6 +400,8 @@ describe('MySpending (TASK-722)', () => {
 
     const content = screen.getByTestId('my-spending-content');
     expect(content).toHaveStyle({ maxWidth: '720px', width: '100%', marginLeft: 'auto', marginRight: 'auto' });
+    // Sem `contain: inline-size` uma descrição longa alarga o <main> do shell e a tela rola na horizontal (achado da TASK-745).
+    expect(getComputedStyle(content).getPropertyValue('contain')).toBe('inline-size');
     expect(within(content).getByTestId('spending-total')).toBeInTheDocument();
     expect(within(content).getByRole('button', { name: 'Adicionar despesa' })).toBeInTheDocument();
   });

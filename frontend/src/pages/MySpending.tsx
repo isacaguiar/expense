@@ -35,7 +35,8 @@ import type {
   PersonalExpenseInput,
   SpendingCategoryKey,
   SpendingCategoryOption,
-  SpendingItem
+  SpendingItem,
+  SpendingOrigin
 } from '../types/spending';
 
 /**
@@ -78,6 +79,9 @@ const MySpending: React.FC = () => {
   // animação enquanto o mês novo carrega, perca as opções do que está selecionado.
   const knownCategories = useRef<SpendingCategoryOption[]>([]);
   if (data) knownCategories.current = data.categories;
+  // Idem para as origens: com a consulta nova em andamento o chip ainda precisa do nome do grupo escolhido.
+  const knownOrigins = useRef<SpendingOrigin[]>([]);
+  if (data) knownOrigins.current = data.origins;
   // `undefined`: fechado; `null`: criando; um item: editando.
   const [classifyingKey, setClassifyingKey] = useState<string | null>(null);
   const [editing, setEditing] = useState<SpendingItem | null | undefined>(undefined);
@@ -147,7 +151,9 @@ const MySpending: React.FC = () => {
 
   return (
     <DespesasThemeScope>
-      <Box data-testid="my-spending-content" sx={{ maxWidth: 720, mx: 'auto', width: '100%' }}>
+      {/* contain: inline-size — sem isso uma descrição longa (nowrap) impõe a largura mínima do <main> do shell
+          (item flex com min-width:auto), que passa de 720px + padding e gera rolagem horizontal em telas estreitas. */}
+      <Box data-testid="my-spending-content" sx={{ maxWidth: 720, mx: 'auto', width: '100%', contain: 'inline-size' }}>
         <Box display="flex" alignItems="center" justifyContent="center" mb={2} gap={1}>
           <IconButton onClick={() => goToMonth(shiftMonth(month, -1))} disabled={atFirstMonth} aria-label="Mês anterior">
             <ArrowBackIosNewIcon />
@@ -188,7 +194,7 @@ const MySpending: React.FC = () => {
         {data && <SpendingSummary total={data.total} byCategory={data.by_category} />}
 
         <SpendingFilters
-          origins={data?.origins ?? []}
+          origins={data?.origins ?? knownOrigins.current}
           categories={data?.categories ?? knownCategories.current}
           origin={origin}
           category={category}
