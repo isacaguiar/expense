@@ -23,6 +23,7 @@ import { openConsentBanner } from '../analytics/consent';
 import { apiErrorMessage } from '../utils/expenseRequest';
 import {
   PIX_KEY_TYPE_OPTIONS,
+  convertPixKeyText,
   displayStoredPixKey,
   inferPixKeyType,
   isCompletePixKey,
@@ -216,8 +217,11 @@ const Profile: React.FC = () => {
   };
 
   const handlePixTypeChange = (type: PixKeyType) => {
+    // Sem tipo ainda, o texto a aproveitar é o da chave antiga (se houver); com tipo, é o que está no campo.
+    const from = pixType === '' ? null : pixType;
+    const text = pixType === '' ? pixLegacy ?? '' : pixText;
+    setPixText(convertPixKeyText(from, type, text));
     setPixType(type);
-    setPixText('');
     setPixError(null);
   };
 
@@ -254,6 +258,8 @@ const Profile: React.FC = () => {
         { name, email, pix, whatsapp: whatsapp || null, notify_whatsapp: notifyWhatsapp },
         { headers: { Authorization: token ? `Bearer ${token}` : '' } }
       );
+      // Com um tipo escolhido, o que foi gravado passou pela validação do servidor: a chave antiga ficou para trás.
+      if (pixType !== '') setPixLegacy(null);
       setSuccess(true);
     } catch (err) {
       const message = (err as { response?: { data?: { errors?: Record<string, string[]> } } })?.response?.data?.errors;
@@ -323,6 +329,14 @@ const Profile: React.FC = () => {
               margin="normal"
               required
             />
+            {pixLegacy !== null && (
+              <Alert severity="warning" sx={{ mt: 2, overflowWrap: 'anywhere' }}>
+                <Typography variant="body2">
+                  Sua chave Pix não está em um formato válido. Escolha o tipo e digite de novo.
+                </Typography>
+                <Typography variant="body2">Chave atual: {pixLegacy}</Typography>
+              </Alert>
+            )}
             <TextField
               select
               id="pix-key-type"

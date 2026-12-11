@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   PIX_KEY_TYPE_OPTIONS,
+  convertPixKeyText,
   displayStoredPixKey,
   inferPixKeyType,
   isCompletePixKey,
@@ -228,5 +229,48 @@ describe('isCompletePixKey', () => {
     (['cpf', 'cnpj', 'phone', 'email', 'random'] as PixKeyType[]).forEach((type) => {
       expect(isCompletePixKey(type, '')).toBe(false);
     });
+  });
+});
+
+describe("convertPixKeyText", () => {
+  it.each([
+    ["cpf", "cnpj", "529.982.247-25", "52.998.224/725"],
+    ["cnpj", "phone", "52.998.224/725", "(52) 99822-4725"],
+    ["phone", "cpf", "(71) 99999-9999", "719.999.999-99"],
+    ["cpf", "phone", "529.982.247-25", "(52) 99822-4725"],
+  ] as [PixKeyType, PixKeyType, string, string][])("keeps the digits when switching from %s to %s", (from, to, text, expected) => {
+    expect(convertPixKeyText(from, to, text)).toBe(expected);
+  });
+
+  it("drops the digits that do not fit the new type", () => {
+    expect(convertPixKeyText("cnpj", "cpf", "11.222.333/0001-81")).toBe("112.223.330-00");
+  });
+
+  it.each([
+    ["cpf", "email"],
+    ["phone", "random"],
+    ["email", "cpf"],
+    ["email", "random"],
+    ["random", "email"],
+    ["random", "cnpj"],
+  ] as [PixKeyType, PixKeyType][])("clears the text when switching from %s to %s", (from, to) => {
+    expect(convertPixKeyText(from, to, "529.982.247-25")).toBe("");
+    expect(convertPixKeyText(from, to, "ana@pix.com")).toBe("");
+  });
+
+  it.each([
+    ["71999999999", "phone", "(71) 99999-9999"],
+    ["71999999999", "cpf", "719.999.999-99"],
+    ["529.982.247-25", "cpf", "529.982.247-25"],
+    ["+55 71 99999-9999", "phone", "(71) 99999-9999"],
+    ["Ana@Pix.com", "email", "Ana@Pix.com"],
+    ["minha chave", "cpf", ""],
+  ] as [string, PixKeyType, string][])("masks the old text %j with the first type chosen (%s)", (text, to, expected) => {
+    expect(convertPixKeyText(null, to, text)).toBe(expected);
+  });
+
+  it("gives an empty text for an empty text, whatever the types", () => {
+    expect(convertPixKeyText(null, "cpf", "")).toBe("");
+    expect(convertPixKeyText("cpf", "phone", "")).toBe("");
   });
 });

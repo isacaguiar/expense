@@ -96,6 +96,22 @@ export function maskPixKey(type: PixKeyType, typed: string): string {
   }
 }
 
+const DIGIT_TYPES: ReadonlySet<PixKeyType> = new Set<PixKeyType>(['cpf', 'cnpj', 'phone']);
+
+/**
+ * O texto do campo depois de trocar o tipo no seletor. CPF, CNPJ e celular são só dígitos: trocar entre eles mantém os
+ * dígitos, com a máscara do tipo novo (o que não cabe é cortado). De ou para e-mail ou chave aleatória não há o que
+ * aproveitar, e o campo fica vazio.
+ *
+ * `from` nulo é o primeiro tipo escolhido, quando ainda não havia tipo (chave vazia ou chave antiga que não serve): o
+ * `text` é então o texto antigo, que passa pela máscara do tipo escolhido, e corrigir a chave é um clique.
+ */
+export function convertPixKeyText(from: PixKeyType | null, to: PixKeyType, text: string): string {
+  if (from === null || (DIGIT_TYPES.has(from) && DIGIT_TYPES.has(to))) return maskPixKey(to, text);
+
+  return '';
+}
+
 /** A forma limpa que vai à API. Campo vazio dá `''` (o perfil manda `null`). */
 export function toStoredPixKey(type: PixKeyType, display: string): string {
   switch (type) {
