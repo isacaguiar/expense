@@ -175,8 +175,8 @@ class PersonalExpenseControllerTest extends TestCase
         $delete = $this->send('DELETE', '/api/me/personal-expenses/'.$foreign->id, $this->bruno)->assertStatus(404);
         $missingDelete = $this->send('DELETE', '/api/me/personal-expenses/999999', $this->bruno)->assertStatus(404);
 
-        $this->assertSame($missingUpdate->json("message"), $update->json("message"));
-        $this->assertSame($missingDelete->json("message"), $delete->json("message"));
+        $this->assertSame($missingUpdate->json('message'), $update->json('message'));
+        $this->assertSame($missingDelete->json('message'), $delete->json('message'));
 
         $fresh = $foreign->fresh();
         $this->assertSame('Da Ana', $fresh->description);

@@ -163,7 +163,7 @@ class SpendingControllerTest extends TestCase
         $alheio = $this->spendingAs($this->bruno, 'month=2026-12&origin=group:'.$stranger->id)->assertOk();
         $missing = $this->spendingAs($this->bruno, 'month=2026-12&origin=group:999999')->assertOk();
 
-        $this->assertSame($missing->json("message"), $alheio->json("message"));
+        $this->assertSame($missing->json('message'), $alheio->json('message'));
         $alheio->assertJsonPath('total', 0)->assertJsonPath('items', []);
     }
 
