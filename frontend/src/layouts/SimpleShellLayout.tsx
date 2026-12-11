@@ -10,6 +10,7 @@ import GroupHeader from './group/GroupHeader';
 import MobileNavDrawer from './MobileNavDrawer';
 import PixKeyAlert from '../components/PixKeyAlert';
 import type { PixStatus } from '../utils/pixKey';
+import type { ShellOutletContext } from './shellOutletContext';
 
 export default function SimpleShellLayout() {
   const location = useLocation();
@@ -49,7 +50,7 @@ export default function SimpleShellLayout() {
           onMenuClick={() => setMobileNavOpen(true)}
         />
         <PixKeyAlert status={pixStatus} />
-        <Outlet />
+        <Outlet context={{ onPixStatusChange: setPixStatus } satisfies ShellOutletContext} />
       </Container>
     </Box>
   );
