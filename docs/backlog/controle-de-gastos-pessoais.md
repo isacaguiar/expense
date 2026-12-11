@@ -4,7 +4,7 @@ ID: 170
 Origem: proposta de evolução do Expense discutida em 2026-12-06
 Criado em: 2026-12-06
 Prioridade: ALTA
-Status: Aberto
+Status: Promovido para TASK-708
 
 ## Descrição
 

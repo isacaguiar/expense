@@ -14,6 +14,7 @@ describe('App routing', () => {
       if (url.includes('/api/me/overview')) {
         return Promise.resolve({ data: { user: { id: 1, name: 'QA' }, groups: [], truncated: false } });
       }
+      if (url.includes('/api/me/spending')) return Promise.reject(new Error('sem rede no teste'));
       if (url.includes('/api/me')) return Promise.resolve({ data: { id: 1, name: 'QA', email: 'qa@example.com' } });
       if (url.includes('/api/groups')) return Promise.resolve({ data: [] });
       return Promise.reject(new Error(`unexpected GET ${url}`));
@@ -40,5 +41,30 @@ describe('App routing', () => {
     expect(await screen.findByText('Você ainda não participa de nenhum grupo.')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Painel' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Painel/ })).toHaveAttribute('href', '/painel');
+  });
+
+  it('serves Meus gastos at /meus-gastos, inside the simple shell with its title (TASK-721)', async () => {
+    render(
+      <MemoryRouter initialEntries={['/meus-gastos']}>
+        <App />
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByRole('button', { name: 'Mês anterior' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Meus gastos' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Meus gastos/ })).toHaveAttribute('href', '/meus-gastos');
+  });
+
+  it('requires login for /meus-gastos: without a token it goes back to the login page (TASK-721)', async () => {
+    localStorage.removeItem('accessToken');
+
+    render(
+      <MemoryRouter initialEntries={['/meus-gastos']}>
+        <App />
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByLabelText(/E-mail/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Mês anterior' })).not.toBeInTheDocument();
   });
 });
