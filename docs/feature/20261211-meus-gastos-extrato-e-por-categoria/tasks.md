@@ -19,7 +19,7 @@ Maior TASK usada antes desta feature: TASK-727 (conferido em `docs/` inteiro). E
 | TASK-736 | Criar o componente `SpendingSummary`, com o total e a barra empilhada por categoria | frontend | plan.md §2 | nenhum | Concluída |
 | TASK-737 | Criar o componente `SpendingFilters`, com os chips de origem e categoria | frontend | plan.md §2 | nenhum | Concluída |
 | TASK-738 | Criar o componente `SpendingCategorySection`, que busca os itens ao abrir | frontend | plan.md §4 | nenhum | Concluída |
-| TASK-739 | Criar o componente `SpendingCategoryView`, com a ordem das seções e o aviso de triagem | frontend | plan.md §4 | nenhum | Pendente |
+| TASK-739 | Criar o componente `SpendingCategoryView`, com a ordem das seções e o aviso de triagem | frontend | plan.md §4 | nenhum | Concluída |
 | TASK-740 | Integrar em `MySpending` o controle de visão, o topo novo e os filtros em chips | frontend | plan.md §1 e §2 | nenhum | Pendente |
 | TASK-741 | Integrar em `MySpending` a visão "Por dia" no lugar da lista de cards | frontend | plan.md §3 e §8 | nenhum | Pendente |
 | TASK-742 | Integrar em `MySpending` a visão "Por categoria" e o recarregamento coordenado das seções | frontend | plan.md §4 | nenhum | Pendente |
