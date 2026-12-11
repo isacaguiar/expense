@@ -154,8 +154,8 @@ describe('MySpending analytics (TASK-726)', () => {
     await screen.findByTestId('spending-total');
 
     await user.click(screen.getByRole('button', { name: 'Mês anterior' }));
-    await user.click(screen.getByRole('combobox', { name: 'Categoria' }));
-    await user.click(await screen.findByRole('option', { name: 'Categoria não informada' }));
+    await user.click(screen.getByRole('button', { name: 'Categoria' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Categoria não informada' }));
     await waitFor(() => expect(axios.get).toHaveBeenCalledTimes(3));
 
     expect(measuredEvents().map(event => event.params.page_path)).toEqual(['/app/meus-gastos']);

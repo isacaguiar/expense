@@ -12,6 +12,8 @@ import {
   MenuItem,
   Stack,
   TextField,
+  ToggleButton,
+  ToggleButtonGroup,
   Typography
 } from '@mui/material';
 import ArrowBackIosNewIcon from '@mui/icons-material/ArrowBackIosNew';
@@ -19,6 +21,8 @@ import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
 import AddIcon from '@mui/icons-material/Add';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import SpendingExpenseDialog from '../components/SpendingExpenseDialog';
+import SpendingFilters from '../components/SpendingFilters';
+import SpendingSummary from '../components/SpendingSummary';
 import { useMySpending } from '../hooks/useMySpending';
 import { useSpendingActions } from '../hooks/useSpendingActions';
 import DespesasThemeScope from '../theme/DespesasThemeScope';
@@ -29,7 +33,8 @@ import {
   monthLabel,
   monthOrCurrent,
   originOrUndefined,
-  shiftMonth
+  shiftMonth,
+  viewOrDefault
 } from '../utils/spendingMonth';
 import { formatShortDate } from '../utils/dates';
 import type {
@@ -125,6 +130,7 @@ const MySpending: React.FC = () => {
   const month = monthOrCurrent(searchParams.get('mes'));
   const origin = originOrUndefined(searchParams.get('origem'));
   const category = categoryOrUndefined(searchParams.get('categoria'));
+  const view = viewOrDefault(searchParams.get('visao'));
 
   const { data, loading, loadingMore, error, loadMoreError, hasMore, reload, loadMore } = useMySpending({
     month,
@@ -204,13 +210,6 @@ const MySpending: React.FC = () => {
 
   const goToMonth = (target: string) => update({ mes: target === currentMonth() ? undefined : target });
 
-  // As origens do mês, mais a que está selecionada: o seletor nunca perde a opção escolhida, mesmo que o
-  // mês navegado não tenha item nela.
-  const originOptions = (data?.origins ?? []).map(item => ({ value: originValue(item), label: item.name }));
-  if (origin && !originOptions.some(option => option.value === origin)) {
-    originOptions.push({ value: origin, label: origin === 'personal' ? 'Pessoal' : 'Grupo sem gastos no mês' });
-  }
-
   return (
     <DespesasThemeScope>
       <Box display="flex" alignItems="center" justifyContent="center" mb={2} gap={1}>
@@ -235,48 +234,30 @@ const MySpending: React.FC = () => {
         )}
       </Box>
 
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} mb={2} alignItems={{ sm: 'center' }}>
-        <TextField
-          select
-          size="small"
-          label="Origem"
-          value={origin ?? ''}
-          onChange={event => update({ origem: event.target.value })}
-          sx={{ minWidth: 200 }}
-        >
-          <MenuItem value="">Todas</MenuItem>
-          {originOptions.map(option => (
-            <MenuItem key={option.value} value={option.value}>
-              {option.label}
-            </MenuItem>
-          ))}
-        </TextField>
-        <TextField
-          select
-          size="small"
-          label="Categoria"
-          value={category ?? ''}
-          onChange={event => update({ categoria: event.target.value })}
-          sx={{ minWidth: 200 }}
-        >
-          <MenuItem value="">Todas</MenuItem>
-          {(data?.categories ?? []).map(option => (
-            <MenuItem key={option.key} value={option.key}>
-              {option.label}
-            </MenuItem>
-          ))}
-          <MenuItem value="none">Categoria não informada</MenuItem>
-        </TextField>
-        {hasFilter && (
-          <Button onClick={() => update({ origem: undefined, categoria: undefined })}>Limpar filtros</Button>
-        )}
-      </Stack>
+      <ToggleButtonGroup
+        exclusive
+        fullWidth
+        size="small"
+        value={view}
+        aria-label="Visão dos gastos"
+        onChange={(_, next: string | null) => {
+          if (next !== null) update({ visao: next === 'categoria' ? 'categoria' : undefined });
+        }}
+        sx={{ mb: 2 }}
+      >
+        <ToggleButton value="dia">Por dia</ToggleButton>
+        <ToggleButton value="categoria">Por categoria</ToggleButton>
+      </ToggleButtonGroup>
 
-      {hasFilter && (
-        <Typography variant="body2" color="text.secondary" mb={1.5}>
-          Filtro ativo: os valores abaixo contam só o que passa nele.
-        </Typography>
-      )}
+      {data && <SpendingSummary total={data.total} byCategory={data.by_category} />}
+
+      <SpendingFilters
+        origins={data?.origins ?? []}
+        categories={data?.categories ?? knownCategories.current}
+        origin={origin}
+        category={category}
+        onChange={update}
+      />
 
       {loading && (
         <Box display="flex" justifyContent="center" mt={4}>
@@ -296,26 +277,6 @@ const MySpending: React.FC = () => {
         >
           {error}
         </Alert>
-      )}
-
-      {data && (
-        <Card variant="outlined" sx={{ mb: 2 }}>
-          <CardContent>
-            <Typography variant="body2" color="text.secondary">
-              Total do mês
-            </Typography>
-            <Typography variant="h4" component="p" data-testid="spending-total">
-              {formatMoney(data.total)}
-            </Typography>
-            {data.by_category.length > 0 && (
-              <Stack direction="row" flexWrap="wrap" gap={1} mt={1.5} aria-label="Totais por categoria">
-                {data.by_category.map(row => (
-                  <Chip key={row.category} variant="outlined" label={`${row.label}: ${formatMoney(row.total)}`} />
-                ))}
-              </Stack>
-            )}
-          </CardContent>
-        </Card>
       )}
 
       {data && (

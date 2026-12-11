@@ -65,9 +65,9 @@ describe('MySpending (TASK-722)', () => {
     expect(screen.queryByRole('button', { name: 'Próximo mês' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Mês anterior' })).toBeEnabled();
 
-    const subtotals = within(screen.getByLabelText('Totais por categoria'));
-    expect(subtotals.getByText('Alimentação: R$ 50,00')).toBeInTheDocument();
-    expect(subtotals.getByText('Categoria não informada: R$ 100,00')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /^Totais por categoria:/ })).toBeInTheDocument();
+    expect(screen.getByText('Alimentação: R$ 50,00')).toBeInTheDocument();
+    expect(screen.getByText('Categoria não informada: R$ 100,00')).toBeInTheDocument();
     expect(screen.queryByText(/Filtro ativo/)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Limpar filtros' })).not.toBeInTheDocument();
   });
@@ -98,8 +98,8 @@ describe('MySpending (TASK-722)', () => {
     expect(lastParams()).toEqual({ month: '2026-03', page: 1, origin: 'group:1', category: 'food' });
     expect(screen.getByText('março de 2026')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Próximo mês' })).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: 'Origem' })).toHaveTextContent('Casa');
-    expect(screen.getByRole('combobox', { name: 'Categoria' })).toHaveTextContent('Alimentação');
+    expect(screen.getByRole('button', { name: /Origem: Casa/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Categoria: Alimentação/ })).toBeInTheDocument();
   });
 
   it('ignores an invalid month, origin or category in the URL', async () => {
@@ -124,8 +124,8 @@ describe('MySpending (TASK-722)', () => {
     renderAt('/meus-gastos');
     await screen.findByTestId('spending-total');
 
-    await user.click(screen.getByRole('combobox', { name: 'Origem' }));
-    await user.click(await screen.findByRole('option', { name: 'Pessoal' }));
+    await user.click(screen.getByRole('button', { name: 'Origem' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Pessoal' }));
 
     await waitFor(() => expect(lastParams()).toEqual({ month: '2026-12', page: 1, origin: 'personal' }));
     expect(screen.getByTestId('where')).toHaveTextContent('/meus-gastos?origem=personal');
@@ -143,8 +143,8 @@ describe('MySpending (TASK-722)', () => {
     renderAt('/meus-gastos?mes=2026-11');
     await screen.findByTestId('spending-total');
 
-    await user.click(screen.getByRole('combobox', { name: 'Categoria' }));
-    await user.click(await screen.findByRole('option', { name: 'Categoria não informada' }));
+    await user.click(screen.getByRole('button', { name: 'Categoria' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Categoria não informada' }));
 
     await waitFor(() => expect(lastParams()).toEqual({ month: '2026-11', page: 1, category: 'none' }));
     expect(screen.getByTestId('where')).toHaveTextContent('/meus-gastos?mes=2026-11&categoria=none');
@@ -165,12 +165,74 @@ describe('MySpending (TASK-722)', () => {
     expect(screen.queryByText(/Categoria não informada: /)).not.toBeInTheDocument();
   });
 
-  it('keeps the selected origin in the selector even when the month has no item from it', async () => {
+  it('keeps the selected origin in the chip even when the month has no item from it', async () => {
     renderAt('/meus-gastos?origem=group:99');
 
     await screen.findByTestId('spending-total');
 
-    expect(screen.getByRole('combobox', { name: 'Origem' })).toHaveTextContent('Grupo sem gastos no mês');
+    expect(screen.getByRole('button', { name: /Origem: Grupo sem gastos no mês/ })).toBeInTheDocument();
+  });
+
+  // --- controle de visão (TASK-740) ------------------------------------------------------------
+
+  it('opens on "Por dia" with no visao in the URL, and the control marks it pressed', async () => {
+    renderAt('/meus-gastos');
+    await screen.findByTestId('spending-total');
+
+    const group = screen.getByRole('group', { name: 'Visão dos gastos' });
+    expect(within(group).getByRole('button', { name: 'Por dia' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(group).getByRole('button', { name: 'Por categoria' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByTestId('where')).toHaveTextContent(/^\/meus-gastos$/);
+  });
+
+  it('keeps "Por categoria" from ?visao=categoria, and any other value opens "Por dia"', async () => {
+    const first = renderAt('/meus-gastos?visao=categoria');
+    await screen.findByTestId('spending-total');
+    expect(screen.getByRole('button', { name: 'Por categoria' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Por dia' })).toHaveAttribute('aria-pressed', 'false');
+    first.unmount();
+
+    renderAt('/meus-gastos?visao=x');
+    await screen.findByTestId('spending-total');
+    expect(screen.getByRole('button', { name: 'Por dia' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('switches the view through the URL without touching the month or the filters, and "Por dia" drops the parameter', async () => {
+    const user = userEvent.setup();
+    renderAt('/meus-gastos?mes=2026-11&origem=group:1&categoria=food');
+    await screen.findByTestId('spending-total');
+
+    await user.click(screen.getByRole('button', { name: 'Por categoria' }));
+
+    expect(screen.getByTestId('where')).toHaveTextContent('/meus-gastos?mes=2026-11&origem=group%3A1&categoria=food&visao=categoria');
+    expect(screen.getByRole('button', { name: 'Por categoria' })).toHaveAttribute('aria-pressed', 'true');
+
+    await user.click(screen.getByRole('button', { name: 'Por dia' }));
+
+    expect(screen.getByTestId('where')).toHaveTextContent(/^\/meus-gastos\?mes=2026-11&origem=group%3A1&categoria=food$/);
+    expect(screen.getByRole('button', { name: 'Por dia' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('does not unselect the view when the pressed button is clicked again', async () => {
+    const user = userEvent.setup();
+    renderAt('/meus-gastos?visao=categoria');
+    await screen.findByTestId('spending-total');
+
+    await user.click(screen.getByRole('button', { name: 'Por categoria' }));
+
+    expect(screen.getByRole('button', { name: 'Por categoria' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('where')).toHaveTextContent('visao=categoria');
+  });
+
+  it('keeps the view when the month changes', async () => {
+    const user = userEvent.setup();
+    renderAt('/meus-gastos?visao=categoria');
+    await screen.findByTestId('spending-total');
+
+    await user.click(screen.getByRole('button', { name: 'Mês anterior' }));
+
+    expect(screen.getByTestId('where')).toHaveTextContent('/meus-gastos?visao=categoria&mes=2026-11');
+    expect(screen.getByRole('button', { name: 'Por categoria' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   // --- lista, estados e paginação (TASK-723) ---------------------------------------------------
