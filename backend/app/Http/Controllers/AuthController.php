@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\PixKey;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
@@ -52,9 +53,15 @@ class AuthController extends Controller
 
     public function me()
     {
+        $user = auth('api')->user();
+
         return response()->json(array_merge(
-            auth('api')->user()->toArray(),
-            ['max_groups_per_user' => GroupController::MAX_GROUPS_CREATED_PER_USER],
+            $user->toArray(),
+            [
+                'max_groups_per_user' => GroupController::MAX_GROUPS_CREATED_PER_USER,
+                // `none`, `ok` ou `invalid`, calculado a cada chamada (sem coluna nem cache): alimenta o aviso do topo.
+                'pix_status' => PixKey::status($user->pix),
+            ],
         ));
     }
 
