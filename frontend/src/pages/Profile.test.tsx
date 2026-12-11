@@ -328,3 +328,179 @@ describe('Profile', () => {
     });
   });
 });
+
+// Chave Pix com tipo e máscara (feature 20261211-chave-pix-tipada-e-crc, TASK-757): o campo vira seletor "Tipo da chave" +
+// campo com máscara; a API recebe só a forma limpa. Quem diz se a chave gravada é válida é o `pix_status` de GET /api/me.
+describe('Profile: chave Pix com tipo e máscara', () => {
+  const TYPE_SELECTOR = /^Tipo da chave/;
+  const UUID = '123e4567-e89b-42d3-a456-426614174000';
+
+  const pixField = () => screen.getByLabelText(/^Chave Pix/);
+  const typeSelector = () => screen.getByRole('combobox', { name: TYPE_SELECTOR });
+
+  const renderWith = async (overrides: Record<string, unknown> = {}) => {
+    vi.mocked(axios.get).mockResolvedValue({ data: { ...me, ...overrides } });
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <Profile />
+      </MemoryRouter>
+    );
+    await screen.findByDisplayValue('Ana Silva');
+    return user;
+  };
+
+  const chooseType = async (user: ReturnType<typeof userEvent.setup>, label: string) => {
+    await user.click(typeSelector());
+    await user.click(await screen.findByRole('option', { name: label }));
+  };
+
+  const putBody = () => vi.mocked(axios.put).mock.calls[0][1] as { pix: string | null };
+
+  beforeEach(() => {
+    vi.mocked(axios.get).mockReset();
+    vi.mocked(axios.put).mockReset();
+    vi.mocked(axios.put).mockResolvedValue({ data: { message: 'ok' } });
+  });
+
+  it('offers the five key types in the "Tipo da chave" selector', async () => {
+    const user = await renderWith({ pix: null, pix_status: 'none' });
+
+    await user.click(typeSelector());
+
+    const options = (await screen.findAllByRole('option')).map(option => option.textContent);
+    expect(options).toEqual(['CPF', 'CNPJ', 'Celular', 'E-mail', 'Chave aleatória']);
+  });
+
+  it.each([
+    ['CPF', '52998224725', '529.982.247-25'],
+    ['CNPJ', '11222333000181', '11.222.333/0001-81'],
+    ['Celular', '+5571999999999', '(71) 99999-9999'],
+    ['E-mail', 'ana@pix.com', 'ana@pix.com'],
+    ['Chave aleatória', UUID, UUID],
+  ])('opens with the %s type and its mask when the stored key is valid', async (label, stored, shown) => {
+    await renderWith({ pix: stored, pix_status: 'ok' });
+
+    expect(typeSelector()).toHaveTextContent(label);
+    expect(pixField()).toHaveValue(shown);
+    expect(pixField()).toBeEnabled();
+  });
+
+  it('decides the type by the shape of the key when the API does not send pix_status', async () => {
+    await renderWith({ pix: '52998224725' });
+
+    expect(typeSelector()).toHaveTextContent('CPF');
+    expect(pixField()).toHaveValue('529.982.247-25');
+  });
+
+  it('opens with no type and a disabled, empty field when there is no key, and enables it after choosing a type', async () => {
+    const user = await renderWith({ pix: null, pix_status: 'none' });
+
+    expect(typeSelector()).not.toHaveTextContent(/CPF|CNPJ|Celular|E-mail|aleatória/);
+    expect(pixField()).toHaveValue('');
+    expect(pixField()).toBeDisabled();
+    expect(screen.getByText('Escolha o tipo da chave para preencher.')).toBeInTheDocument();
+
+    await chooseType(user, 'CPF');
+
+    expect(pixField()).toBeEnabled();
+    expect(screen.queryByText('Escolha o tipo da chave para preencher.')).not.toBeInTheDocument();
+  });
+
+  it('masks the CPF while typing and sends only the digits', async () => {
+    const user = await renderWith({ pix: null, pix_status: 'none' });
+
+    await chooseType(user, 'CPF');
+    await user.type(pixField(), '52998224725');
+
+    expect(pixField()).toHaveValue('529.982.247-25');
+    expect(pixField()).toHaveAttribute('inputmode', 'numeric');
+
+    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(axios.put).toHaveBeenCalledTimes(1);
+    expect(putBody().pix).toBe('52998224725');
+  });
+
+  it('masks the phone while typing and sends it as +55 plus DDD and number', async () => {
+    const user = await renderWith({ pix: null, pix_status: 'none' });
+
+    await chooseType(user, 'Celular');
+    await user.type(pixField(), '71999998888');
+
+    expect(pixField()).toHaveValue('(71) 99999-8888');
+
+    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(putBody().pix).toBe('+5571999998888');
+  });
+
+  it('sends the e-mail key trimmed and in lowercase', async () => {
+    const user = await renderWith({ pix: null, pix_status: 'none' });
+
+    await chooseType(user, 'E-mail');
+    await user.type(pixField(), 'Ana@Pix.com');
+
+    expect(pixField()).toHaveValue('Ana@Pix.com');
+
+    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(putBody().pix).toBe('ana@pix.com');
+  });
+
+  it('blocks the submit of an incomplete key without calling the API and clears the hint when typing again', async () => {
+    const user = await renderWith({ pix: null, pix_status: 'none' });
+
+    await chooseType(user, 'CPF');
+    await user.type(pixField(), '5299822');
+    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(axios.put).not.toHaveBeenCalled();
+    expect(await screen.findByText('O CPF precisa ter 11 dígitos.')).toBeInTheDocument();
+
+    await user.type(pixField(), '4');
+
+    expect(screen.queryByText('O CPF precisa ter 11 dígitos.')).not.toBeInTheDocument();
+  });
+
+  it('sends null when the key field is emptied', async () => {
+    const user = await renderWith({ pix: 'ana@pix.com', pix_status: 'ok' });
+
+    await user.clear(pixField());
+    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(axios.put).toHaveBeenCalledTimes(1);
+    expect(putBody().pix).toBeNull();
+  });
+
+  it('shows the message the server gives when it refuses the key (422 in errors.pix)', async () => {
+    vi.mocked(axios.put).mockRejectedValue({
+      response: { status: 422, data: { errors: { pix: ['A chave Pix não é válida. Informe um CPF.'] } } },
+    });
+    const user = await renderWith({ pix: '52998224725', pix_status: 'ok' });
+
+    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(await screen.findByText('A chave Pix não é válida. Informe um CPF.')).toBeInTheDocument();
+  });
+
+  it('clears the field when the type is changed', async () => {
+    const user = await renderWith({ pix: '52998224725', pix_status: 'ok' });
+
+    await chooseType(user, 'CNPJ');
+
+    expect(typeSelector()).toHaveTextContent('CNPJ');
+    expect(pixField()).toHaveValue('');
+  });
+
+  it('keeps an old invalid key untouched: the field stays disabled with no type and a name-only save sends the old value', async () => {
+    const user = await renderWith({ pix: '71999999999', pix_status: 'invalid' });
+
+    expect(typeSelector()).not.toHaveTextContent(/CPF|CNPJ|Celular|E-mail|aleatória/);
+    expect(pixField()).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(putBody().pix).toBe('71999999999');
+  });
+});
