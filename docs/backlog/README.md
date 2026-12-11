@@ -148,7 +148,6 @@ O `ID` é só numérico e sequencial (não reaproveita número de item removido/
 | 167 | [auth-controller-loga-email-em-claro-no-login-e-logout.md](auth-controller-loga-email-em-claro-no-login-e-logout.md) | `AuthController` grava o e-mail em claro nos logs de tentativa, falha, sucesso e logout de login (linhas 20-22, 31, 37, 45-48 e 72-75); o `user_id` já identifica quem é | feature 20261125-log-sem-mensagem-da-excecao-restantes (fora do escopo) | 2026-11-26 | BAIXA | Aberto |
 | 168 | [whatsapp-no-aviso-de-adiantamento-de-parcela.md](whatsapp-no-aviso-de-adiantamento-de-parcela.md) | WhatsApp no aviso de adiantamento de parcela: a v1 avisa só pelo sino; o WhatsApp exige um template novo aprovado pela Meta | feature adiantamento-de-parcela (plan P5) | 2026-11-30 | BAIXA | Aberto |
 | 169 | [pwa-instalavel-com-web-push.md](pwa-instalavel-com-web-push.md) | PWA instalável com Web Push: `manifest`, service worker e envio de push a partir do `Notifier`, como ponte antes do app Flutter (074). Vem depois de 072, 071 e 073 | conversa de 2026-11-16 e nota do item 074 | 2026-11-16 | MEDIA | Aberto |
-| 170 | [controle-de-gastos-pessoais.md](controle-de-gastos-pessoais.md) | Meus gastos: consolidar as cotas dos grupos com despesas privadas e mostrar o total mensal por categoria | proposta de produto de 2026-12-06 | 2026-12-06 | ALTA | Promovido para TASK-708 |
 
 ## Itens concluídos
 
@@ -215,3 +214,4 @@ Itens cuja feature de promoção (`/promover-backlog`) já teve todas as tasks e
 | 041 | [site-footer-logo-novemax-link.md](concluidos/site-footer-logo-novemax-link.md) | Trocar link de e-mail do rodapé do site pelo logo da Novemax | 2026-09-19 | logo-novemax-rodape-site | TASK-292, TASK-293 |
 | 081 | [accept-invite-teste-timer-vaza-entre-testes.md](concluidos/accept-invite-teste-timer-vaza-entre-testes.md) | Teste do `AcceptInvitePage` falha de vez em quando: o redirecionamento de 2s vaza para o teste seguinte | 2026-10-21 | estabilizar-teste-accept-invite | TASK-409, TASK-410 |
 | 075 | [pagamento-individual-por-despesa.md](concluidos/pagamento-individual-por-despesa.md) | Pagamento individual por despesa: o devedor adianta a parte dele numa parcela já paga pelo credor, e só o aceito desconta o acerto | 2026-11-30 | adiantamento-de-parcela | TASK-690 … TASK-707 |
+| 170 | [controle-de-gastos-pessoais.md](concluidos/controle-de-gastos-pessoais.md) | Meus gastos: consolidar as cotas dos grupos com despesas privadas e mostrar o total mensal por categoria | 2026-12-11 | controle-de-gastos-pessoais | TASK-708 … TASK-727 |
