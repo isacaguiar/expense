@@ -8,20 +8,26 @@ import Sidebar from './Sidebar';
 import { simpleNavItems } from './simpleNavItems';
 import GroupHeader from './group/GroupHeader';
 import MobileNavDrawer from './MobileNavDrawer';
+import PixKeyAlert from '../components/PixKeyAlert';
+import type { PixStatus } from '../utils/pixKey';
 
 export default function SimpleShellLayout() {
   const location = useLocation();
   const navigate = useNavigate();
   const [userName, setUserName] = useState<string | null>(null);
+  const [pixStatus, setPixStatus] = useState<PixStatus | null>(null);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   useEffect(() => {
     const token = localStorage.getItem('accessToken');
     axios
-      .get<{ name: string; email: string }>(`${API_BASE_URL}/api/me`, {
+      .get<{ name: string; email: string; pix_status?: PixStatus }>(`${API_BASE_URL}/api/me`, {
         headers: { Authorization: token ? `Bearer ${token}` : '' }
       })
-      .then(res => setUserName(res.data.name))
+      .then(res => {
+        setUserName(res.data.name);
+        setPixStatus(res.data.pix_status ?? null);
+      })
       .catch(err => console.error('Erro ao carregar usuário logado:', err));
   }, []);
 
@@ -42,6 +48,7 @@ export default function SimpleShellLayout() {
           userName={userName}
           onMenuClick={() => setMobileNavOpen(true)}
         />
+        <PixKeyAlert status={pixStatus} />
         <Outlet />
       </Container>
     </Box>
