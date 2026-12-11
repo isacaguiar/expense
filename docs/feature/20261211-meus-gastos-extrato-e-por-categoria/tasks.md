@@ -26,7 +26,7 @@ Maior TASK usada antes desta feature: TASK-727 (conferido em `docs/` inteiro). E
 | TASK-743 | Limitar a tela a 720px e fixar os estados vazio e de erro nas duas visões | frontend | plan.md §7 | nenhum | Concluída |
 | TASK-744 | Estender o teste de analytics para a visão "Por categoria" | frontend | plan.md §8 | nenhum | Concluída |
 | TASK-745 | Validar no navegador (desktop e 375px, tema claro e escuro) os critérios CA-01 a CA-15 | frontend | plan.md §7 e §8 | nenhum | Concluída |
-| TASK-746 | Atualizar a documentação (`01-specify.md` §3.8 e `implementation.md`) | doc | plan.md §9 | nenhum | Pendente |
+| TASK-746 | Atualizar a documentação (`01-specify.md` §3.8 e `implementation.md`) | doc | plan.md §9 | nenhum | Concluída |
 
 ## Critérios de aceite
 
