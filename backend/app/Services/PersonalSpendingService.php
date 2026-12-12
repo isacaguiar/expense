@@ -131,15 +131,18 @@ class PersonalSpendingService
      * Os itens de "Meus gastos" no intervalo, já no formato da tela: as cotas dos grupos (vivas e do
      * histórico selado) mais os lançamentos privados do usuário, cada um com a **sua** categoria.
      *
-     * - Cota de grupo: `key` `s:{despesa}:{data}`, origem `group`. A categoria é a classificação do próprio
-     *   usuário na despesa (uma por despesa, vale para todas as parcelas e ocorrências dela) ou `null`,
-     *   "Categoria não informada". A classificação de outro usuário nunca aparece.
+     * - Cota de grupo: `key` `s:{despesa}:{data}`, origem `group`. A categoria, nesta ordem (feature
+     *   20261211-categoria-sugerida-da-despesa, plan §3): a classificação do próprio usuário na despesa (uma
+     *   por despesa, vale para todas as parcelas e ocorrências dela; linha em branco = "deixei sem categoria"
+     *   e vence a sugerida), depois a `suggested_category` da despesa, depois `null`, "Categoria não
+     *   informada". A classificação de outro usuário nunca aparece. `suggested_category` do item é a sugerida
+     *   válida da despesa (ou `null`), para a tela saber se oferece "Voltar à sugerida".
      * - Lançamento privado: `key` `p:{id}`, origem `personal`. Só os do titular, não excluídos e com a data
      *   no intervalo.
      *
      * Uma categoria gravada que deixou de ser válida (a lista é fixa em código) volta como `null`, em vez de
-     * quebrar a tela. Valores em centavos inteiros. Duas consultas a mais que `occurrences()`: classificações
-     * (só quando há cota de grupo) e lançamentos privados.
+     * quebrar a tela. Valores em centavos inteiros. Três consultas a mais que `occurrences()`: classificações e
+     * sugeridas (só quando há cota de grupo; uma de cada por mês, não por despesa) e lançamentos privados.
      *
      * @return Collection<int, array<string, mixed>>
      */
@@ -150,11 +153,22 @@ class PersonalSpendingService
 
         $occurrences = $this->occurrences($user, $start, $end);
 
+        $expenseIds = $occurrences->pluck('expense_id')->unique()->all();
+
+        // `pluck` mantém a chave mesmo com valor nulo: `has()` separa "sem linha" (vale a sugerida) de "linha
+        // em branco" (a pessoa deixou sem categoria de propósito e isso vence a sugerida).
         $classifications = $occurrences->isEmpty()
             ? collect()
             : ExpenseClassification::where('user_id', $user->id)
-                ->whereIn('expense_id', $occurrences->pluck('expense_id')->unique()->all())
+                ->whereIn('expense_id', $expenseIds)
                 ->pluck('category', 'expense_id');
+
+        // Uma consulta por mês, não por despesa. A sugerida é da despesa e vale para quem nunca escolheu.
+        $suggestions = $occurrences->isEmpty()
+            ? collect()
+            : Expense::whereIn('id', $expenseIds)
+                ->whereNotNull('suggested_category')
+                ->pluck('suggested_category', 'id');
 
         $shared = $occurrences->map(fn (array $item) => [
             'key' => 's:'.$item['expense_id'].':'.$item['date'],
@@ -164,7 +178,10 @@ class PersonalSpendingService
             'description' => $item['description'],
             'date' => $item['date'],
             'amount_cents' => $item['share_cents'],
-            'category' => $this->validCategory($classifications->get($item['expense_id'])),
+            'category' => $classifications->has($item['expense_id'])
+                ? $this->validCategory($classifications->get($item['expense_id']))
+                : $this->validCategory($suggestions->get($item['expense_id'])),
+            'suggested_category' => $this->validCategory($suggestions->get($item['expense_id'])),
             'origin' => ['type' => 'group', 'group_id' => $item['group_id'], 'name' => $item['group_name']],
             'installment' => $item['installment'],
         ]);
@@ -195,6 +212,7 @@ class PersonalSpendingService
             'date' => $expense->date->toDateString(),
             'amount_cents' => (int) round(((float) $expense->amount) * 100),
             'category' => $this->validCategory($expense->category),
+            'suggested_category' => null,
             'origin' => ['type' => 'personal', 'group_id' => null, 'name' => 'Pessoal'],
             'installment' => null,
         ];
