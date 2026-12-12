@@ -203,3 +203,46 @@ describe('GroupShellLayout', () => {
     });
   });
 });
+
+// Aviso da chave Pix inválida no topo (feature 20261211-chave-pix-tipada-e-crc, TASK-760): o shell lê o `pix_status` da
+// mesma chamada de `GET /api/me` que já faz e põe o PixKeyAlert entre o cabeçalho e a página.
+describe('GroupShellLayout: aviso da chave Pix', () => {
+  const WARNING = 'Sua chave Pix precisa de revisão: do jeito que está, o pagamento por QR Code pode falhar.';
+
+  const mockMe = (meData: Record<string, unknown>) => {
+    vi.mocked(axios.get).mockImplementation((url: string) => {
+      if (url.includes('/api/groups')) return Promise.resolve({ data: groups });
+      if (url.includes('/api/me')) return Promise.resolve({ data: meData });
+      if (url.includes('/api/notifications/unread-count')) return Promise.resolve({ data: { count: 0 } });
+      return Promise.reject(new Error(`unexpected GET ${url}`));
+    });
+  };
+
+  beforeEach(() => {
+    vi.mocked(axios.get).mockReset();
+    localStorage.setItem('accessToken', 'a-token');
+    sessionStorage.clear();
+  });
+
+  it('shows the alert between the header and the page content when the key is invalid, without a second /api/me call', async () => {
+    mockMe({ ...currentUser, pix_status: 'invalid' });
+    renderShell('/groups/1/summary');
+
+    const alert = await screen.findByText(WARNING);
+    const header = screen.getByRole('heading', { name: 'Home' });
+    const content = screen.getByText('Conteúdo Resumo');
+
+    expect(header.compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(alert.compareDocumentPosition(content) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(vi.mocked(axios.get).mock.calls.filter(([url]) => String(url).includes('/api/me'))).toHaveLength(1);
+  });
+
+  it.each([['ok'], ['none'], [undefined]])('does not show the alert when pix_status is %s', async status => {
+    mockMe(status === undefined ? currentUser : { ...currentUser, pix_status: status });
+    renderShell('/groups/1/summary');
+
+    await screen.findByText('QA Shell Usuario');
+
+    expect(screen.queryByText(WARNING)).not.toBeInTheDocument();
+  });
+});
