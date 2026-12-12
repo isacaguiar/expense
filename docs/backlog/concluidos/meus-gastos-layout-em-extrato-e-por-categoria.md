@@ -53,8 +53,8 @@ Tipo sugerido: frontend + backend (só o texto do rótulo; sem migration)
 
 ## Resolução
 Concluído em: 2026-12-11
-Feature: docs/feature/20261211-meus-gastos-extrato-e-por-categoria/   (ao mergear o PR em `dev` ela migra para `docs/feature/concluidas/202612/` — `ADR-009`)
+Feature: docs/feature/concluidas/202612/20261211-meus-gastos-extrato-e-por-categoria/   (arquivada após o merge do PR #341 em `dev` — `ADR-009`)
 Tasks: TASK-728 a TASK-746
-PRs: PR único contra `dev`, a abrir (link entra aqui depois que existir)
+PRs: https://github.com/isacaguiar/expense/pull/341
 
 Decisões D1 a D4 desta lista ficaram como recomendado (D1 só pela URL, D2 seção "Categoria não informada" fechada, D3 itens buscados ao abrir, D4 tabela fixa no front); o `specify.md` ainda fechou D5 (aviso de triagem em valor, não em quantidade) e D6 (traço no subtotal do dia incompleto). O item 171 continua aberto e agora depende só da linha e do seletor novos.
