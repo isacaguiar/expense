@@ -22,7 +22,7 @@ Maior TASK usada antes desta feature: TASK-765 (conferido em `docs/` inteiro e n
 | TASK-777 | Estender os tipos e o `classify` para `'none'` e para os campos novos do item, propagando as props `onClassify` | frontend | plan.md §6 | nenhum | Concluída |
 | TASK-778 | Ajustar o menu de `SpendingRow`: "Categoria não informada" grava `'none'` e "Voltar à sugerida" só aparece com sugerida | frontend | plan.md §6 | nenhum | Concluída |
 | TASK-779 | Validar no navegador (desktop e 375px) os critérios CA-01 a CA-15 | frontend | plan.md §8 | nenhum | Concluída |
-| TASK-780 | Atualizar a documentação (`01-specify.md` v1.16, §3.8, e `implementation.md`) | doc | plan.md §7 | nenhum | Pendente |
+| TASK-780 | Atualizar a documentação (`01-specify.md` v1.16, §3.8, e `implementation.md`) | doc | plan.md §7 | nenhum | Concluída |
 
 ## Critérios de aceite
 
