@@ -46,3 +46,11 @@ export function originOrUndefined(value: string | null): string | undefined {
 export function categoryOrUndefined(value: string | null): SpendingCategoryFilter | undefined {
   return CATEGORY_KEYS.find(key => key === value);
 }
+
+/** Visão da lista de Meus gastos: por dia (padrão) ou por categoria. */
+export type SpendingView = 'dia' | 'categoria';
+
+/** Visão aceita na URL (`?visao=categoria`); ausente ou qualquer outra coisa vale como "dia". */
+export function viewOrDefault(value: string | null): SpendingView {
+  return value === 'categoria' ? 'categoria' : 'dia';
+}

@@ -5,7 +5,7 @@ namespace App\Support;
 /**
  * Categorias de "Meus gastos" (feature 20261206-controle-de-gastos-pessoais, plan §3.1, D4): uma lista
  * fixa em código, sem tabela, porque a categoria personalizada está fora de escopo. A chave é o que se
- * grava e se valida; o rótulo é o que a tela mostra. "Sem categoria" não é uma chave: é `null` na
+ * grava e se valida; o rótulo é o que a tela mostra. "Categoria não informada" não é uma chave: é `null` na
  * gravação e `NONE` no filtro da consulta.
  */
 final class SpendingCategory
@@ -66,6 +66,6 @@ final class SpendingCategory
 
     public static function label(?string $key): string
     {
-        return self::LABELS[$key] ?? 'Sem categoria';
+        return self::LABELS[$key] ?? 'Categoria não informada';
     }
 }

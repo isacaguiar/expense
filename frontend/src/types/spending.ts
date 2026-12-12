@@ -36,7 +36,7 @@ export type SpendingItem = {
   date: string;
   amount: number;
   category: SpendingCategoryKey | null;
-  /** Rótulo pronto: "Sem categoria" quando `category` é nula. */
+  /** Rótulo pronto: "Categoria não informada" quando `category` é nula. */
   category_label: string;
   origin: SpendingOrigin;
   installment: SpendingInstallment | null;

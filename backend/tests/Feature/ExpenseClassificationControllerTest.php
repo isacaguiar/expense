@@ -120,7 +120,7 @@ class ExpenseClassificationControllerTest extends TestCase
         $this->classify($this->bruno, $this->expense->id, null)
             ->assertOk()
             ->assertJsonPath('category', null)
-            ->assertJsonPath('category_label', 'Sem categoria');
+            ->assertJsonPath('category_label', 'Categoria não informada');
 
         $this->assertSame(0, ExpenseClassification::count());
         $this->assertNull($this->itemCategory($this->bruno));

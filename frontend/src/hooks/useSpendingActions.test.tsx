@@ -88,7 +88,7 @@ describe('useSpendingActions', () => {
   it('classifies with PUT /api/me/spending/classifications/{expenseId}, and null removes it', async () => {
     vi.mocked(axios.put)
       .mockResolvedValueOnce({ data: { expense_id: 10, category: 'housing', category_label: 'Moradia' } })
-      .mockResolvedValueOnce({ data: { expense_id: 10, category: null, category_label: 'Sem categoria' } });
+      .mockResolvedValueOnce({ data: { expense_id: 10, category: null, category_label: 'Categoria não informada' } });
     const { result } = renderHook(() => useSpendingActions());
 
     let first: unknown;
@@ -99,7 +99,7 @@ describe('useSpendingActions', () => {
     });
 
     expect(first).toEqual({ expense_id: 10, category: 'housing', category_label: 'Moradia' });
-    expect(second).toEqual({ expense_id: 10, category: null, category_label: 'Sem categoria' });
+    expect(second).toEqual({ expense_id: 10, category: null, category_label: 'Categoria não informada' });
     const calls = vi.mocked(axios.put).mock.calls;
     expect(calls[0][0]).toMatch(/\/api\/me\/spending\/classifications\/10$/);
     expect(calls[0][1]).toEqual({ category: 'housing' });

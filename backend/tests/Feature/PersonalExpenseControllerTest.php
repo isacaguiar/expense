@@ -101,7 +101,7 @@ class PersonalExpenseControllerTest extends TestCase
     {
         $response = $this->send('POST', '/api/me/personal-expenses', $this->bruno, $this->payload(['category' => null]))->assertStatus(201);
 
-        $response->assertJsonPath('category', null)->assertJsonPath('category_label', 'Sem categoria');
+        $response->assertJsonPath('category', null)->assertJsonPath('category_label', 'Categoria não informada');
     }
 
     public function test_invalid_bodies_are_rejected_with_422_and_nothing_is_saved(): void
