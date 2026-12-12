@@ -2,7 +2,7 @@
 
 > Feature: o código Pix gerado pelo app deixa de ser recusado pelo banco. Duas causas verificadas: o CRC do código sai sem zeros à esquerda em cerca de 1 de cada 16 códigos, e a chave Pix é texto livre, então CPF com pontos ou celular com parênteses entram no código como foram digitados. Origem: relato do dono (2026-12-11), que pagou manualmente depois que o código do app falhou; surgiu no brainstorm do modal do avatar e virou feature própria, a primeira de três frentes (1. esta; 2. modal do avatar; 3. opção de privacidade do Pix e do WhatsApp).
 
-Versão: 1.1 · Criado em: 20261211 · v1.1 em 20261211 (aprovado pelo dono, com D1 a D5 como recomendado; precisões P1 a P6 vindas do plan, ver `plan.md` §0; justificativa da D2 corrigida e D2-A mantida por ele)
+Versão: 1.2 · Criado em: 20261211 · v1.2 em 20261211 (TASK-765, pedida por ele depois da revisão de segurança: o e-mail deixa de aceitar aspas, colchetes e caractere de controle, que o `filter_var` aceitava) · v1.1 em 20261211 (aprovado pelo dono, com D1 a D5 como recomendado; precisões P1 a P6 vindas do plan, ver `plan.md` §0; justificativa da D2 corrigida e D2-A mantida por ele)
 
 ---
 
@@ -33,7 +33,7 @@ Decisões do dono (2026-12-11): uma feature só, com o CRC como primeira task (D
 | CPF | `000.000.000-00` | 11 dígitos | 11 dígitos e dígitos verificadores (D1) |
 | CNPJ | `00.000.000/0000-00` | 14 dígitos | 14 dígitos e dígitos verificadores (D1) |
 | Celular | `(00) 00000-0000` | `+55` + DDD + 9 dígitos, ex.: `+5571999999999` | DDD + 9 + 8 dígitos (celular, igual à regra do WhatsApp) |
-| E-mail | sem máscara | minúsculas, sem espaços nas pontas | formato de e-mail, até 77 caracteres (o que cabe no campo `26` sem a descrição, D4) |
+| E-mail | sem máscara | minúsculas, sem espaços nas pontas | formato de e-mail, sem aspas, sem colchetes e sem caractere de controle, até 77 caracteres (o que cabe no campo `26` sem a descrição, D4) |
 | Aleatória | sem máscara | minúsculas, com os hífens (fazem parte da chave) | UUID, 36 caracteres |
 
 O tipo **não é guardado**: a forma guardada já o identifica (`+` no começo é celular, `@` é e-mail, 11 dígitos é CPF, 14 é CNPJ, UUID é aleatória). Sem coluna nova e sem migration.

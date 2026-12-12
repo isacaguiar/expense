@@ -35,10 +35,20 @@ class PixKey
     /** Maior chave de e-mail: o que sobra no campo 26 do BR Code (99) sem a descrição, depois do gui (18) e do cabeçalho da chave (4). */
     public const MAX_EMAIL_LENGTH = 77;
 
-    private const UUID_PATTERN = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i';
+    // Todas as regex terminam com o modificador `D`: sem ele o `$` também casa antes de um `\n` final, e `type()` é
+    // público (TASK-765, item 179 do backlog).
+    private const UUID_PATTERN = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iD';
 
     /** Celular: DDD de 11 a 99 (nenhum DDD termina em 0), nono dígito 9 e mais 8 dígitos. */
-    private const PHONE_PATTERN = '/^\+55[1-9][1-9]9[0-9]{8}$/';
+    private const PHONE_PATTERN = '/^\+55[1-9][1-9]9[0-9]{8}$/D';
+
+    /**
+     * Os caracteres que o e-mail de uma chave Pix pode ter, além do que o `filter_var` já confere: o `filter_var`
+     * aceita a parte local entre aspas (com `"`, `\` e caractere de controle) e o domínio entre colchetes, e o banco
+     * recusa o código gerado com eles. Aqui ficam os símbolos comuns de uma parte local sem aspas e um domínio de
+     * letras, dígitos, pontos e hífens (TASK-765, item 179 do backlog).
+     */
+    private const EMAIL_PATTERN = '/^[A-Za-z0-9.!#$%&\'*+\/=?^_`{|}~-]+@[A-Za-z0-9.-]+$/D';
 
     /**
      * Aparar as pontas, esvaziar para `null` e, só para e-mail e chave aleatória, baixar a caixa. O resto passa como
@@ -68,11 +78,11 @@ class PixKey
             return null;
         }
 
-        if (preg_match('/^\d{11}$/', $key) === 1) {
+        if (preg_match('/^\d{11}$/D', $key) === 1) {
             return self::isValidCpf($key) ? self::TYPE_CPF : null;
         }
 
-        if (preg_match('/^\d{14}$/', $key) === 1) {
+        if (preg_match('/^\d{14}$/D', $key) === 1) {
             return self::isValidCnpj($key) ? self::TYPE_CNPJ : null;
         }
 
@@ -84,7 +94,11 @@ class PixKey
             return self::TYPE_RANDOM;
         }
 
-        if (strlen($key) <= self::MAX_EMAIL_LENGTH && filter_var($key, FILTER_VALIDATE_EMAIL) !== false) {
+        if (
+            strlen($key) <= self::MAX_EMAIL_LENGTH
+            && filter_var($key, FILTER_VALIDATE_EMAIL) !== false
+            && preg_match(self::EMAIL_PATTERN, $key) === 1
+        ) {
             return self::TYPE_EMAIL;
         }
 
@@ -138,7 +152,7 @@ class PixKey
 
     private static function hasAllEqualDigits(string $digits): bool
     {
-        return preg_match('/^(\d)\1+$/', $digits) === 1;
+        return preg_match('/^(\d)\1+$/D', $digits) === 1;
     }
 
     /**
