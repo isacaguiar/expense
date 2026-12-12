@@ -1,14 +1,14 @@
-# Implementation — <Nome da Feature>
+# Implementation — Categoria sugerida da despesa
 
 > Como as tasks de `tasks.md` viram código. O fluxo (branch, checklist pré-PR, gates) é o de `docs/sdd/04-implementation.md` — só documente aqui um desvio específico desta feature, se houver.
 
-Versão: 1.0 · Criado em: <AAAAMMDD>
+Versão: 1.0 · Criado em: 20261211
 
 ---
 
 ## 1. Desvios do fluxo padrão (se houver)
 
-<Deixe vazio/apague esta seção se a feature segue `04-implementation.md` sem exceção.>
+Nenhum até aqui. Execução uma task por vez, com parada depois de cada uma, na branch `feature/20261211-categoria-sugerida-da-despesa`; um PR único contra `dev` no fim. MySQL de teste próprio (`mysql-categoria-test`, porta 3309), porque a 3307 é do contêiner da feature da chave Pix, de outra sessão.
 
 ## 2. Log de implementação
 
@@ -16,4 +16,4 @@ Preenchido conforme as tasks de `tasks.md` são executadas. Uma linha por task. 
 
 | Task ID | Status | Data | Responsável | Comandos executados / resultado | Observações |
 |---|---|---|---|---|---|
-| — | — | — | — | — | (nenhuma task executada ainda) |
+| TASK-766 | Concluída | 2026-12-11 | Claude | Migration `2026_12_12_000000_add_suggested_category_to_ex_expenses_table` + `suggested_category` em `Expense::$fillable` + `ExpenseSuggestedCategoryColumnTest` (3 testes). `migrate --env=testing` aplicou; `migrate:rollback --step=1` removeu a coluna e `migrate` a recriou; `phpunit ExpenseSuggestedCategoryColumnTest` → OK (3 tests, 5 assertions); mutante (tirar o campo do `$fillable`) → 1 falha, restaurado → OK; `pint --test` nos 3 arquivos → PASS. | Gate antes do deploy da migration em produção segue com o usuário. |

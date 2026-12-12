@@ -8,7 +8,7 @@ Maior TASK usada antes desta feature: TASK-765 (conferido em `docs/` inteiro e n
 
 | ID | Título | Tipo | Plan ref | Gate humano | Status |
 |---|---|---|---|---|---|
-| TASK-766 | Criar a migration de `ex_expenses.suggested_category` (nula) e liberar o campo em `Expense::$fillable` | backend | plan.md §1 | antes do deploy/migration em produção | Pendente |
+| TASK-766 | Criar a migration de `ex_expenses.suggested_category` (nula) e liberar o campo em `Expense::$fillable` | backend | plan.md §1 | antes do deploy/migration em produção | Concluída |
 | TASK-767 | Criar a migration que torna `ex_expense_classifications.category` nula, com `down()` que apaga as linhas em branco | backend | plan.md §1 | antes do deploy/migration em produção | Pendente |
 | TASK-768 | Validar e gravar `suggested_category` no cadastro e na edição da despesa | backend | plan.md §2 | nenhum | Pendente |
 | TASK-769 | Incluir `suggested_category` na impressão digital de idempotência do cadastro | backend | plan.md §2 | nenhum | Pendente |
