@@ -4,7 +4,7 @@
 
 Versão: 1.1 · Criado em: 20261211 · v1.1 em 20261211 (TASK-765 acrescentada a pedido dele)
 
-Faixa 750 a 764. A faixa 728 a 746 é do item 172 (outra sessão, ainda não mergeada em `dev`): conferir `origin/dev` antes de abrir o PR e renumerar se colidir (`plan.md` §11).
+Faixa 750 a 765. A faixa 728 a 746 foi do item 172 (outra sessão), já mergeada em `dev` (PRs #341 e #342). Conferido em 2026-12-11 na ponta `2802096843` de `origin/dev`: o maior TASK lá é o 746 e nenhum arquivo de `docs` cita 750 a 765, então não há colisão (`plan.md` §11); reconferir antes de abrir o PR, caso `dev` ande.
 
 | ID | Título | Tipo | Plan ref | Gate humano | Status |
 |---|---|---|---|---|---|
@@ -23,7 +23,7 @@ Faixa 750 a 764. A faixa 728 a 746 é do item 172 (outra sessão, ainda não mer
 | TASK-762 | Atualizar `01-specify.md` e os contextos `05` e `06` | doc | plan.md §9 | nenhum | Concluída |
 | TASK-763 | Registrar no backlog os itens que ficaram fora (destinatário "NOVEMAX", modal do avatar, privacidade) | doc | plan.md §9 | nenhum | Concluída |
 | TASK-764 | Fechar a feature: suítes cheias, revisões de segurança e de prontidão, validação local dele | infra | plan.md §11 | antes do merge | Pendente |
-| TASK-765 | `PixKey` recusa e-mail com aspas, colchetes e caractere de controle e fecha o `$` das regex com `D` | backend | specify.md §2.2 (e-mail); backlog 179 | TASK-752 | Concluída |
+| TASK-765 | `PixKey` recusa e-mail com aspas, colchetes e caractere de controle e fecha o `$` das regex com `D` | backend | specify.md §2.2 (e-mail); backlog 179 | nenhum | Concluída |
 
 ## Dependências
 
@@ -32,6 +32,7 @@ Faixa 750 a 764. A faixa 728 a 746 é do item 172 (outra sessão, ainda não mer
 - **756** (util do front) vem antes de **757**, **758** e **759**. **757** vem antes de **758**. **760** e **761** precisam de **759** e de **755** (o `pix_status` no backend).
 - As de backend (750 a 755) vêm todas antes das de frontend, para o front nascer contra a API final.
 - **762** e **763** só depois de todo o código. **764** por último.
+- **765** (acrescentada depois, a pedido dele) só depende da **752**, cujo `PixKey` ela corrige; foi feita entre a 763 e a 764, que continua por último.
 
 ## Critérios de aceite
 
