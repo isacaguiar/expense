@@ -1,6 +1,6 @@
 # Specify — Meus gastos: extrato por dia e visão por categoria
 
-> Refazer a apresentação de `/app/meus-gastos` em dois modos, "Por dia" (padrão) e "Por categoria", com topo mais enxuto e rótulo "Categoria não informada". Origem: [backlog 172](../../backlog/concluidos/meus-gastos-layout-em-extrato-e-por-categoria.md), nascido de uma conversa de 2026-12-11 sobre a tela entregue pelo item 170 (v1.13.0). O que a API calcula não muda.
+> Refazer a apresentação de `/app/meus-gastos` em dois modos, "Por dia" (padrão) e "Por categoria", com topo mais enxuto e rótulo "Categoria não informada". Origem: [backlog 172](../../../../backlog/concluidos/meus-gastos-layout-em-extrato-e-por-categoria.md), nascido de uma conversa de 2026-12-11 sobre a tela entregue pelo item 170 (v1.13.0). O que a API calcula não muda.
 
 Versão: 1.0 · Criado em: 20261211 · Status: aprovado
 
