@@ -68,6 +68,8 @@ class PixKeyTest extends TestCase
             'celular com DDD 11' => ['+5511987654321', 'phone'],
             'e-mail' => ['ana@example.com', 'email'],
             'e-mail com ponto e mais' => ['ana.silva+pix@example.com.br', 'email'],
+            'e-mail com sublinhado e hífen' => ['ana_silva-1@mail-server.example.com', 'email'],
+            'e-mail com todos os símbolos permitidos' => ["a!b#c\$d%e&f'g*h+i/j=k?l^m_n`o{p|q}r~s-t@example.com", 'email'],
             'chave aleatória' => [self::UUID, 'random'],
         ];
     }
@@ -102,6 +104,11 @@ class PixKeyTest extends TestCase
             'celular fixo (8 dígitos)' => ['+557133334444'],
             'e-mail sem domínio' => ['ana@'],
             'e-mail com espaço no meio' => ['ana silva@example.com'],
+            // O `filter_var` aceita estes quatro; o banco recusa o código gerado com eles (TASK-765, item 179 do backlog).
+            'e-mail com a parte local entre aspas' => ['"ana"@example.com'],
+            'e-mail com aspas e barra invertida' => ['"a\"b"@example.com'],
+            'e-mail com caractere de controle' => ["\"a\x01b\"@example.com"],
+            'e-mail com domínio entre colchetes' => ['ana@[192.168.0.1]'],
             'e-mail de 78 caracteres' => [$email78],
             'chave aleatória curta' => ['123e4567-e89b-12d3-a456-42661417400'],
             'chave aleatória sem hífens' => ['123e4567e89b12d3a456426614174000'],
@@ -114,6 +121,31 @@ class PixKeyTest extends TestCase
     public function test_type_rejects_each_invalid_key(string $key): void
     {
         $this->assertNull(PixKey::type($key));
+    }
+
+    /**
+     * `type()` recebe a chave já normalizada, mas é público: com `$` as regex deixariam passar um `\n` final se um
+     * chamador futuro esquecesse o `trim` (TASK-765, item 179 do backlog). `isValid` e `status` aparam antes e seguem
+     * aceitando a chave.
+     *
+     * @return array<string, array{string}>
+     */
+    public static function keysWithATrailingNewline(): array
+    {
+        return [
+            'CPF' => ["52998224725\n"],
+            'CNPJ' => ["11222333000181\n"],
+            'celular' => ["+5571999999999\n"],
+            'chave aleatória' => [self::UUID."\n"],
+            'e-mail' => ["ana@example.com\n"],
+        ];
+    }
+
+    /** @dataProvider keysWithATrailingNewline */
+    public function test_type_rejects_a_trailing_newline_without_normalizing(string $key): void
+    {
+        $this->assertNull(PixKey::type($key));
+        $this->assertTrue(PixKey::isValid($key), 'isValid apara a chave antes de julgar.');
     }
 
     public function test_email_accepts_exactly_77_characters_and_rejects_78(): void

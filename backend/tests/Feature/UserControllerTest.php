@@ -115,6 +115,7 @@ class UserControllerTest extends TestCase
             'celular com máscara' => ['(71) 99999-9999'],
             '11 dígitos de celular sem o +55' => ['71999999999'],
             'texto livre' => ['minha chave pix'],
+            'e-mail com a parte local entre aspas' => ['"ana"@example.com'],
         ];
     }
 

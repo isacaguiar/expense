@@ -2,7 +2,7 @@
 
 > Formato igual ao usado no SDD geral — ver `docs/sdd/03-tasks.md` para a definição completa do formato e a regra de atomicidade ("se a descrição tem 'e' ligando duas entregas independentes, é duas tasks").
 
-Versão: 1.0 · Criado em: 20261211
+Versão: 1.1 · Criado em: 20261211 · v1.1 em 20261211 (TASK-765 acrescentada a pedido dele)
 
 Faixa 750 a 764. A faixa 728 a 746 é do item 172 (outra sessão, ainda não mergeada em `dev`): conferir `origin/dev` antes de abrir o PR e renumerar se colidir (`plan.md` §11).
 
@@ -23,6 +23,7 @@ Faixa 750 a 764. A faixa 728 a 746 é do item 172 (outra sessão, ainda não mer
 | TASK-762 | Atualizar `01-specify.md` e os contextos `05` e `06` | doc | plan.md §9 | nenhum | Concluída |
 | TASK-763 | Registrar no backlog os itens que ficaram fora (destinatário "NOVEMAX", modal do avatar, privacidade) | doc | plan.md §9 | nenhum | Concluída |
 | TASK-764 | Fechar a feature: suítes cheias, revisões de segurança e de prontidão, validação local dele | infra | plan.md §11 | antes do merge | Pendente |
+| TASK-765 | `PixKey` recusa e-mail com aspas, colchetes e caractere de controle e fecha o `$` das regex com `D` | backend | specify.md §2.2 (e-mail); backlog 179 | TASK-752 | Concluída |
 
 ## Dependências
 
@@ -49,3 +50,4 @@ Faixa 750 a 764. A faixa 728 a 746 é do item 172 (outra sessão, ainda não mer
 - **TASK-762**: `docs/sdd/01-specify.md` (§2 sobre `User.pix` na forma limpa; §3.6 com o `422` do gerador e o `pix_status`), `05-context-frontend.md` (tipo e máscara em `utils/pixKey.ts`; aviso `PixKeyAlert`) e `06-context-backend.md` (chave só por `PixKey`; teto do campo 26) atualizados, com a versão e a data de cada um subidas e um `grep` por `PixKey` mostrando as três menções.
 - **TASK-763**: três arquivos novos em `docs/backlog/` (destinatário "NOVEMAX" que o banco mostra; modal do avatar; opção de privacidade de Pix e WhatsApp), no formato de `docs/backlog/README.md`, com os IDs livres conferidos em `origin/dev` no momento de criar e as linhas correspondentes no índice. O item do modal registra as decisões já tomadas (foto grande, WhatsApp com botão, chave com "Copiar", `UserAvatar` desligado dentro de opções de `Select` e do diálogo do Pix).
 - **TASK-764**: `cd backend && ./vendor/bin/pint --test` limpo e `php artisan test` verde (com a outra sessão sem rodar teste, por causa das falhas intermitentes conhecidas); `cd frontend && npx tsc --noEmit` sem erro, `npx vitest run` verde e `npx vite build` concluído; `security-reviewer` sem achado crítico ou alto (os médios corrigidos ou registrados com decisão dele); `pr-readiness-checker` sem pendência; `implementation.md` com o comando e o resultado reais de cada item; numeração de TASK conferida contra `origin/dev`; validação local dele (abrir o perfil com chave antiga inválida e corrigir em um clique; cadastrar CPF, celular e e-mail; gerar o Pix de uma chave válida e de uma inválida); `.env.testing` e o ambiente de teste removidos; PR único contra `dev`. **Gate:** o merge é dele.
+- **TASK-765** (tarefa nova, pedida por ele depois da revisão de segurança da TASK-764; origem: item 179 do backlog): `PixKeyTest` com os e-mails com aspas, com aspas e barra, com caractere de controle e com domínio entre colchetes **recusados**, os e-mails comuns e os que usam símbolos permitidos **aceitos**, e `\n` final em CPF, CNPJ, celular e chave aleatória **recusado** por `type()` sem normalizar; um caso no provider de chaves inválidas do `UserControllerTest`, que cobre as duas rotas. **Verde:** `phpunit tests/Unit/PixKeyTest.php` e `pint --test`. **Gate:** nenhum (mudança pequena, dentro da feature).
