@@ -4,7 +4,7 @@
 >
 > Fontes usadas para levantar este documento: `backend/routes/api.php`, `backend/app/Models/*`, `backend/app/Http/Controllers/*`, `backend/database/migrations/*`, `frontend/src/pages/*`.
 
-Versão: 1.14 · Última atualização: 2026-12-10
+Versão: 1.15 · Última atualização: 2026-12-11
 
 ---
 
@@ -16,7 +16,7 @@ Permitir que um grupo de pessoas (família, república, grupo de amigos) registr
 
 | Entidade | Tabela | Campos principais | Observação |
 |---|---|---|---|
-| `User` | `ex_users` | `name`, `email`, `password` (hash), `role`, `pix`, `invited_by` | Tem chave Pix opcional (`pix`) usada para gerar cobrança. |
+| `User` | `ex_users` | `name`, `email`, `password` (hash), `role`, `pix`, `invited_by` | Tem chave Pix opcional (`pix`) usada para gerar cobrança. Guarda a **forma limpa**, sem máscara: CPF (11 dígitos) e CNPJ (14) só com dígitos e com os dígitos verificadores conferidos; celular `+55` + DDD + 9 dígitos (`+5571999999999`); e-mail em minúsculas (até 77 caracteres); chave aleatória (UUID) em minúsculas. O tipo não é gravado: a forma o identifica. A tela mostra a máscara, a API só aceita a forma limpa (3.6). Chaves anteriores a essa regra não foram migradas e podem estar fora dela: o `pix_status` as acusa (feature `docs/feature/20261211-chave-pix-tipada-e-crc/`). |
 | `Group` | `ex_groups` | `name`, `description`, `create_date`, `deleted` | Soft delete via `deleted`. N:N com `User` via `ex_groups_members`. |
 | `Expense` | `ex_expenses` | `description`, `total_value`, `expense_type` (`IN_CASH`\|`IN_INSTALLMENTS`), `installments`, `date_payment`, `group_id`, `user_creator_id`, `user_payer_id`, `deleted` | `user_payer_id` = quem **pagou de fato** a despesa. |
 | Pagadores/participantes da despesa | `ex_expenses_payers` | `expense_id`, `user_id` | N:N — **quem participa da divisão** do valor (pode incluir ou não o `user_payer_id`). Não existe entidade `GrupoPagadores` separada — o vínculo é direto na despesa. |
@@ -40,8 +40,8 @@ Permitir que um grupo de pessoas (família, república, grupo de amigos) registr
   O `handle` existe porque o pré-cadastro é chaveado por e-mail: sem ele, um terceiro poderia sobrescrever o pré-cadastro pendente de outra pessoa com a senha dele. Ver `docs/feature/concluidas/202609/20260919-cadastro-de-usuarios/plan.md` §10.
 - `POST /register` — cria usuário (nome, e-mail, senha ≥6 chars) **sem confirmar o e-mail**. Público, e nenhum cliente o chama desde que o auto-cadastro existe. Mantido por compatibilidade de contrato (`00-constitution.md` §4.1); depreciá-lo é item de backlog.
 - `POST /login` — autentica via `tymon/jwt-auth`, retorna `access_token` (bearer) + TTL. Público.
-- `GET /me`, `POST /logout`, `GET /dashboard` — autenticados.
-- `POST /user/pix` — usuário autenticado define/atualiza a própria chave Pix.
+- `GET /me`, `POST /logout`, `GET /dashboard` — autenticados. `GET /me` traz também `pix_status` (3.6).
+- `POST /user/pix` — usuário autenticado define/atualiza a própria chave Pix (só a forma limpa; regras e `422` em 3.6).
 
 ### 3.2 Convite de usuário — **dois fluxos distintos e independentes**
 1. `POST /invitations` (`InvitationController::invite`, autenticado): cria o `User` diretamente com senha temporária aleatória, envia e-mail com link contendo `email` + `token` em query string; `POST /invitations/verify` (público) valida o token (comparado por hash) e define a senha definitiva.
@@ -111,7 +111,11 @@ Permitir que um grupo de pessoas (família, república, grupo de amigos) registr
 - Esses relatórios calculam "quem deve quanto" **em memória, a cada requisição**, a partir de `Expense.payers` + `Expense.payer` + `Quota.value_quota` — não leem nem escrevem `Participation`.
 
 ### 3.6 Pix
-- `GET /pix/generate?email=...&valor=...` — gera QR Code + "copia e cola" Pix para a chave cadastrada do usuário do e-mail informado. **Hoje esta rota é pública** (fora do grupo `jwt.auth`) — ver `00-constitution.md`, Governança/Segurança.
+- `GET /pix/generate?email=...&valor=...` — gera QR Code + "copia e cola" Pix para a chave cadastrada do usuário do e-mail informado. Autenticada (`jwt.auth`) e só para o próprio usuário ou para quem compartilha grupo com ele (`403` senão; Épico B, `docs/feature/concluidas/202608/20260817-seguranca-api/`).
+  - **Respostas de erro, nesta ordem:** `403` (sem grupo em comum), `400` (usuário sem chave), `422` `{ message }` (chave que não é CPF, CNPJ, celular, e-mail nem chave aleatória válidos, porque o banco recusaria o código). A mensagem do `422` é "Sua chave Pix parece inválida. Atualize no seu perfil." quando a chave é a de quem pede, e "A chave Pix de {nome} parece inválida. Peça para revisar a chave no perfil." quando é a de outro membro.
+  - **Limite do BR Code:** o campo `26` aceita no máximo 99 caracteres. Com a descrição fixa "Pagamento via Pix" a chave cabe até 56 caracteres; acima disso o código sai sem a descrição (até 77, o teto de um e-mail). O CRC (campo `63`) sai sempre com 4 caracteres hexadecimais.
+- **Entrada da chave** (`PUT /user/profile` e `POST /user/pix`): só a forma limpa (ver o glossário, §2), validada por tipo, com os dígitos verificadores de CPF e CNPJ; e-mail e chave aleatória passam a minúsculas. Outra forma devolve `422` com `errors.pix`. `POST /user/pix` exige a chave e a valida sempre; `PUT /user/profile` aceita o campo vazio (apaga a chave) e valida a chave só quando ela muda, para quem tem chave antiga inválida poder trocar o nome sem mexer nela.
+- **`pix_status`** (`none`, `ok` ou `invalid`): a situação da chave gravada, calculada a cada chamada (não é coluna) e devolvida em `GET /me` e na resposta de `PUT /user/profile`. `invalid` é a chave que não é uma das formas válidas, comum nas digitadas antes dessa regra como texto livre ou com pontuação. O frontend o usa para o aviso do topo (`PixKeyAlert`, só com `invalid`) e para o perfil oferecer a correção. Feature `docs/feature/20261211-chave-pix-tipada-e-crc/`.
 
 ### 3.7 Telas do frontend web atual (`expense/frontend/src/pages`)
 `LoginPage`, `RegisterPage` (`/cadastro`, auto-cadastro em duas etapas), `Dashboard`, `GroupList`, `GroupForm`, `GroupMembersForm`, `ExpenseManager`, com navegação em `Navbar`/`InternalLayout`. Este é o conjunto de telas que servia de referência para o plano de migração para React Native (`02-plan.md`, superado pelo `decisions/ADR-010`: o app móvel passa a ser em Flutter).
