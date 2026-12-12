@@ -2,7 +2,7 @@
 
 > Feature: cada pessoa escolhe, no perfil, se mostra o próprio Pix e WhatsApp aos membros dos grupos em que está. O padrão é **Sim** para todos; com **Não**, a API deixa de entregar esses dois dados a quem não é a própria pessoa. Origem: item 175 do backlog (`docs/backlog/opcao-de-privacidade-do-pix-e-whatsapp-aos-membros.md`), a frente 3 de 3 aberta na conversa de 2026-12-11 que gerou a `chave-pix-tipada-e-crc`. Precisa sair **antes** do modal do avatar (item 174).
 
-Versão: 1.0 · Criado em: 20261212
+Versão: 1.1 · Criado em: 20261212 · v1.1 em 20261212 (correção achada ao escrever o plan: a lista de membros também alimenta o botão de pagar)
 
 ---
 
@@ -26,7 +26,7 @@ O que dá pressa é o item 174: o avatar clicável vai abrir um modal com o cont
 
 Os demais caminhos que trazem pessoas montam listas só com `id`, nome, e-mail ou foto, e **não** levam Pix nem WhatsApp: resumo do ciclo (`CycleSummaryService`), relatórios de despesas, convites (`MyInvitationController`, `GroupInvitationController`) e `GET /api/groups` (`members:id,name,email`).
 
-No frontend, **nenhuma tela lê o WhatsApp de outra pessoa**, e a chave Pix de outra pessoa só é lida para **habilitar o botão "Pagar via Pix"** (`creditor.pix` em `GroupGrossDebtsPanel.tsx:98` e `:102`, `GroupPositionCard.tsx:137`, `Payments.tsx:183`, `:297` e `:565`; tipos em `useGroupGrossDebts.ts:10` e `overview.ts:42`). O tipo `GroupMember` nem declara `pix` nem `whatsapp`. Hoje, portanto, o dado só viaja no JSON, visível no navegador de qualquer membro.
+No frontend, **nenhuma tela lê o WhatsApp de outra pessoa**, e a chave Pix de outra pessoa só é lida para **habilitar o botão "Pagar via Pix"** (`creditor.pix` em `GroupGrossDebtsPanel.tsx:98` e `:102`, `GroupPositionCard.tsx:137`, `Payments.tsx:183`, `:297` e `:565`; tipos em `useGroupGrossDebts.ts:10` e `overview.ts:42`). A `Payments.tsx` lê a chave da **lista de membros** (rota 1), com um tipo próprio, `GroupMemberPix` (`Payments.tsx:70-78`); o tipo compartilhado `GroupMember` (`types/group.ts`) nem declara `pix` nem `whatsapp`. Hoje, portanto, o dado só viaja no JSON, visível no navegador de qualquer membro.
 
 **Consequência para o desenho:** se a API passar a omitir a chave de quem escolheu Não, o botão "Pagar via Pix" desses credores ficaria desabilitado com a mensagem "ainda não cadastrou uma chave", que seria falsa. A tela precisa saber se a pessoa **tem** chave sem receber a chave (ver 2.4).
 
@@ -49,7 +49,7 @@ Com a opção em **Não**, nas rotas 1 a 4 da tabela de 2.1 o `pix` e o `whatsap
 
 ### 2.4 O botão "Pagar via Pix" e o gerador (depende de D2)
 
-A tela decide o botão por "a pessoa tem chave". Para isso a API passa a informar **se há chave cadastrada** (um booleano, o nome fecha no plan) nos dois pontos que alimentam o botão: saldos do grupo (rota 3) e Painel (rota 4). O botão e as mensagens continuam iguais para quem não tem chave. `GET /api/pix/generate` não muda de regra de acesso: quem deve pagar continua gerando o código, e a chave só aparece dentro do código, no ato de pagar.
+A tela decide o botão por "a pessoa tem chave". Para isso a API passa a informar **se há chave cadastrada** (um booleano, o nome fecha no plan) nos **três** pontos que alimentam o botão: lista de membros (rota 1, que a página Pagamentos lê), saldos do grupo (rota 3) e Painel (rota 4). O botão e as mensagens continuam iguais para quem não tem chave. `GET /api/pix/generate` não muda de regra de acesso: quem deve pagar continua gerando o código, e a chave só aparece dentro do código, no ato de pagar.
 
 ### 2.5 Tela do perfil
 
