@@ -330,7 +330,7 @@ class OverviewControllerTest extends TestCase
                     'owe' => ['total', 'confirmed', 'open'],
                     'receive' => ['total', 'confirmed', 'open'],
                     'to_pay' => ['*' => [
-                        'to_user' => ['id', 'name', 'email', 'pix', 'avatar_url'],
+                        'to_user' => ['id', 'name', 'email', 'pix', 'has_pix', 'avatar_url'],
                         'amount', 'confirmed_at', 'confirmed_proof_url', 'can_confirm',
                     ]],
                     'to_receive',
@@ -441,5 +441,49 @@ class OverviewControllerTest extends TestCase
             $normalise($incoming, 'summary', 'confirmedAt'),
             $normalise($creditorItem['to_receive'], 'overview', 'confirmed_at')
         );
+    }
+
+    // --- privacidade do contato do credor (feature 20261212-privacidade-do-pix-e-whatsapp-aos-membros, TASK-796) ---
+
+    private function chooseNotToShare(User $user): void
+    {
+        $user->share_contact = false;
+        $user->save();
+    }
+
+    public function test_a_creditor_who_chose_no_reaches_the_debtor_without_the_pix_but_with_has_pix_true(): void
+    {
+        $this->chooseNotToShare($this->creditor);
+        $this->septemberExpense($this->group('Grupo', $this->creditor, $this->debtor), $this->creditor, [$this->debtor], 100);
+
+        $response = $this->overviewAs($this->debtor)->assertOk();
+
+        $toUser = $response->json('groups.0.to_pay.0.to_user');
+        $this->assertNull($toUser['pix']);
+        $this->assertTrue($toUser['has_pix']);
+        $this->assertSame('ana@example.test', $toUser['email']);
+        $this->assertStringNotContainsString('ana-pix', $response->getContent(), 'a chave de quem escolheu Não não pode aparecer em lugar nenhum da resposta');
+    }
+
+    public function test_a_creditor_who_shares_reaches_the_debtor_with_the_pix_and_has_pix_true(): void
+    {
+        $this->septemberExpense($this->group('Grupo', $this->creditor, $this->debtor), $this->creditor, [$this->debtor], 100);
+
+        $toUser = $this->overviewAs($this->debtor)->assertOk()->json('groups.0.to_pay.0.to_user');
+
+        $this->assertSame('ana-pix', $toUser['pix']);
+        $this->assertTrue($toUser['has_pix']);
+    }
+
+    public function test_the_debtor_on_the_other_side_never_reaches_the_creditor_with_contact_or_has_pix(): void
+    {
+        $this->debtor->pix = 'beto-pix-secreta';
+        $this->debtor->save();
+        $this->septemberExpense($this->group('Grupo', $this->creditor, $this->debtor), $this->creditor, [$this->debtor], 100);
+
+        $response = $this->overviewAs($this->creditor)->assertOk();
+
+        $this->assertSame(['id', 'name', 'avatar_url'], array_keys($response->json('groups.0.to_receive.0.from_user')));
+        $this->assertStringNotContainsString('beto-pix-secreta', $response->getContent());
     }
 }
