@@ -14,7 +14,7 @@ Faixa 790 a 809. Conferido em 2026-12-12, em todas as refs (locais e remotas): o
 | TASK-793 | Omitir Pix e WhatsApp e devolver `has_pix` na lista de membros do grupo | backend | plan.md §3 | nenhum | Concluída |
 | TASK-794 | Omitir Pix e WhatsApp dos pagadores que escolheram Não em `show` e `update` da despesa | backend | plan.md §3 | nenhum | Concluída |
 | TASK-795 | Aplicar a opção e devolver `has_pix` nos saldos do grupo (`gross-debts`) | backend | plan.md §4 | nenhum | Concluída |
-| TASK-796 | Aplicar a opção e devolver `has_pix` no Painel (`GET /api/me/overview`) | backend | plan.md §4 | nenhum | Pendente |
+| TASK-796 | Aplicar a opção e devolver `has_pix` no Painel (`GET /api/me/overview`) | backend | plan.md §4 | nenhum | Concluída |
 | TASK-797 | Aceitar `share_contact` em `PUT /api/user/profile`, mantendo a escolha quando o campo falta | backend | plan.md §5 | nenhum | Pendente |
 | TASK-798 | Devolver `share_contact` em `GET /api/me` | backend | plan.md §5 | nenhum | Pendente |
 | TASK-799 | Travar com teste que `GET /api/pix/generate` segue gerando para quem escolheu Não (D2-A) | backend | plan.md §5 | nenhum | Pendente |
