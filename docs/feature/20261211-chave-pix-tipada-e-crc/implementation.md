@@ -55,6 +55,8 @@ Duas rodadas, porque `origin/dev` avançou no meio (PRs #341 e #342 do item 172)
 
 **Falha da rodada 2 (não é desta feature).** `src/pages/MySpending.analytics.test.tsx`, primeiro teste: `Unable to find role="menuitem" and name "Moradia"`. Isolado: `npx vitest run src/pages/MySpending.analytics.test.tsx` → 4 de 4 passaram, 8,93 s. O teste e o `MySpending.tsx` são **idênticos** aos de `origin/dev` (`git diff origin/dev --stat` vazio para os dois). A hipótese (o `findByRole` usa o prazo padrão de 1 s e a abertura fria do menu estourou numa máquina com cerca de 0,6 GB livres) **não foi confirmada**: foi uma ocorrência. Está no item 180 do backlog. **Não chamo a suíte cheia de verde**: 1766 de 1767; a falha é intermitente e fora do meu código, mas eu não repeti a suíte cheia para provar que ela some. O CI do GitHub roda a suíte inteira no PR.
 
+**Decisões dele sobre o fechamento (2026-12-11):** (1) a frase velha "rota pública" da Constitution §5.3 (linha 93) e do `02-plan.md` (linha 74) **vai para o backlog**: como o item 131 já reúne as afirmações velhas do SDD (inclusive o IDOR de grupos, também já corrigido pelo Épico B), acrescentei lá um item de lista e atualizei a origem e a linha do índice, em vez de abrir um item duplicado; se ele preferir um item próprio, é só pedir. A Constitution não foi editada (gate humano). (2) **A suíte cheia do front não será repetida por mim**: ele escolheu deixar o CI do GitHub confirmar a falha intermitente do item 180. Fica registrado que a rodada 2 do front fechou em 1766 de 1767, e que só o CI do PR dirá se a suíte cheia passa.
+
 **Achados da revisão de segurança e o que foi feito:**
 
 | Achado | Severidade | Destino |
