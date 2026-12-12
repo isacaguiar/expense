@@ -21,6 +21,7 @@ use App\Support\ExpenseRequestFingerprint;
 use App\Support\InstallmentSchedule;
 use App\Support\Notifier;
 use App\Support\ProofStorage;
+use App\Support\SpendingCategory;
 use App\Support\WhatsApp\WhatsAppNotifier;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
@@ -34,6 +35,8 @@ use Illuminate\Validation\ValidationException;
 class ExpenseController extends Controller
 {
     /** Campos do `update` que mexem no valor, na parte de alguém, no credor ou na data (travados com adiantamento). */
+    private const SUGGESTED_CATEGORY_MESSAGES = ['suggested_category.in' => 'Escolha uma categoria da lista.'];
+
     private const PREPAYMENT_LOCKED_FIELDS = ['payers', 'user_payer_id', 'total_value', 'date_payment', 'expense_type', 'installments', 'quotas'];
 
     public function indexByGroup($groupId, Request $request)
@@ -237,7 +240,9 @@ class ExpenseController extends Controller
             'quotas.*.date_expected' => 'required_with:quotas|date',
             'quotas.*.number' => 'required_with:quotas|integer',
             'quotas.*.value_quota' => 'required_with:quotas|numeric|min:0',
-        ]);
+            // Categoria sugerida (feature 20261211-categoria-sugerida-da-despesa, plan §2): `null` limpa.
+            'suggested_category' => $this->suggestedCategoryRules(),
+        ], self::SUGGESTED_CATEGORY_MESSAGES);
 
         // Adiantamento aceito (ou pendente de ciclo decidível) é definitivo: o que muda o valor, a
         // parte de alguém, o credor ou a data da parcela fica travado. A descrição segue livre
@@ -576,7 +581,9 @@ class ExpenseController extends Controller
             'comprovante' => 'nullable|'.ProofStorage::UPLOAD_RULE,
             'descricao_pagamento' => 'nullable|string|max:500',
             'client_request_id' => 'nullable|uuid',
-        ], ProofStorage::UPLOAD_MESSAGES);
+            // Categoria sugerida (feature 20261211-categoria-sugerida-da-despesa, plan §2): opcional.
+            'suggested_category' => $this->suggestedCategoryRules(),
+        ], ProofStorage::UPLOAD_MESSAGES + self::SUGGESTED_CATEGORY_MESSAGES);
 
         // Idempotência (feature 20261027-pagamento-no-cadastro-despesa, D7): o cliente manda uma
         // chave por formulário. Reenvio idêntico devolve a despesa que já existe, antes de qualquer
@@ -723,6 +730,7 @@ class ExpenseController extends Controller
                 'deleted' => false,
                 'client_request_id' => $requestKey ?: null,
                 'request_fingerprint' => $fingerprint,
+                'suggested_category' => $request->input('suggested_category'),
             ]);
 
             // Pagadores
@@ -2097,6 +2105,17 @@ class ExpenseController extends Controller
         $this->authorizeGroupMembership($group);
 
         return $expense;
+    }
+
+    /**
+     * Regra de `suggested_category` no cadastro e na edição: opcional, `null` vale, e só as chaves de
+     * `SpendingCategory` (a mesma lista de Meus gastos).
+     *
+     * @return array<int, mixed>
+     */
+    private function suggestedCategoryRules(): array
+    {
+        return ['sometimes', 'nullable', 'string', Rule::in(SpendingCategory::keys())];
     }
 
     private function authorizeExpenseOwner(Expense $expense): void
