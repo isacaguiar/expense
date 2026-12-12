@@ -1,7 +1,7 @@
 # Aceitar o CNPJ alfanumérico como chave Pix
 
 ID: 176
-Origem: feature `docs/feature/20261211-chave-pix-tipada-e-crc/` (o specify trata CNPJ como 14 dígitos); levantado na conversa de 2026-12-11, antes da TASK-756.
+Origem: feature `docs/feature/concluidas/202612/20261211-chave-pix-tipada-e-crc/` (o specify trata CNPJ como 14 dígitos); levantado na conversa de 2026-12-11, antes da TASK-756.
 Criado em: 2026-12-11
 Prioridade: MEDIA
 Status: Aberto

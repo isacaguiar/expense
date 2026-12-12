@@ -1,7 +1,7 @@
 # Avatar clicável abre um modal com a foto grande e o contato da pessoa
 
 ID: 174
-Origem: conversa de 2026-12-11 (frente 2 de 3 em volta da feature `docs/feature/20261211-chave-pix-tipada-e-crc/`): usuários dizem que a foto do avatar é pequena demais para reconhecer a pessoa.
+Origem: conversa de 2026-12-11 (frente 2 de 3 em volta da feature `docs/feature/concluidas/202612/20261211-chave-pix-tipada-e-crc/`): usuários dizem que a foto do avatar é pequena demais para reconhecer a pessoa.
 Criado em: 2026-12-11
 Prioridade: MEDIA
 Status: Aberto

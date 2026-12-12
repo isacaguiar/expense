@@ -1,7 +1,7 @@
 # O código Pix leva "Novemax" como recebedor, em vez de quem de fato recebe
 
 ID: 173
-Origem: conversa de 2026-12-11, na revisão do gerador de Pix da feature `docs/feature/20261211-chave-pix-tipada-e-crc/`; `backend/app/Http/Controllers/PixController.php` (`gerarPix`).
+Origem: conversa de 2026-12-11, na revisão do gerador de Pix da feature `docs/feature/concluidas/202612/20261211-chave-pix-tipada-e-crc/`; `backend/app/Http/Controllers/PixController.php` (`gerarPix`).
 Criado em: 2026-12-11
 Prioridade: MEDIA
 Status: Aberto
@@ -33,7 +33,7 @@ Pagar um colega por Pix depende de confiança no momento da confirmação. Ver "
 - `PixPayloadTest` precisa cobrir nome no limite de 25 caracteres e com acento.
 
 ## Fora deste item
-- O CRC e a validação da chave (feature `docs/feature/20261211-chave-pix-tipada-e-crc/`).
+- O CRC e a validação da chave (feature `docs/feature/concluidas/202612/20261211-chave-pix-tipada-e-crc/`).
 - O prefixo `NOVEMAX` do `txid`: só serve de rastro, não aparece a quem paga.
 
 Tipo sugerido: backend

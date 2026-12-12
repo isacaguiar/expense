@@ -1,7 +1,7 @@
 # O gerador de Pix revela se um e-mail está cadastrado e conta grupo excluído como "grupo em comum"
 
 ID: 178
-Origem: revisão de segurança da TASK-764 da feature `docs/feature/20261211-chave-pix-tipada-e-crc/` (achados 1 e 5, baixo e informativo, anteriores à feature); `backend/app/Http/Controllers/PixController.php` (`gerarPix` e `compartilhaGrupo`).
+Origem: revisão de segurança da TASK-764 da feature `docs/feature/concluidas/202612/20261211-chave-pix-tipada-e-crc/` (achados 1 e 5, baixo e informativo, anteriores à feature); `backend/app/Http/Controllers/PixController.php` (`gerarPix` e `compartilhaGrupo`).
 Criado em: 2026-12-11
 Prioridade: BAIXA
 Status: Aberto

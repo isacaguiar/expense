@@ -1,7 +1,7 @@
 # `MySpending.analytics.test`: o primeiro teste usa `findByRole` com o prazo padrão de 1 s e falhou numa suíte cheia sob carga
 
 ID: 180
-Origem: TASK-764 da feature `docs/feature/20261211-chave-pix-tipada-e-crc/` (suíte cheia do frontend na árvore integrada com `origin/dev`, 2026-12-11); o teste é da feature `docs/feature/concluidas/202612/20261211-meus-gastos-extrato-e-por-categoria/` (item 172).
+Origem: TASK-764 da feature `docs/feature/concluidas/202612/20261211-chave-pix-tipada-e-crc/` (suíte cheia do frontend na árvore integrada com `origin/dev`, 2026-12-11); o teste é da feature `docs/feature/concluidas/202612/20261211-meus-gastos-extrato-e-por-categoria/` (item 172).
 Criado em: 2026-12-11
 Prioridade: BAIXA
 Status: Aberto

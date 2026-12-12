@@ -1,7 +1,7 @@
 # Opção do usuário para mostrar ou ocultar o Pix e o WhatsApp aos membros do grupo
 
 ID: 175
-Origem: conversa de 2026-12-11 (frente 3 de 3 em volta da feature `docs/feature/20261211-chave-pix-tipada-e-crc/`): pedido do usuário de "permitir a visualização do Pix e WhatsApp, com o default como Sim; caso não queira, omitimos as informações".
+Origem: conversa de 2026-12-11 (frente 3 de 3 em volta da feature `docs/feature/concluidas/202612/20261211-chave-pix-tipada-e-crc/`): pedido do usuário de "permitir a visualização do Pix e WhatsApp, com o default como Sim; caso não queira, omitimos as informações".
 Criado em: 2026-12-11
 Prioridade: MEDIA
 Status: Aberto

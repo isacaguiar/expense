@@ -34,7 +34,7 @@ type PixKeyAlertProps = {
 /**
  * Aviso no topo das telas para quem tem a chave Pix inválida: do jeito que está, o pagamento por QR Code pode falhar.
  * Só aparece com `status` `invalid`, nunca no perfil (lá o próprio campo avisa) e some ao ser fechado, até a próxima
- * sessão do navegador. Feature `docs/feature/20261211-chave-pix-tipada-e-crc`, plan §8.
+ * sessão do navegador. Feature `docs/feature/concluidas/202612/20261211-chave-pix-tipada-e-crc`, plan §8.
  */
 const PixKeyAlert: React.FC<PixKeyAlertProps> = ({ status }) => {
   const location = useLocation();

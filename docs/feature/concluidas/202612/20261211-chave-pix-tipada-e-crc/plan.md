@@ -23,7 +23,7 @@ Seis pontos que o plan fecha e que mexem no texto do specify (que sobe para v1.1
 
 Só `backend/app/Helpers/PixPayload.php`.
 
-- `crc16` devolve `str_pad(strtoupper(dechex($result)), 4, '0', STR_PAD_LEFT)` ([PixPayload.php:110](../../../backend/app/Helpers/PixPayload.php)). O `strtoupper` que envolve a chamada em `getPayload` (linha 89) fica, inofensivo.
+- `crc16` devolve `str_pad(strtoupper(dechex($result)), 4, '0', STR_PAD_LEFT)` ([PixPayload.php:110](../../../../../backend/app/Helpers/PixPayload.php)). O `strtoupper` que envolve a chamada em `getPayload` (linha 89) fica, inofensivo.
 - **D4-A:** em `getPayload`, depois de montar `$gui`, `$key` e `$desc`, se `strlen($gui.$key.$desc) > 99` a descrição é omitida (`$desc = ''`). Se mesmo assim passar de 99 (chave acima de 77 caracteres), lança `\InvalidArgumentException`: a validação de §2 impede que isso chegue ao gerador, e a exceção protege contra um código malformado em silêncio.
 - Para chave de até 56 caracteres o código **não muda**, byte a byte, a não ser nos que hoje saem com CRC curto, que passam a sair com 4 caracteres.
 
@@ -52,8 +52,8 @@ Classe nova `backend/app/Support/PixKey.php` (o projeto guarda esse tipo de regr
 
 `backend/app/Http/Controllers/UserController.php`.
 
-- **`updateProfile`** (`PUT /api/user/profile`, [UserController.php:39](../../../backend/app/Http/Controllers/UserController.php)): antes do `Validator::make`, `$request->merge(['pix' => PixKey::normalize($request->input('pix'))])`. A regra `pix` fica `['nullable', 'string', 'max:100', <closure>]`, e a closure só chama `$fail` quando o valor **difere** da chave gravada normalizada (`PixKey::normalize($user->pix)`) **e** `! PixKey::isValid($value)` (P2). Mensagem: "A chave Pix não é válida. Informe um CPF, CNPJ, celular (+55…), e-mail ou chave aleatória." O formato do `422` é o de hoje (`{ errors: { pix: [...] } }`).
-- **`atualizarPix`** (`POST /api/user/pix`, [UserController.php:15](../../../backend/app/Http/Controllers/UserController.php)): mesma normalização; `required|string|max:100` e a closure **sempre** valida (P2: é gravação explícita da chave).
+- **`updateProfile`** (`PUT /api/user/profile`, [UserController.php:39](../../../../../backend/app/Http/Controllers/UserController.php)): antes do `Validator::make`, `$request->merge(['pix' => PixKey::normalize($request->input('pix'))])`. A regra `pix` fica `['nullable', 'string', 'max:100', <closure>]`, e a closure só chama `$fail` quando o valor **difere** da chave gravada normalizada (`PixKey::normalize($user->pix)`) **e** `! PixKey::isValid($value)` (P2). Mensagem: "A chave Pix não é válida. Informe um CPF, CNPJ, celular (+55…), e-mail ou chave aleatória." O formato do `422` é o de hoje (`{ errors: { pix: [...] } }`).
+- **`atualizarPix`** (`POST /api/user/pix`, [UserController.php:15](../../../../../backend/app/Http/Controllers/UserController.php)): mesma normalização; `required|string|max:100` e a closure **sempre** valida (P2: é gravação explícita da chave).
 - Em ambas, o que vai para `$user->pix` é o valor normalizado.
 - **Por que closure e não uma classe `Rule`:** duas rotas, uma regra, três linhas; uma classe de regra nova só se justificaria com um terceiro uso.
 
@@ -61,18 +61,18 @@ Classe nova `backend/app/Support/PixKey.php` (o projeto guarda esse tipo de regr
 
 ## 4. O gerador recusa chave inválida (specify §2.5, P5)
 
-`backend/app/Http/Controllers/PixController.php`, método `gerarPix` ([PixController.php:15](../../../backend/app/Http/Controllers/PixController.php)).
+`backend/app/Http/Controllers/PixController.php`, método `gerarPix` ([PixController.php:15](../../../../../backend/app/Http/Controllers/PixController.php)).
 
 - A ordem das checagens não muda: `403` (sem grupo em comum) e `400` (sem chave). Depois do `403`: `$key = PixKey::normalize($user->pix)`; `null` (chave vazia ou só espaços) mantém o `400` de hoje; se `! PixKey::isValid($key)`, responde `422` com `message`: "Sua chave Pix parece inválida. Atualize no seu perfil." quando quem gera é o próprio dono, ou "A chave Pix de {nome} parece inválida. Peça para revisar a chave no perfil." nos demais casos. O formato `{ message }` é o das respostas `403` e `400` da mesma rota.
 - `setPixKey($key)` recebe a chave normalizada (P5).
 - O nome que a mensagem mostra é o de alguém que o pagador já enxerga, porque compartilham grupo (a checagem `403` já passou); não vaza dado novo.
-- O `PixPaymentDialog` já exibe `err.response.data.message` ([PixPaymentDialog.tsx:81](../../../frontend/src/components/PixPaymentDialog.tsx)): **nenhuma mudança de front** para esta parte. É o único chamador de `GET /api/pix/generate`.
+- O `PixPaymentDialog` já exibe `err.response.data.message` ([PixPaymentDialog.tsx:81](../../../../../frontend/src/components/PixPaymentDialog.tsx)): **nenhuma mudança de front** para esta parte. É o único chamador de `GET /api/pix/generate`.
 
 **Testes** (`backend/tests/Feature/PixControllerTest.php`): as fixtures atuais usam `chave-pix@example.com`, que é um e-mail válido, então os três testes existentes seguem verdes sem alteração. Novos: chave inválida de outro membro, `422` com o nome e sem `qrcode`; a própria chave inválida, `422` com "Sua chave"; sem chave, `400` como hoje; e-mail legado em maiúsculas, `200` e o código leva a chave em minúsculas; chave de e-mail de 70 caracteres, `200` e estrutura válida (D4-A). Mutante: remover a checagem derruba o teste do `422`.
 
 ## 5. `pix_status` em `/me` e no perfil (specify §2.6, P6)
 
-- `AuthController::me` ([AuthController.php:53](../../../backend/app/Http/Controllers/AuthController.php)) acrescenta `'pix_status' => PixKey::status($user->pix)` ao array que já devolve. `UserController::updateProfile` devolve o mesmo campo na resposta. Os dois são **aditivos** (Constitution §4.1).
+- `AuthController::me` ([AuthController.php:53](../../../../../backend/app/Http/Controllers/AuthController.php)) acrescenta `'pix_status' => PixKey::status($user->pix)` ao array que já devolve. `UserController::updateProfile` devolve o mesmo campo na resposta. Os dois são **aditivos** (Constitution §4.1).
 - O valor é calculado a cada chamada; não é coluna, não é cache e não exige migration.
 
 **Testes:** `AuthControllerMeExposesGroupLimitTest` ganha um caso, ou um arquivo novo `AuthControllerMePixStatusTest`, com `none`, `ok` e `invalid`, e confirma que `id`, `email` e `max_groups_per_user` seguem presentes (aditivo). Em `UserControllerTest`, a resposta do perfil traz `pix_status` coerente com a chave salva.
@@ -92,12 +92,12 @@ Arquivo novo `frontend/src/utils/pixKey.ts`, ao lado de `phone.ts` (que fica com
 
 ## 7. Perfil: seletor de tipo, máscara e tipo não reconhecido (specify §2.4)
 
-`frontend/src/pages/Profile.tsx`: o `TextField` de [Profile.tsx:244-250](../../../frontend/src/pages/Profile.tsx) vira um seletor "Tipo da chave" (MUI `TextField select`) mais o campo da chave.
+`frontend/src/pages/Profile.tsx`: o `TextField` de [Profile.tsx:244-250](../../../../../frontend/src/pages/Profile.tsx) vira um seletor "Tipo da chave" (MUI `TextField select`) mais o campo da chave.
 
 - **Estado:** `pixType: PixKeyType | ''`, `pixText` (o que aparece na tela) e `pixLegacy: string | null` (valor gravado que não bate com nenhum tipo).
 - **Ao abrir, quem decide se a chave é válida é o servidor, pelo `pix_status` de `GET /api/me`** (que o perfil já chama), e não a forma da chave: um celular antigo digitado só com os 11 dígitos **tem a forma de um CPF** e só o servidor sabe que os dígitos verificadores não fecham (P4). Então: chave vazia (`none`) → tipo vazio e campo vazio, sem aviso. `ok` → `inferPixKeyType` seleciona o tipo e o campo mostra `displayStoredPixKey`. `invalid` → **não pré-seleciona tipo nenhum**: `pixType = ''`, `pixLegacy = valor`, um `Alert` de aviso junto do campo ("Sua chave Pix não está em um formato válido. Escolha o tipo e digite de novo.") com "Chave atual: …" e o campo desabilitado até escolher o tipo.
 - **Ao escolher o tipo com legado:** o texto do legado passa pela máscara do tipo (11 dígitos mais "Celular" vira `(71) 99999-9999`; mais "CPF" vira `529.982.247-25`), então corrigir é um clique. Trocar de tipo depois mantém os dígitos entre CPF, CNPJ e Celular e limpa o campo quando um dos dois lados é e-mail ou aleatória.
-- **Ao enviar:** `pix = toStoredPixKey(pixType, pixText)` (ou `null` com campo vazio, como hoje); com legado **intocado** envia o valor legado como está (o servidor aceita, P2). Tipo escolhido com campo incompleto (`isCompletePixKey`) bloqueia o envio com o texto de ajuda do campo, sem chamar a API. O `422` do servidor aparece pelo mecanismo que o perfil já usa (`errors` achatados na mensagem de erro, [Profile.tsx:178-181](../../../frontend/src/pages/Profile.tsx)).
+- **Ao enviar:** `pix = toStoredPixKey(pixType, pixText)` (ou `null` com campo vazio, como hoje); com legado **intocado** envia o valor legado como está (o servidor aceita, P2). Tipo escolhido com campo incompleto (`isCompletePixKey`) bloqueia o envio com o texto de ajuda do campo, sem chamar a API. O `422` do servidor aparece pelo mecanismo que o perfil já usa (`errors` achatados na mensagem de erro, [Profile.tsx:178-181](../../../../../frontend/src/pages/Profile.tsx)).
 - Depois de salvar, avisa o shell com `pix_status` da resposta (§8).
 
 **Testes** (`frontend/src/pages/Profile.test.tsx`): os dois existentes que citam a chave (`getByDisplayValue('ana@pix.com')` e o corpo do `PUT`) seguem verdes (e-mail válido). Novos: abre com tipo e máscara certos para cada forma limpa; legado vira aviso, campo desabilitado e, ao escolher "Celular", sai mascarado; digitar CPF mostra a máscara e envia só dígitos; celular envia `+55…`; campo incompleto não chama a API; legado intocado envia o valor antigo; `422` do servidor aparece; campo vazio envia `null`.
