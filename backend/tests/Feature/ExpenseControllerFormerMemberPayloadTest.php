@@ -228,7 +228,8 @@ class ExpenseControllerFormerMemberPayloadTest extends TestCase
         $this->assertCount(2, $creditors);
 
         $gone = $creditors[$former->id]['creditor'];
-        $this->assertSame(['email', 'id', 'name', 'pix'], collect($gone)->keys()->sort()->values()->all());
+        $this->assertSame(['email', 'has_pix', 'id', 'name', 'pix'], collect($gone)->keys()->sort()->values()->all());
+        $this->assertFalse($gone['has_pix']);
         $this->assertSame($former->id, $gone['id']);
         $this->assertSame($former->name, $gone['name']);
         $this->assertNull($gone['email']);
@@ -268,7 +269,7 @@ class ExpenseControllerFormerMemberPayloadTest extends TestCase
         $node = $this->grossDebtsAs($debtor, $group)->assertStatus(200)->json('creditors.0.creditor');
 
         $this->assertSame(
-            ['id' => $creditor->id, 'name' => $creditor->name, 'email' => 'credor@example.test', 'pix' => 'pix-do-credor@example.test'],
+            ['id' => $creditor->id, 'name' => $creditor->name, 'email' => 'credor@example.test', 'pix' => 'pix-do-credor@example.test', 'has_pix' => true],
             $node
         );
     }
