@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Box, IconButton, Menu, MenuItem, Typography } from '@mui/material';
 import type {
+  ClassificationChoice,
   SpendingCategoryKey,
   SpendingCategoryOption,
   SpendingItem
@@ -16,7 +17,7 @@ type SpendingRowProps = {
   /** `true` enquanto a categoria desse item está sendo gravada. */
   classifying: boolean;
   onEdit: (item: SpendingItem) => void;
-  onClassify: (item: SpendingItem, category: SpendingCategoryKey | null) => void;
+  onClassify: (item: SpendingItem, category: ClassificationChoice) => void;
   /** Mostra a data curta antes da origem; a visão "Por categoria" não agrupa por dia e precisa dela. */
   showDate?: boolean;
 };
@@ -40,7 +41,7 @@ const SpendingRow: React.FC<SpendingRowProps> = ({ item, categories, classifying
 
   const icon = <CategoryIcon category={item.category} label={item.category_label} decorative={classifiable || editable} />;
 
-  const choose = (category: SpendingCategoryKey | null) => {
+  const choose = (category: ClassificationChoice) => {
     setAnchor(null);
     onClassify(item, category);
   };

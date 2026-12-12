@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Alert, Box, Button } from '@mui/material';
 import type {
+  ClassificationChoice,
   MySpending,
   SpendingCategoryFilter,
   SpendingCategoryKey,
@@ -20,7 +21,7 @@ type SpendingCategoryViewProps = {
   category: SpendingCategoryFilter | undefined;
   classifyingKey: string | null;
   onEdit: (item: SpendingItem) => void;
-  onClassify: (item: SpendingItem, category: SpendingCategoryKey | null) => void;
+  onClassify: (item: SpendingItem, category: ClassificationChoice) => void;
   /** Muda os filtros da tela (a triagem aplica `categoria: 'none'`). */
   onChange: (changes: SpendingFilterChanges) => void;
   reloadSignal: number;

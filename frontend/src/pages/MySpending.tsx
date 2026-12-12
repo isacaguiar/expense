@@ -32,6 +32,7 @@ import {
   viewOrDefault
 } from '../utils/spendingMonth';
 import type {
+  ClassificationChoice,
   PersonalExpenseInput,
   SpendingCategoryKey,
   SpendingCategoryOption,
@@ -120,7 +121,7 @@ const MySpending: React.FC = () => {
    * recarregado (item e totais vêm do servidor). Em falha o item continua na categoria anterior e a mensagem
    * aparece acima da lista.
    */
-  const classify = async (item: SpendingItem, next: SpendingCategoryKey | null) => {
+  const classify = async (item: SpendingItem, next: ClassificationChoice) => {
     if (item.expense_id === null) return;
     setClassifyingKey(item.key);
     const done = await actions.classify(item.expense_id, next);
