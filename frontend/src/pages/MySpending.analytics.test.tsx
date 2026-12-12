@@ -46,7 +46,10 @@ const FORBIDDEN = [
   'mes=',
   'origem',
   'categoria',
-  'group:1'
+  'group:1',
+  'visao',
+  'Categoria não informada',
+  'none'
 ];
 
 describe('MySpending analytics (TASK-726)', () => {
@@ -107,8 +110,8 @@ describe('MySpending analytics (TASK-726)', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
     // Classificar.
-    await user.click(await screen.findByRole('combobox', { name: 'Categoria de Mercado' }));
-    await user.click(await screen.findByRole('option', { name: 'Moradia' }));
+    await user.click(await screen.findByRole('button', { name: 'Definir categoria de Mercado' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Moradia' }));
     await waitFor(() => expect(axios.put).toHaveBeenCalledTimes(1));
 
     // Editar.
@@ -141,6 +144,39 @@ describe('MySpending analytics (TASK-726)', () => {
     expect(sent).not.toContain('?');
   });
 
+  it('keeps the same single page_view when the view changes, sections open and the triage notice is used', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/meus-gastos?visao=categoria']}>
+        <RouteTracker />
+        <Routes>
+          <Route path="/meus-gastos" element={<MySpending />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    await screen.findByText('R$ 100,00 sem categoria');
+
+    // Abrir outra seção, voltar a "Por dia", alternar de novo e usar o atalho da triagem.
+    await user.click(screen.getByRole('button', { name: /^Alimentação/ }));
+    await waitFor(() => expect(vi.mocked(axios.get).mock.calls.length).toBeGreaterThanOrEqual(3));
+    await user.click(screen.getByRole('button', { name: 'Por dia' }));
+    await user.click(screen.getByRole('button', { name: 'Por categoria' }));
+    await user.click(await screen.findByRole('button', { name: 'Classificar' }));
+    // O filtro `none` entrou na consulta: o aviso de triagem some.
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Classificar' })).not.toBeInTheDocument());
+
+    const events = measuredEvents();
+    expect(events.map(event => event.name)).toEqual(['page_view']);
+    expect(events[0].params.page_path).toBe('/app/meus-gastos');
+    expect(String(events[0].params.page_location)).toMatch(/\/app\/meus-gastos$/);
+    expect(trackEvent).not.toHaveBeenCalled();
+    const sent = dataLayerText();
+    for (const value of FORBIDDEN) {
+      expect(sent, `"${value}" não pode ir para o GA`).not.toContain(value);
+    }
+    expect(sent).not.toContain('?');
+  });
+
   it('keeps the same single page_view when the month and the filters change', async () => {
     const user = userEvent.setup();
     render(
@@ -154,8 +190,8 @@ describe('MySpending analytics (TASK-726)', () => {
     await screen.findByTestId('spending-total');
 
     await user.click(screen.getByRole('button', { name: 'Mês anterior' }));
-    await user.click(screen.getByRole('combobox', { name: 'Categoria' }));
-    await user.click(await screen.findByRole('option', { name: 'Sem categoria' }));
+    await user.click(screen.getByRole('button', { name: 'Categoria' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Categoria não informada' }));
     await waitFor(() => expect(axios.get).toHaveBeenCalledTimes(3));
 
     expect(measuredEvents().map(event => event.params.page_path)).toEqual(['/app/meus-gastos']);

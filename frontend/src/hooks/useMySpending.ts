@@ -24,9 +24,13 @@ type UseMySpendingResult = {
  * `reload` refaz a consulta depois de uma ação (lançamento salvo, categoria trocada) mantendo a tela. Sessão
  * expirada (401) volta para o login, como nos demais hooks de tela; outro erro vira mensagem.
  *
+ * `reloadSignal` (opcional) é um contador do dono do hook: quando ele muda, a primeira página é buscada de novo
+ * sem limpar a tela, como `reload`, mas disparado de fora. Serve às seções de "Por categoria", que precisam
+ * refazer a consulta quando outra parte da tela classifica, salva ou exclui um gasto.
+ *
  * docs/feature/20261206-controle-de-gastos-pessoais/plan.md §1.1 e §1.2
  */
-export function useMySpending(query: SpendingQuery): UseMySpendingResult {
+export function useMySpending(query: SpendingQuery, reloadSignal = 0): UseMySpendingResult {
   const navigate = useNavigate();
   const { month, origin, category } = query;
 
@@ -89,7 +93,7 @@ export function useMySpending(query: SpendingQuery): UseMySpendingResult {
     return () => {
       current = false;
     };
-  }, [queryKey, version, fetchPage, navigate]);
+  }, [queryKey, version, reloadSignal, fetchPage, navigate]);
 
   const reload = useCallback(() => setVersion(previous => previous + 1), []);
 

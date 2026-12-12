@@ -121,6 +121,67 @@ describe('useMySpending', () => {
     expect(result.current.data?.month).toBe('2026-11');
   });
 
+  it('refetches the first page without clearing the screen when the reload signal changes', async () => {
+    vi.mocked(axios.get).mockResolvedValueOnce({ data: mySpendingFixture() });
+    const { result, rerender } = renderHook(
+      ({ signal }: { signal: number }) => useMySpending({ month: '2026-12', category: 'food' }, signal),
+      { initialProps: { signal: 0 } }
+    );
+    await waitFor(() => expect(result.current.data).not.toBeNull());
+    expect(axios.get).toHaveBeenCalledTimes(1);
+
+    let resolveGet: (value: unknown) => void = () => {};
+    vi.mocked(axios.get).mockReturnValueOnce(new Promise(resolve => (resolveGet = resolve)));
+    rerender({ signal: 1 });
+
+    await waitFor(() => expect(axios.get).toHaveBeenCalledTimes(2));
+    expect(result.current.loading).toBe(false);
+    expect(result.current.data).not.toBeNull();
+    expect(vi.mocked(axios.get).mock.calls[1][1]).toEqual({
+      headers: { Authorization: 'Bearer token-de-teste' },
+      params: { month: '2026-12', page: 1, category: 'food' }
+    });
+    await act(async () => resolveGet({ data: mySpendingFixture({ total: 160 }) }));
+    await waitFor(() => expect(result.current.data?.total).toBe(160));
+
+    // O mesmo valor de novo não busca nada.
+    rerender({ signal: 1 });
+    expect(axios.get).toHaveBeenCalledTimes(2);
+  });
+
+  it('behaves as before when no signal is given: a rerender does not refetch', async () => {
+    vi.mocked(axios.get).mockResolvedValue({ data: mySpendingFixture() });
+    const { result, rerender } = renderHook(() => useMySpending({ month: '2026-12' }));
+    await waitFor(() => expect(result.current.data).not.toBeNull());
+
+    rerender();
+    rerender();
+
+    expect(axios.get).toHaveBeenCalledTimes(1);
+  });
+
+  it('still loads more pages after a reload signal refetched the first one', async () => {
+    const first = mySpendingFixture({ items: [personalItemFixture(), sharedItemFixture()], total_items: 3, per_page: 2 });
+    const extra = personalItemFixture({ key: 'p:8', personal_id: 8, description: 'Café' });
+    vi.mocked(axios.get)
+      .mockResolvedValueOnce({ data: first })
+      .mockResolvedValueOnce({ data: first })
+      .mockResolvedValueOnce({ data: mySpendingFixture({ items: [extra], total_items: 3, per_page: 2, page: 2 }) });
+    const { result, rerender } = renderHook(
+      ({ signal }: { signal: number }) => useMySpending({ month: '2026-12' }, signal),
+      { initialProps: { signal: 0 } }
+    );
+    await waitFor(() => expect(result.current.hasMore).toBe(true));
+
+    rerender({ signal: 1 });
+    await waitFor(() => expect(axios.get).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(result.current.loadingMore).toBe(false));
+
+    act(() => result.current.loadMore());
+    await waitFor(() => expect(result.current.data?.items).toHaveLength(3));
+    expect(vi.mocked(axios.get).mock.calls[2][1]).toMatchObject({ params: { month: '2026-12', page: 2 } });
+  });
+
   it('loads the next page and appends it without duplicating an item', async () => {
     const first = mySpendingFixture({
       items: [personalItemFixture(), sharedItemFixture()],

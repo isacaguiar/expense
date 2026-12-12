@@ -1,0 +1,134 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import { personalItemFixture, sharedItemFixture } from '../types/spending.fixtures';
+import type { SpendingCategoryOption } from '../types/spending';
+import SpendingRow from './SpendingRow';
+
+const categories: SpendingCategoryOption[] = [
+  { key: 'food', label: 'Alimentação' },
+  { key: 'housing', label: 'Moradia' },
+  { key: 'transport', label: 'Transporte' },
+  { key: 'health', label: 'Saúde' },
+  { key: 'leisure', label: 'Lazer' },
+  { key: 'other', label: 'Outros' }
+];
+
+const setup = (item = sharedItemFixture(), extra: { classifying?: boolean; showDate?: boolean } = {}) => {
+  const onEdit = vi.fn();
+  const onClassify = vi.fn();
+  render(
+    <ul>
+      <SpendingRow item={item} categories={categories} classifying={extra.classifying ?? false} onEdit={onEdit} onClassify={onClassify} showDate={extra.showDate} />
+    </ul>
+  );
+  return { onEdit, onClassify, user: userEvent.setup() };
+};
+
+describe('SpendingRow', () => {
+  it('shows a group share without category with the "?" circle, the written name and the amount', () => {
+    setup();
+
+    expect(screen.getByRole('listitem')).toBeInTheDocument();
+    expect(screen.getByText('Mercado')).toBeInTheDocument();
+    expect(screen.getByText('Categoria não informada')).toBeInTheDocument();
+    expect(screen.getByText('R$ 100,00')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Definir categoria de Mercado' })).toBeInTheDocument();
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+  });
+
+  it('calls the button "Alterar" and shows the category name in writing when there is one', () => {
+    setup(sharedItemFixture({ category: 'food', category_label: 'Alimentação' }));
+
+    expect(screen.getByRole('button', { name: 'Alterar categoria de Mercado' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Definir categoria de Mercado' })).not.toBeInTheDocument();
+    expect(screen.getByText('Alimentação')).toBeInTheDocument();
+  });
+
+  it('lists the six categories and "Categoria não informada" in the menu and classifies with the key', async () => {
+    const { user, onClassify } = setup(sharedItemFixture({ category: 'food', category_label: 'Alimentação' }));
+
+    await user.click(screen.getByRole('button', { name: 'Alterar categoria de Mercado' }));
+    const menu = await screen.findByRole('menu');
+    expect(within(menu).getAllByRole('menuitem').map(entry => entry.textContent)).toEqual([
+      'Categoria não informada',
+      'Alimentação',
+      'Moradia',
+      'Transporte',
+      'Saúde',
+      'Lazer',
+      'Outros'
+    ]);
+    expect(within(menu).getByRole('menuitem', { name: 'Alimentação' })).toHaveClass('Mui-selected');
+
+    await user.click(within(menu).getByRole('menuitem', { name: 'Lazer' }));
+
+    expect(onClassify).toHaveBeenCalledTimes(1);
+    expect(onClassify).toHaveBeenCalledWith(expect.objectContaining({ expense_id: 10 }), 'leisure');
+  });
+
+  it('marks "Categoria não informada" as the current choice for an item without category, and nothing else', async () => {
+    const { user } = setup();
+
+    await user.click(screen.getByRole('button', { name: 'Definir categoria de Mercado' }));
+    const menu = await screen.findByRole('menu');
+
+    expect(within(menu).getByRole('menuitem', { name: 'Categoria não informada' })).toHaveClass('Mui-selected');
+    expect(within(menu).getAllByRole('menuitem').filter(entry => entry.classList.contains('Mui-selected'))).toHaveLength(1);
+  });
+
+  it('classifies with null when "Categoria não informada" is chosen', async () => {
+    const { user, onClassify } = setup(sharedItemFixture({ category: 'housing', category_label: 'Moradia' }));
+
+    await user.click(screen.getByRole('button', { name: 'Alterar categoria de Mercado' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Categoria não informada' }));
+
+    expect(onClassify).toHaveBeenCalledWith(expect.objectContaining({ expense_id: 10 }), null);
+  });
+
+  it('disables the icon while the category is being saved', () => {
+    setup(sharedItemFixture(), { classifying: true });
+
+    expect(screen.getByRole('button', { name: 'Definir categoria de Mercado' })).toBeDisabled();
+  });
+
+  it('opens the edit for a private expense through the icon, with no category menu', async () => {
+    const { user, onEdit, onClassify } = setup(personalItemFixture());
+
+    await user.click(screen.getByRole('button', { name: 'Editar Padaria' }));
+
+    expect(onEdit).toHaveBeenCalledWith(expect.objectContaining({ personal_id: 7 }));
+    expect(onClassify).not.toHaveBeenCalled();
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /categoria de/i })).not.toBeInTheDocument();
+  });
+
+  it('shows the origin, the installment and, when asked, the short date', () => {
+    setup(sharedItemFixture({ installment: { number: 2, total: 3 }, date: '2026-12-10' }), { showDate: true });
+
+    const line = screen.getByText(/parcela 2\/3/);
+    expect(line).toHaveTextContent('10 de dez.');
+    expect(line).toHaveTextContent('Casa');
+    expect(line).toHaveTextContent('parcela 2/3');
+  });
+
+  it('hides the date when not asked', () => {
+    setup(sharedItemFixture({ date: '2026-12-10' }));
+
+    expect(screen.getByText(/Casa/)).not.toHaveTextContent('dez');
+  });
+
+  it('truncates a long description instead of breaking the line', () => {
+    setup(sharedItemFixture({ description: 'Compra muito longa '.repeat(8) }));
+
+    const description = screen.getByText(/Compra muito longa/);
+    expect(description).toHaveClass('MuiTypography-noWrap');
+  });
+
+  it('does not offer a menu for a group share without an expense id, but still names its category', () => {
+    setup(sharedItemFixture({ expense_id: null, category: 'food', category_label: 'Alimentação' }));
+
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Alimentação')).toBeInTheDocument();
+  });
+});

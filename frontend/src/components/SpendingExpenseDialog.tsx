@@ -171,7 +171,7 @@ const SpendingExpenseDialog: React.FC<SpendingExpenseDialogProps> = ({
               value={category}
               onChange={event => setCategory(event.target.value as SpendingCategoryKey | '')}
             >
-              <MenuItem value="">Sem categoria</MenuItem>
+              <MenuItem value="">Categoria não informada</MenuItem>
               {categories.map(option => (
                 <MenuItem key={option.key} value={option.key}>
                   {option.label}

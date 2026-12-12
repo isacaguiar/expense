@@ -4,7 +4,7 @@ ID: 172
 Origem: conversa de 2026-12-11 sobre a tela "Gastos do mês" (item 170): os cards ocupam muito espaço e ficam ruins com muitas despesas; dois layouts foram apresentados e o usuário escolheu o A como padrão, com a opção de alternar para o B.
 Criado em: 2026-12-11
 Prioridade: MEDIA
-Status: Aberto
+Status: Concluído (feature 20261211-meus-gastos-extrato-e-por-categoria)
 
 ## Descrição
 Hoje cada gasto é um card com borda de cerca de 110px, e quase todo card de cota de grupo carrega um seletor de categoria de 180px. Com até 50 itens por página (`DEFAULT_PER_PAGE`), a tela vira uma rolagem longa e repetitiva, sem agrupamento por data, e o topo (total em card, chips de categoria, dois selects de filtro) não mostra proporção.
@@ -50,3 +50,11 @@ Quem tem muitos gastos no mês precisa achar um lançamento e ver o total por ca
 - Tabela ou barra lateral para telas largas.
 
 Tipo sugerido: frontend + backend (só o texto do rótulo; sem migration)
+
+## Resolução
+Concluído em: 2026-12-11
+Feature: docs/feature/20261211-meus-gastos-extrato-e-por-categoria/   (ao mergear o PR em `dev` ela migra para `docs/feature/concluidas/202612/` — `ADR-009`)
+Tasks: TASK-728 a TASK-746
+PRs: PR único contra `dev`, a abrir (link entra aqui depois que existir)
+
+Decisões D1 a D4 desta lista ficaram como recomendado (D1 só pela URL, D2 seção "Categoria não informada" fechada, D3 itens buscados ao abrir, D4 tabela fixa no front); o `specify.md` ainda fechou D5 (aviso de triagem em valor, não em quantidade) e D6 (traço no subtotal do dia incompleto). O item 171 continua aberto e agora depende só da linha e do seletor novos.
