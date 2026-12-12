@@ -65,9 +65,9 @@ describe('MySpending (TASK-722)', () => {
     expect(screen.queryByRole('button', { name: 'Próximo mês' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Mês anterior' })).toBeEnabled();
 
-    const subtotals = within(screen.getByLabelText('Totais por categoria'));
-    expect(subtotals.getByText('Alimentação: R$ 50,00')).toBeInTheDocument();
-    expect(subtotals.getByText('Sem categoria: R$ 100,00')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /^Totais por categoria:/ })).toBeInTheDocument();
+    expect(screen.getByText('Alimentação: R$ 50,00')).toBeInTheDocument();
+    expect(screen.getByText('Categoria não informada: R$ 100,00')).toBeInTheDocument();
     expect(screen.queryByText(/Filtro ativo/)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Limpar filtros' })).not.toBeInTheDocument();
   });
@@ -98,8 +98,8 @@ describe('MySpending (TASK-722)', () => {
     expect(lastParams()).toEqual({ month: '2026-03', page: 1, origin: 'group:1', category: 'food' });
     expect(screen.getByText('março de 2026')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Próximo mês' })).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: 'Origem' })).toHaveTextContent('Casa');
-    expect(screen.getByRole('combobox', { name: 'Categoria' })).toHaveTextContent('Alimentação');
+    expect(screen.getByRole('button', { name: /Origem: Casa/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Categoria: Alimentação/ })).toBeInTheDocument();
   });
 
   it('ignores an invalid month, origin or category in the URL', async () => {
@@ -124,8 +124,8 @@ describe('MySpending (TASK-722)', () => {
     renderAt('/meus-gastos');
     await screen.findByTestId('spending-total');
 
-    await user.click(screen.getByRole('combobox', { name: 'Origem' }));
-    await user.click(await screen.findByRole('option', { name: 'Pessoal' }));
+    await user.click(screen.getByRole('button', { name: 'Origem' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Pessoal' }));
 
     await waitFor(() => expect(lastParams()).toEqual({ month: '2026-12', page: 1, origin: 'personal' }));
     expect(screen.getByTestId('where')).toHaveTextContent('/meus-gastos?origem=personal');
@@ -138,13 +138,13 @@ describe('MySpending (TASK-722)', () => {
     expect(screen.queryByText(/Filtro ativo/)).not.toBeInTheDocument();
   });
 
-  it('filters by category, including "Sem categoria", keeping the month in the URL', async () => {
+  it('filters by category, including "Categoria não informada", keeping the month in the URL', async () => {
     const user = userEvent.setup();
     renderAt('/meus-gastos?mes=2026-11');
     await screen.findByTestId('spending-total');
 
-    await user.click(screen.getByRole('combobox', { name: 'Categoria' }));
-    await user.click(await screen.findByRole('option', { name: 'Sem categoria' }));
+    await user.click(screen.getByRole('button', { name: 'Categoria' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Categoria não informada' }));
 
     await waitFor(() => expect(lastParams()).toEqual({ month: '2026-11', page: 1, category: 'none' }));
     expect(screen.getByTestId('where')).toHaveTextContent('/meus-gastos?mes=2026-11&categoria=none');
@@ -162,15 +162,287 @@ describe('MySpending (TASK-722)', () => {
 
     expect(await screen.findByTestId('spending-total')).toHaveTextContent('R$ 50,00');
     expect(screen.getByText('Alimentação: R$ 50,00')).toBeInTheDocument();
-    expect(screen.queryByText(/Sem categoria: /)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Categoria não informada: /)).not.toBeInTheDocument();
   });
 
-  it('keeps the selected origin in the selector even when the month has no item from it', async () => {
+  it('keeps the selected origin in the chip even when the month has no item from it', async () => {
     renderAt('/meus-gastos?origem=group:99');
 
     await screen.findByTestId('spending-total');
 
-    expect(screen.getByRole('combobox', { name: 'Origem' })).toHaveTextContent('Grupo sem gastos no mês');
+    expect(screen.getByRole('button', { name: /Origem: Grupo sem gastos no mês/ })).toBeInTheDocument();
+  });
+
+  it('keeps the name of the origin in the chip while the new filter is loading', async () => {
+    const user = userEvent.setup();
+    vi.mocked(axios.get).mockResolvedValueOnce({ data: mySpendingFixture() });
+    renderAt('/meus-gastos');
+    await screen.findByTestId('spending-total');
+
+    // A resposta do filtro nunca chega: a tela fica em "carregando" com o filtro já escolhido.
+    vi.mocked(axios.get).mockReturnValue(new Promise(() => {}));
+    await user.click(screen.getByRole('button', { name: 'Origem' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Casa' }));
+
+    expect(await screen.findByRole('progressbar')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Origem: Casa/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Grupo sem gastos no mês/ })).not.toBeInTheDocument();
+  });
+
+  // --- controle de visão (TASK-740) ------------------------------------------------------------
+
+  it('opens on "Por dia" with no visao in the URL, and the control marks it pressed', async () => {
+    renderAt('/meus-gastos');
+    await screen.findByTestId('spending-total');
+
+    const group = screen.getByRole('group', { name: 'Visão dos gastos' });
+    expect(within(group).getByRole('button', { name: 'Por dia' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(group).getByRole('button', { name: 'Por categoria' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByTestId('where')).toHaveTextContent(/^\/meus-gastos$/);
+  });
+
+  it('keeps "Por categoria" from ?visao=categoria, and any other value opens "Por dia"', async () => {
+    const first = renderAt('/meus-gastos?visao=categoria');
+    await screen.findByTestId('spending-total');
+    expect(screen.getByRole('button', { name: 'Por categoria' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Por dia' })).toHaveAttribute('aria-pressed', 'false');
+    first.unmount();
+
+    renderAt('/meus-gastos?visao=x');
+    await screen.findByTestId('spending-total');
+    expect(screen.getByRole('button', { name: 'Por dia' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('switches the view through the URL without touching the month or the filters, and "Por dia" drops the parameter', async () => {
+    const user = userEvent.setup();
+    renderAt('/meus-gastos?mes=2026-11&origem=group:1&categoria=food');
+    await screen.findByTestId('spending-total');
+
+    await user.click(screen.getByRole('button', { name: 'Por categoria' }));
+
+    expect(screen.getByTestId('where')).toHaveTextContent('/meus-gastos?mes=2026-11&origem=group%3A1&categoria=food&visao=categoria');
+    expect(screen.getByRole('button', { name: 'Por categoria' })).toHaveAttribute('aria-pressed', 'true');
+
+    await user.click(screen.getByRole('button', { name: 'Por dia' }));
+
+    expect(screen.getByTestId('where')).toHaveTextContent(/^\/meus-gastos\?mes=2026-11&origem=group%3A1&categoria=food$/);
+    expect(screen.getByRole('button', { name: 'Por dia' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('does not unselect the view when the pressed button is clicked again', async () => {
+    const user = userEvent.setup();
+    renderAt('/meus-gastos?visao=categoria');
+    await screen.findByTestId('spending-total');
+
+    await user.click(screen.getByRole('button', { name: 'Por categoria' }));
+
+    expect(screen.getByRole('button', { name: 'Por categoria' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('where')).toHaveTextContent('visao=categoria');
+  });
+
+  it('keeps the view when the month changes', async () => {
+    const user = userEvent.setup();
+    renderAt('/meus-gastos?visao=categoria');
+    await screen.findByTestId('spending-total');
+
+    await user.click(screen.getByRole('button', { name: 'Mês anterior' }));
+
+    expect(screen.getByTestId('where')).toHaveTextContent('/meus-gastos?visao=categoria&mes=2026-11');
+    expect(screen.getByRole('button', { name: 'Por categoria' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  // --- visão "Por categoria" (TASK-742) ---------------------------------------------------------
+
+  type GetConfig = { params: Record<string, unknown> };
+  /** O topo (sem `category`) devolve o mês; cada seção (com `category`) devolve os itens dela. */
+  const byCategoryApi = (sections: Record<string, ReturnType<typeof mySpendingFixture>>, top = mySpendingFixture()) => {
+    vi.mocked(axios.get).mockImplementation(async (_url: string, config?: unknown) => {
+      const params = (config as GetConfig).params;
+      const category = params.category as string | undefined;
+      return { data: category ? sections[category] ?? mySpendingFixture({ items: [], total_items: 0 }) : top };
+    });
+  };
+  const sectionHeader = (name: RegExp) => screen.getByRole('button', { name });
+  const calls = () => vi.mocked(axios.get).mock.calls.map(call => (call[1] as GetConfig).params);
+
+  it('lists the sections in order, opens only the largest and asks the API for its items with the screen origin', async () => {
+    // O topo vem com mais páginas por carregar: nesta visão o botão do modo "Por dia" não existe.
+    byCategoryApi(
+      { none: mySpendingFixture({ items: [sharedItemFixture()], total_items: 1 }) },
+      mySpendingFixture({ total_items: 9 })
+    );
+    renderAt('/meus-gastos?visao=categoria&origem=personal');
+
+    await screen.findByText('Mercado');
+
+    const headers = screen.getAllByRole('button').filter(button => button.hasAttribute('aria-controls'));
+    expect(headers.map(button => button.textContent?.replace(/R\$.*/, '').trim())).toEqual([
+      'Alimentação',
+      'Categoria não informada'
+    ]);
+    expect(headers.map(button => button.getAttribute('aria-expanded'))).toEqual(['false', 'true']);
+    expect(calls()).toEqual([
+      { month: '2026-12', page: 1, origin: 'personal' },
+      { month: '2026-12', page: 1, origin: 'personal', category: 'none' }
+    ]);
+    // A lista do modo "Por dia" não aparece junto.
+    expect(screen.queryByRole('group', { name: 'Gastos do mês' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Carregar mais' })).not.toBeInTheDocument();
+  });
+
+  it('opens another section with one query that carries its category', async () => {
+    const user = userEvent.setup();
+    byCategoryApi({
+      none: mySpendingFixture({ items: [sharedItemFixture()], total_items: 1 }),
+      food: mySpendingFixture({ items: [personalItemFixture()], total_items: 1 })
+    });
+    renderAt('/meus-gastos?visao=categoria');
+    await screen.findByText('Mercado');
+
+    await user.click(sectionHeader(/^Alimentação/));
+
+    expect(await screen.findByText('Padaria')).toBeInTheDocument();
+    expect(calls().filter(params => params.category === 'food')).toEqual([{ month: '2026-12', page: 1, category: 'food' }]);
+  });
+
+  it('"Classificar" filters the screen by "Categoria não informada" through the URL', async () => {
+    const user = userEvent.setup();
+    byCategoryApi({ none: mySpendingFixture({ items: [sharedItemFixture()], total_items: 1 }) });
+    renderAt('/meus-gastos?visao=categoria&mes=2026-11');
+    await screen.findByText('R$ 100,00 sem categoria');
+
+    await user.click(screen.getByRole('button', { name: 'Classificar' }));
+
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('categoria=none'));
+    expect(screen.getByTestId('where')).toHaveTextContent('visao=categoria');
+    expect(screen.getByTestId('where')).toHaveTextContent('mes=2026-11');
+  });
+
+  it('after classifying inside a section, reloads the top and the open sections (the reload signal)', async () => {
+    const user = userEvent.setup();
+    vi.mocked(axios.put).mockResolvedValue({ data: { expense_id: 10, category: 'housing', category_label: 'Moradia' } });
+    byCategoryApi({ none: mySpendingFixture({ items: [sharedItemFixture()], total_items: 1 }) });
+    renderAt('/meus-gastos?visao=categoria');
+    await screen.findByText('Mercado');
+    expect(axios.get).toHaveBeenCalledTimes(2);
+
+    await user.click(screen.getByRole('button', { name: 'Definir categoria de Mercado' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Moradia' }));
+
+    await waitFor(() => expect(axios.put).toHaveBeenCalledTimes(1));
+    // Topo uma vez e a seção aberta uma vez: 2 consultas novas.
+    await waitFor(() => expect(axios.get).toHaveBeenCalledTimes(4));
+    expect(calls().slice(2).map(params => params.category)).toEqual(expect.arrayContaining([undefined, 'none']));
+  });
+
+  it('does not refetch a section that was never opened after an action', async () => {
+    const user = userEvent.setup();
+    vi.mocked(axios.put).mockResolvedValue({ data: { expense_id: 10, category: 'housing', category_label: 'Moradia' } });
+    byCategoryApi({ none: mySpendingFixture({ items: [sharedItemFixture()], total_items: 1 }) });
+    renderAt('/meus-gastos?visao=categoria');
+    await screen.findByText('Mercado');
+
+    await user.click(screen.getByRole('button', { name: 'Definir categoria de Mercado' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Moradia' }));
+    await waitFor(() => expect(axios.get).toHaveBeenCalledTimes(4));
+
+    expect(calls().some(params => params.category === 'food')).toBe(false);
+  });
+
+  it('refetches the sections when the month changes', async () => {
+    const user = userEvent.setup();
+    byCategoryApi({ none: mySpendingFixture({ items: [sharedItemFixture()], total_items: 1 }) });
+    renderAt('/meus-gastos?visao=categoria');
+    await screen.findByText('Mercado');
+
+    await user.click(screen.getByRole('button', { name: 'Mês anterior' }));
+
+    await waitFor(() =>
+      expect(calls().some(params => params.month === '2026-11' && params.category === 'none')).toBe(true)
+    );
+  });
+
+  it('leaves the "load more" failure of "Por dia" behind when the view changes', async () => {
+    const user = userEvent.setup();
+    vi.mocked(axios.get)
+      .mockResolvedValueOnce({
+        data: mySpendingFixture({ items: [personalItemFixture(), sharedItemFixture()], total_items: 3, per_page: 2 })
+      })
+      .mockRejectedValueOnce(new Error('Network Error'))
+      .mockResolvedValue({ data: mySpendingFixture() });
+    renderAt('/meus-gastos');
+    await user.click(await screen.findByRole('button', { name: 'Carregar mais' }));
+    expect(await screen.findByText('Falha ao carregar mais gastos.')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Por categoria' }));
+
+    expect(screen.queryByText('Falha ao carregar mais gastos.')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Tentar novamente' })).not.toBeInTheDocument();
+  });
+
+  it('shows the empty message in this view too', async () => {
+    vi.mocked(axios.get).mockResolvedValue({
+      data: mySpendingFixture({ items: [], total: 0, total_items: 0, by_category: [], origins: [] })
+    });
+    renderAt('/meus-gastos?visao=categoria');
+
+    expect(await screen.findByText('Você ainda não tem gastos neste mês.')).toBeInTheDocument();
+  });
+
+  // --- largura e estados nas duas visões (TASK-743) ---------------------------------------------
+
+  it.each([
+    ['Por dia', '/meus-gastos'],
+    ['Por categoria', '/meus-gastos?visao=categoria']
+  ])('limits the content to 720px, centered, in "%s"', async (_name, entry) => {
+    renderAt(entry);
+    await screen.findByTestId('spending-total');
+
+    const content = screen.getByTestId('my-spending-content');
+    expect(content).toHaveStyle({ maxWidth: '720px', width: '100%', marginLeft: 'auto', marginRight: 'auto' });
+    // Sem `contain: inline-size` uma descrição longa alarga o <main> do shell e a tela rola na horizontal (achado da TASK-745).
+    expect(getComputedStyle(content).getPropertyValue('contain')).toBe('inline-size');
+    expect(within(content).getByTestId('spending-total')).toBeInTheDocument();
+    expect(within(content).getByRole('button', { name: 'Adicionar despesa' })).toBeInTheDocument();
+  });
+
+  it.each([
+    ['Por dia', ''],
+    ['Por categoria', '?visao=categoria']
+  ])('shows the empty message and no list in "%s", with or without a filter', async (_name, query) => {
+    vi.mocked(axios.get).mockResolvedValue({
+      data: mySpendingFixture({ items: [], total: 0, total_items: 0, by_category: [], origins: [] })
+    });
+    const first = renderAt(`/meus-gastos${query}`);
+    expect(await screen.findByText('Você ainda não tem gastos neste mês.')).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Gastos do mês' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
+    first.unmount();
+
+    renderAt(`/meus-gastos${query}${query ? '&' : '?'}origem=personal`);
+    expect(await screen.findByText('Nenhum gasto com esse filtro neste mês.')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['Por dia', ''],
+    ['Por categoria', '?visao=categoria']
+  ])('shows the loading indicator and then the error with "Tentar novamente" in "%s"', async (_name, query) => {
+    const user = userEvent.setup();
+    let rejectGet: (reason: unknown) => void = () => {};
+    vi.mocked(axios.get)
+      .mockReturnValueOnce(new Promise((_resolve, reject) => (rejectGet = reject)))
+      .mockResolvedValue({ data: mySpendingFixture() });
+    renderAt(`/meus-gastos${query}`);
+
+    expect(await screen.findByRole('progressbar')).toBeInTheDocument();
+    rejectGet(new Error('Network Error'));
+    expect(await screen.findByText('Falha ao carregar seus gastos.')).toBeInTheDocument();
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Tentar novamente' }));
+
+    expect(await screen.findByTestId('spending-total')).toBeInTheDocument();
+    expect(screen.queryByText('Falha ao carregar seus gastos.')).not.toBeInTheDocument();
   });
 
   // --- lista, estados e paginação (TASK-723) ---------------------------------------------------
@@ -205,21 +477,50 @@ describe('MySpending (TASK-722)', () => {
 
     renderAt('/meus-gastos');
 
-    const list = await screen.findByRole('list', { name: 'Gastos do mês' });
+    const list = await screen.findByRole('group', { name: 'Gastos do mês' });
     const rows = within(list).getAllByRole('listitem');
     expect(rows).toHaveLength(2);
+    // Um título por dia, do mais novo ao mais velho, com o subtotal do dia.
+    expect(within(list).getAllByRole('heading', { level: 3 }).map(heading => heading.textContent)).toEqual([
+      '05 de dez.',
+      '02 de dez.'
+    ]);
+    expect(screen.getByTestId('day-subtotal-2026-12-05')).toHaveTextContent('R$ 50,00');
+    expect(screen.getByTestId('day-subtotal-2026-12-02')).toHaveTextContent('R$ 40,00');
 
     expect(within(rows[0]).getByText('Padaria')).toBeInTheDocument();
-    expect(within(rows[0]).getByText('R$ 50,00')).toBeInTheDocument();
-    expect(within(rows[0]).getByText('Pessoal')).toBeInTheDocument();
-    expect(within(rows[0]).getByText('Alimentação')).toBeInTheDocument();
-    expect(rows[0]).toHaveTextContent('05');
+    expect(rows[0]).toHaveTextContent('R$ 50,00');
+    expect(rows[0]).toHaveTextContent('Pessoal');
+    expect(rows[0]).toHaveTextContent('Alimentação');
 
     expect(within(rows[1]).getByText('Sofá')).toBeInTheDocument();
-    expect(within(rows[1]).getByText('R$ 40,00')).toBeInTheDocument();
-    expect(within(rows[1]).getByText('Casa')).toBeInTheDocument();
-    expect(within(rows[1]).getByText('Sem categoria')).toBeInTheDocument();
-    expect(rows[1]).toHaveTextContent('Parcela 2/3');
+    expect(rows[1]).toHaveTextContent('R$ 40,00');
+    expect(rows[1]).toHaveTextContent('Casa');
+    expect(rows[1]).toHaveTextContent('Categoria não informada');
+    expect(rows[1]).toHaveTextContent('parcela 2/3');
+  });
+
+  it('shows a dash for the last day while more pages exist, and the subtotal once everything is loaded', async () => {
+    const user = userEvent.setup();
+    const extra = personalItemFixture({ key: 'p:8', personal_id: 8, description: 'Café', amount: 5, date: '2026-12-03' });
+    vi.mocked(axios.get)
+      .mockResolvedValueOnce({
+        data: mySpendingFixture({ items: [personalItemFixture(), sharedItemFixture()], total_items: 3, per_page: 2 })
+      })
+      .mockResolvedValueOnce({
+        data: mySpendingFixture({ items: [extra], total_items: 3, per_page: 2, page: 2 })
+      });
+
+    renderAt('/meus-gastos');
+    await screen.findByRole('group', { name: 'Gastos do mês' });
+
+    expect(screen.getByTestId('day-subtotal-2026-12-05')).toHaveTextContent('R$ 50,00');
+    expect(screen.getByTestId('day-subtotal-2026-12-03')).toHaveTextContent('—');
+    expect(screen.getByTestId('day-subtotal-2026-12-03')).not.toHaveTextContent('R$');
+
+    await user.click(screen.getByRole('button', { name: 'Carregar mais' }));
+
+    await waitFor(() => expect(screen.getByTestId('day-subtotal-2026-12-03')).toHaveTextContent('R$ 105,00'));
   });
 
   it('shows the error with "Tentar novamente", which fetches the month again (CA-09)', async () => {
@@ -276,7 +577,7 @@ describe('MySpending (TASK-722)', () => {
       });
 
     renderAt('/meus-gastos');
-    await screen.findByRole('list', { name: 'Gastos do mês' });
+    await screen.findByRole('group', { name: 'Gastos do mês' });
     expect(screen.getAllByRole('listitem')).toHaveLength(2);
 
     await user.click(screen.getByRole('button', { name: 'Carregar mais' }));
@@ -299,7 +600,7 @@ describe('MySpending (TASK-722)', () => {
       .mockRejectedValueOnce(new Error('Network Error'));
 
     renderAt('/meus-gastos');
-    await screen.findByRole('list', { name: 'Gastos do mês' });
+    await screen.findByRole('group', { name: 'Gastos do mês' });
 
     await user.click(screen.getByRole('button', { name: 'Carregar mais' }));
 
@@ -341,6 +642,25 @@ describe('MySpending (TASK-722)', () => {
     expect(body).toEqual({ description: 'Mercado', date: '2026-12-10', amount: 12.5, category: null });
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(axios.get).toHaveBeenCalledTimes(2);
+  });
+
+  it('offers "Categoria não informada" in the dialog and sends category null when none is picked', async () => {
+    const user = userEvent.setup();
+    vi.mocked(axios.post).mockResolvedValue(personalSaved({ date: '2026-12-10' }));
+    renderAt('/meus-gastos');
+    await screen.findByTestId('spending-total');
+
+    await user.click(screen.getByRole('button', { name: 'Adicionar despesa' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Adicionar despesa' });
+    await user.click(within(dialog).getByRole('combobox', { name: 'Categoria' }));
+    expect(await screen.findByRole('option', { name: 'Categoria não informada' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+
+    fillForm({ description: 'Padaria', amount: '12,50', date: '2026-12-10' });
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+
+    await waitFor(() => expect(axios.post).toHaveBeenCalled());
+    expect(vi.mocked(axios.post).mock.calls[0][1]).toMatchObject({ description: 'Padaria', category: null });
   });
 
   it('clears the filters when a new expense is created, so it does not vanish from the list', async () => {
@@ -497,12 +817,14 @@ describe('MySpending (TASK-722)', () => {
 
   // --- categoria dos itens de grupo (TASK-725) -------------------------------------------------
 
-  it('gives a group share a category select and a personal expense none', async () => {
+  it('gives a group share a category menu on its icon and a personal expense the edit', async () => {
     renderAt('/meus-gastos');
     await screen.findByTestId('spending-total');
 
-    expect(screen.getByRole('combobox', { name: 'Categoria de Mercado' })).toBeInTheDocument();
-    expect(screen.queryByRole('combobox', { name: 'Categoria de Padaria' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Definir categoria de Mercado' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /categoria de Padaria/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Editar Padaria' })).toBeInTheDocument();
+    expect(screen.queryAllByRole('combobox', { name: /Categoria de/ })).toEqual([]);
   });
 
   it('changes the category through the route, then reloads so the item and the totals come from the server', async () => {
@@ -523,21 +845,39 @@ describe('MySpending (TASK-722)', () => {
       })
     });
 
-    await user.click(screen.getByRole('combobox', { name: 'Categoria de Mercado' }));
-    await user.click(await screen.findByRole('option', { name: 'Moradia' }));
+    await user.click(screen.getByRole('button', { name: 'Definir categoria de Mercado' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Moradia' }));
 
     await waitFor(() => expect(axios.put).toHaveBeenCalledTimes(1));
     const [url, body] = vi.mocked(axios.put).mock.calls[0];
     expect(url).toMatch(/\/api\/me\/spending\/classifications\/10$/);
     expect(body).toEqual({ category: 'housing' });
 
-    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Categoria de Mercado' })).toHaveTextContent('Moradia'));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Alterar categoria de Mercado' })).toBeInTheDocument());
+    expect(screen.getByText('Mercado').closest('li')).toHaveTextContent('Moradia');
     expect(screen.getByText('Moradia: R$ 100,00')).toBeInTheDocument();
-    expect(screen.queryByText('Sem categoria: R$ 100,00')).not.toBeInTheDocument();
+    expect(screen.queryByText('Categoria não informada: R$ 100,00')).not.toBeInTheDocument();
     expect(axios.get).toHaveBeenCalledTimes(2);
   });
 
-  it('removes the category with "Sem categoria", sending null', async () => {
+  it('disables only the icon of the row being classified while the request is pending', async () => {
+    const user = userEvent.setup();
+    let resolvePut: (value: unknown) => void = () => {};
+    vi.mocked(axios.put).mockReturnValue(new Promise(resolve => (resolvePut = resolve)));
+    renderAt('/meus-gastos');
+    await screen.findByTestId('spending-total');
+
+    await user.click(screen.getByRole('button', { name: 'Definir categoria de Mercado' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Moradia' }));
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Definir categoria de Mercado' })).toBeDisabled());
+    expect(screen.getByRole('button', { name: 'Editar Padaria' })).toBeEnabled();
+
+    resolvePut({ data: { expense_id: 10, category: 'housing', category_label: 'Moradia' } });
+    await waitFor(() => expect(axios.get).toHaveBeenCalledTimes(2));
+  });
+
+  it('removes the category with "Categoria não informada", sending "none"', async () => {
     const user = userEvent.setup();
     vi.mocked(axios.get).mockResolvedValue({
       data: mySpendingFixture({
@@ -545,16 +885,16 @@ describe('MySpending (TASK-722)', () => {
       })
     });
     vi.mocked(axios.put).mockResolvedValue({
-      data: { expense_id: 10, category: null, category_label: 'Sem categoria' }
+      data: { expense_id: 10, category: null, category_label: 'Categoria não informada' }
     });
     renderAt('/meus-gastos');
     await screen.findByTestId('spending-total');
 
-    await user.click(screen.getByRole('combobox', { name: 'Categoria de Mercado' }));
-    await user.click(await screen.findByRole('option', { name: 'Sem categoria' }));
+    await user.click(screen.getByRole('button', { name: 'Alterar categoria de Mercado' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Categoria não informada' }));
 
     await waitFor(() => expect(axios.put).toHaveBeenCalledTimes(1));
-    expect(vi.mocked(axios.put).mock.calls[0][1]).toEqual({ category: null });
+    expect(vi.mocked(axios.put).mock.calls[0][1]).toEqual({ category: 'none' });
   });
 
   it('puts the item back on its previous category and shows the error when the change fails', async () => {
@@ -568,13 +908,13 @@ describe('MySpending (TASK-722)', () => {
     renderAt('/meus-gastos');
     await screen.findByTestId('spending-total');
 
-    await user.click(screen.getByRole('combobox', { name: 'Categoria de Mercado' }));
-    await user.click(await screen.findByRole('option', { name: 'Moradia' }));
+    await user.click(screen.getByRole('button', { name: 'Alterar categoria de Mercado' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Moradia' }));
 
     expect(await screen.findByText('Não foi possível trocar a categoria.')).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: 'Categoria de Mercado' })).toHaveTextContent('Lazer');
+    expect(screen.getByText('Mercado').closest('li')).toHaveTextContent('Lazer');
     expect(axios.get).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('combobox', { name: 'Categoria de Mercado' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Alterar categoria de Mercado' })).toBeEnabled();
   });
 
   it('shows the server message when the expense can no longer be classified (404 of an old sealed cycle)', async () => {
@@ -583,10 +923,10 @@ describe('MySpending (TASK-722)', () => {
     renderAt('/meus-gastos');
     await screen.findByTestId('spending-total');
 
-    await user.click(screen.getByRole('combobox', { name: 'Categoria de Mercado' }));
-    await user.click(await screen.findByRole('option', { name: 'Moradia' }));
+    await user.click(screen.getByRole('button', { name: 'Definir categoria de Mercado' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Moradia' }));
 
     expect(await screen.findByText('Despesa não encontrada.')).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: 'Categoria de Mercado' })).toHaveTextContent('Sem categoria');
+    expect(screen.getByText('Mercado').closest('li')).toHaveTextContent('Categoria não informada');
   });
 });

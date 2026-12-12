@@ -88,7 +88,7 @@ describe('useSpendingActions', () => {
   it('classifies with PUT /api/me/spending/classifications/{expenseId}, and null removes it', async () => {
     vi.mocked(axios.put)
       .mockResolvedValueOnce({ data: { expense_id: 10, category: 'housing', category_label: 'Moradia' } })
-      .mockResolvedValueOnce({ data: { expense_id: 10, category: null, category_label: 'Sem categoria' } });
+      .mockResolvedValueOnce({ data: { expense_id: 10, category: null, category_label: 'Categoria não informada' } });
     const { result } = renderHook(() => useSpendingActions());
 
     let first: unknown;
@@ -99,11 +99,29 @@ describe('useSpendingActions', () => {
     });
 
     expect(first).toEqual({ expense_id: 10, category: 'housing', category_label: 'Moradia' });
-    expect(second).toEqual({ expense_id: 10, category: null, category_label: 'Sem categoria' });
+    expect(second).toEqual({ expense_id: 10, category: null, category_label: 'Categoria não informada' });
     const calls = vi.mocked(axios.put).mock.calls;
     expect(calls[0][0]).toMatch(/\/api\/me\/spending\/classifications\/10$/);
     expect(calls[0][1]).toEqual({ category: 'housing' });
     expect(calls[1][1]).toEqual({ category: null });
+  });
+
+  it('sends "none" as the string and null as null, so a blank choice and "back to the suggestion" never mix up', async () => {
+    vi.mocked(axios.put)
+      .mockResolvedValueOnce({ data: { expense_id: 10, category: null, category_label: 'Categoria não informada' } })
+      .mockResolvedValueOnce({ data: { expense_id: 10, category: 'food', category_label: 'Alimentação' } });
+    const { result } = renderHook(() => useSpendingActions());
+
+    let back: unknown;
+    await act(async () => {
+      await result.current.classify(10, 'none');
+      back = await result.current.classify(10, null);
+    });
+
+    const calls = vi.mocked(axios.put).mock.calls;
+    expect(calls[0][1]).toEqual({ category: 'none' });
+    expect(calls[1][1]).toEqual({ category: null });
+    expect(back).toEqual({ expense_id: 10, category: 'food', category_label: 'Alimentação' });
   });
 
   it('shows the first validation message of the server and returns null, then repeats', async () => {

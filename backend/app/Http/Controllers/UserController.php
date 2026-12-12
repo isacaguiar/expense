@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Support\AvatarStorage;
+use App\Support\PixKey;
+use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
@@ -10,12 +12,16 @@ use Illuminate\Support\Facades\Validator;
 class UserController extends Controller
 {
     /**
-     * Atualiza a chave Pix do usuário autenticado
+     * Atualiza a chave Pix do usuário autenticado. A chave só é aceita na forma limpa (CPF e CNPJ só dígitos, celular
+     * `+55…`, e-mail e chave aleatória em minúsculas) e é gravada normalizada. Gravar por aqui é um ato explícito:
+     * valida sempre, mesmo repetindo uma chave antiga inválida.
      */
     public function atualizarPix(Request $request)
     {
+        $this->normalizePixInput($request);
+
         $validator = Validator::make($request->all(), [
-            'pix' => 'required|string|max:100',
+            'pix' => ['required', 'string', 'max:100', $this->pixKeyRule(null)],
         ]);
 
         if ($validator->fails()) {
@@ -24,7 +30,7 @@ class UserController extends Controller
 
         $user = $request->user(); // Recupera o usuário autenticado
 
-        $user->pix = $request->pix;
+        $user->pix = $request->input('pix');
         $user->save();
 
         return response()->json([
@@ -34,16 +40,20 @@ class UserController extends Controller
     }
 
     /**
-     * Atualiza os dados de perfil (nome, e-mail, pix, whatsapp) do usuário autenticado
+     * Atualiza os dados de perfil (nome, e-mail, pix, whatsapp) do usuário autenticado. A chave Pix só é validada
+     * quando mudou em relação à gravada: o perfil reenvia a chave inteira, e quem tem uma chave antiga inválida
+     * precisa poder trocar só o nome (a correção da chave é pressionada pelo aviso do topo).
      */
     public function updateProfile(Request $request)
     {
         $user = $request->user();
 
+        $this->normalizePixInput($request);
+
         $validator = Validator::make($request->all(), [
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255|unique:ex_users,email,'.$user->id,
-            'pix' => 'nullable|string|max:100',
+            'pix' => ['nullable', 'string', 'max:100', $this->pixKeyRule(PixKey::normalize($user->pix))],
             'whatsapp' => 'nullable|string|regex:/^\(\d{2}\) 9\d{4}-\d{4}$/',
             'notify_whatsapp' => 'boolean',
         ]);
@@ -54,7 +64,7 @@ class UserController extends Controller
 
         $user->name = $request->name;
         $user->email = $request->email;
-        $user->pix = $request->pix;
+        $user->pix = $request->input('pix');
         $user->whatsapp = $request->whatsapp;
         $user->notify_whatsapp = $request->boolean('notify_whatsapp');
         $user->save();
@@ -64,9 +74,45 @@ class UserController extends Controller
             'name' => $user->name,
             'email' => $user->email,
             'pix' => $user->pix,
+            // O aviso do topo some ao salvar o perfil, sem nova chamada a `/api/me`. Quem trocou só o nome e mantém
+            // uma chave antiga inválida segue `invalid` (a P2 deixa salvar, mas não finge que a chave está certa).
+            'pix_status' => PixKey::status($user->pix),
             'whatsapp' => $user->whatsapp,
             'notify_whatsapp' => $user->notify_whatsapp,
         ]);
+    }
+
+    /**
+     * Troca o `pix` do pedido pela forma normalizada (`PixKey::normalize`) antes da validação, para o que é validado
+     * ser o mesmo que é gravado. Um valor que não é texto (array, por exemplo) fica como veio: a regra `string`
+     * devolve o `422`, em vez de um `TypeError` (500) ao normalizar.
+     */
+    private function normalizePixInput(Request $request): void
+    {
+        $pix = $request->input('pix');
+
+        if ($pix === null || is_string($pix)) {
+            $request->merge(['pix' => PixKey::normalize($pix)]);
+        }
+    }
+
+    /**
+     * Regra de validação da chave Pix. `$unchangedValue` é a chave hoje gravada, já normalizada: se o valor enviado
+     * é igual a ela, não é revalidado. `null` (nenhuma chave gravada, ou a rota que sempre valida) revalida sempre,
+     * porque um valor enviado nunca é `null` quando a regra roda.
+     */
+    private function pixKeyRule(?string $unchangedValue): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail) use ($unchangedValue): void {
+            // Fora de texto, quem reclama é a regra `string`; o Laravel segue para as regras seguintes mesmo assim.
+            if (! is_string($value) || $value === $unchangedValue) {
+                return;
+            }
+
+            if (! PixKey::isValid($value)) {
+                $fail('A chave Pix não é válida. Informe um CPF, CNPJ, celular (+55…), e-mail ou chave aleatória.');
+            }
+        };
     }
 
     /**

@@ -4,6 +4,7 @@ import axios from 'axios';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import SimpleShellLayout from './SimpleShellLayout';
+import Profile from '../pages/Profile';
 
 vi.mock('axios');
 
@@ -271,5 +272,127 @@ describe('SimpleShellLayout', () => {
       expect(axios.post).toHaveBeenCalledWith(expect.stringContaining('/api/logout'), null, expect.anything());
       expect(localStorage.getItem('accessToken')).toBeNull();
     });
+  });
+});
+
+// Aviso da chave Pix inválida no topo (feature 20261211-chave-pix-tipada-e-crc, TASK-760): o shell lê o `pix_status` da
+// mesma chamada de `GET /api/me` que já faz e põe o PixKeyAlert entre o cabeçalho e a página.
+describe('SimpleShellLayout: aviso da chave Pix', () => {
+  const WARNING = 'Sua chave Pix precisa de revisão: do jeito que está, o pagamento por QR Code pode falhar.';
+
+  const renderShell = (meData: Record<string, unknown>, path = '/meus-grupos') => {
+    vi.mocked(axios.get).mockImplementation((url: string) =>
+      url.includes('/api/me') ? Promise.resolve({ data: meData }) : Promise.reject(new Error(`unexpected GET ${url}`))
+    );
+
+    return render(
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route element={<SimpleShellLayout />}>
+            <Route path='/meus-grupos' element={<div>Conteúdo Dashboard</div>} />
+            <Route path='/profile' element={<div>Conteúdo Perfil</div>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    );
+  };
+
+  beforeEach(() => {
+    vi.mocked(axios.get).mockReset();
+    localStorage.setItem('accessToken', 'a-token');
+    sessionStorage.clear();
+  });
+
+  it('shows the alert between the header and the page content when the key is invalid, without a second /api/me call', async () => {
+    renderShell({ ...currentUser, pix_status: 'invalid' });
+
+    const alert = await screen.findByText(WARNING);
+    const header = screen.getByRole('heading', { name: 'Meus Grupos' });
+    const content = screen.getByText('Conteúdo Dashboard');
+
+    expect(header.compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(alert.compareDocumentPosition(content) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(vi.mocked(axios.get).mock.calls.filter(([url]) => String(url).includes('/api/me'))).toHaveLength(1);
+  });
+
+  it.each([['ok'], ['none'], [undefined]])('does not show the alert when pix_status is %s', async status => {
+    renderShell(status === undefined ? currentUser : { ...currentUser, pix_status: status });
+
+    await screen.findByText('QA Simple Usuario');
+
+    expect(screen.queryByText(WARNING)).not.toBeInTheDocument();
+  });
+
+  it('does not show the alert on the profile page, where the field warns already', async () => {
+    renderShell({ ...currentUser, pix_status: 'invalid' }, '/profile');
+
+    await screen.findByText('QA Simple Usuario');
+
+    expect(screen.getByText('Conteúdo Perfil')).toBeInTheDocument();
+    expect(screen.queryByText(WARNING)).not.toBeInTheDocument();
+  });
+});
+
+// O perfil mora dentro do shell simples e avisa dele depois de salvar (TASK-761): como o aviso do topo fica escondido em
+// /profile, o que importa é que ele não volte nas outras páginas com a chave já corrigida, sem o shell reler `/api/me`.
+describe('SimpleShellLayout: o aviso da chave some depois de salvar o perfil', () => {
+  const WARNING = 'Sua chave Pix precisa de revisão: do jeito que está, o pagamento por QR Code pode falhar.';
+  const meWithOldKey = {
+    ...currentUser,
+    pix: '71999999999',
+    pix_status: 'invalid',
+    whatsapp: null,
+    notify_whatsapp: false,
+    avatar_url: null,
+  };
+
+  beforeEach(() => {
+    vi.mocked(axios.get).mockReset();
+    vi.mocked(axios.get).mockImplementation((url: string) =>
+      url.includes('/api/me') ? Promise.resolve({ data: meWithOldKey }) : Promise.reject(new Error(`unexpected GET ${url}`))
+    );
+    vi.mocked(axios.put).mockReset();
+    vi.mocked(axios.put).mockResolvedValue({ data: { message: 'ok', pix_status: 'ok' } });
+    localStorage.setItem('accessToken', 'a-token');
+    sessionStorage.clear();
+  });
+
+  it('does not warn on the other pages after the key is fixed in the profile, and does not ask /api/me again', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/meus-grupos']}>
+        <Routes>
+          <Route element={<SimpleShellLayout />}>
+            <Route path='/meus-grupos' element={<div>Conteúdo Dashboard</div>} />
+            <Route path='/profile' element={<Profile />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    );
+
+    // a chave antiga é inválida: o aviso aparece fora do perfil
+    expect(await screen.findByText(WARNING)).toBeInTheDocument();
+
+    // no perfil o aviso do topo some (o campo avisa); escolhe o tipo e salva ("Configurações" já abre sozinho em /meus-grupos)
+    await user.click(screen.getByRole('link', { name: 'Minha Conta' }));
+    await screen.findByText('Chave atual: 71999999999');
+    expect(screen.queryByText(WARNING)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('combobox', { name: /^Tipo da chave/ }));
+    await user.click(await screen.findByRole('option', { name: 'Celular' }));
+    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+    expect(await screen.findByText('Perfil atualizado com sucesso.')).toBeInTheDocument();
+    expect(axios.put).toHaveBeenCalledWith(
+      expect.stringContaining('/api/user/profile'),
+      expect.objectContaining({ pix: '+5571999999999' }),
+      expect.anything()
+    );
+
+    // de volta a outra página, o aviso não reaparece
+    await user.click(screen.getByRole('link', { name: 'Meus Grupos' }));
+    expect(await screen.findByText('Conteúdo Dashboard')).toBeInTheDocument();
+    expect(screen.queryByText(WARNING)).not.toBeInTheDocument();
+
+    // só as duas leituras de /api/me que já havia: a do shell e a do próprio perfil
+    expect(vi.mocked(axios.get).mock.calls.filter(([url]) => String(url).includes('/api/me'))).toHaveLength(2);
   });
 });

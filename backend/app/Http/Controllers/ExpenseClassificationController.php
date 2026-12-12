@@ -17,6 +17,9 @@ use Illuminate\Http\JsonResponse;
  * é membro vivo de um grupo vivo e participante do rateio da despesa; despesa de outro grupo, em que o
  * usuário não participa, excluída ou inexistente responde o mesmo 404, para não confirmar a existência do
  * alheio. Nada é escrito em log.
+ *
+ * `category`: uma chave grava a escolha; `"none"` grava em branco de propósito; `null` apaga a linha e volta à
+ * sugerida da despesa. A resposta traz a categoria **efetiva** depois da chamada.
  */
 class ExpenseClassificationController extends Controller
 {
@@ -32,11 +35,17 @@ class ExpenseClassificationController extends Controller
             ->find($expenseId);
         abort_unless($expense, 404, 'Despesa não encontrada.');
 
-        $category = $request->validated()['category'];
+        $requested = $request->validated()['category'];
 
-        if ($category === null) {
+        if ($requested === null) {
+            // Volta à sugerida da despesa (ou a nada, se ela não tem): apaga a linha do usuário.
             ExpenseClassification::where('user_id', $user->id)->where('expense_id', $expense->id)->delete();
+            $category = SpendingCategory::isValid($expense->suggested_category) ? $expense->suggested_category : null;
         } else {
+            // `none` grava a linha em branco: o usuário deixou a despesa sem categoria de propósito, e isso vence
+            // a sugerida (feature 20261211-categoria-sugerida-da-despesa, plan §4, D5 e D6).
+            $category = $requested === SpendingCategory::NONE ? null : $requested;
+
             ExpenseClassification::updateOrCreate(
                 ['user_id' => $user->id, 'expense_id' => $expense->id],
                 ['category' => $category],

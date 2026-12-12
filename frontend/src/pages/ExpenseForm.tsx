@@ -21,6 +21,7 @@ import DespesasThemeScope from '../theme/DespesasThemeScope';
 import { buildInstallmentQuotas, InstallmentQuota } from '../utils/installments';
 import UserAvatar from '../components/UserAvatar';
 import PaymentProofFields from '../components/PaymentProofFields';
+import SuggestedCategoryField from '../components/SuggestedCategoryField';
 import {
   buildExpenseBody,
   describeSaveError,
@@ -32,6 +33,7 @@ import { describePaymentOccurrence } from '../utils/paymentOccurrence';
 import { newRequestKey } from '../utils/requestKey';
 import type { ExpenseType } from '../types/expense';
 import type { GroupMember } from '../types/group';
+import type { SpendingCategoryKey } from '../types/spending';
 
 type Quota = InstallmentQuota;
 
@@ -49,6 +51,8 @@ const ExpenseForm: React.FC = () => {
   const [expenseType, setExpenseType] = useState<ExpenseType>('IN_CASH');
   const [installmentsCount, setInstallmentsCount] = useState<string>('');
   const [participantIds, setParticipantIds] = useState<number[]>([]);
+  // Categoria sugerida (opcional): ponto de partida da categoria de cada participante em Meus gastos.
+  const [suggestedCategory, setSuggestedCategory] = useState<SpendingCategoryKey | ''>('');
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState<boolean>(false);
 
@@ -178,6 +182,7 @@ const ExpenseForm: React.FC = () => {
       user_payer_id: Number(payerId),
       payers: participantIds,
       quotas,
+      ...(suggestedCategory ? { suggested_category: suggestedCategory } : {}),
       ...(trimmedNote ? { descricao_pagamento: trimmedNote } : {}),
       client_request_id: requestKeyRef.current as string
     };
@@ -286,6 +291,8 @@ const ExpenseForm: React.FC = () => {
                 inputProps={{ min: 2 }}
               />
             )}
+
+            <SuggestedCategoryField value={suggestedCategory} onChange={setSuggestedCategory} />
 
             <TextField
               label="Pagador"

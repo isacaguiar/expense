@@ -91,6 +91,19 @@ describe('buildExpenseBody', () => {
     expect(body.has('user_creator_id')).toBe(false);
   });
 
+  it('sends the suggested category only when chosen, in JSON and in multipart (feature 20261211-categoria-sugerida-da-despesa)', () => {
+    const json = buildExpenseBody(payload({ suggested_category: 'food' }), null) as ExpensePayload;
+    expect(json.suggested_category).toBe('food');
+
+    const form = buildExpenseBody(payload({ suggested_category: 'leisure' }), photo()) as FormData;
+    expect(form.get('suggested_category')).toBe('leisure');
+  });
+
+  it('leaves the suggested category out when there is none', () => {
+    expect('suggested_category' in (buildExpenseBody(payload(), null) as ExpensePayload)).toBe(false);
+    expect((buildExpenseBody(payload(), photo()) as FormData).has('suggested_category')).toBe(false);
+  });
+
   it('always carries the request key, in JSON and in multipart', () => {
     const json = buildExpenseBody(payload(), null) as ExpensePayload;
     const form = buildExpenseBody(payload(), photo()) as FormData;
