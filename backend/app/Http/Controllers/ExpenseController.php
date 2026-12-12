@@ -1374,6 +1374,7 @@ class ExpenseController extends Controller
         $entries = $this->cycles()->entries($groupId, $start, $end);
         $memberIds = $this->memberIdsOf($groupId);
 
+        $viewerId = auth()->id();
         $creditors = [];
         foreach ($entries as $entry) {
             if ($entry['paid']) {
@@ -1404,7 +1405,12 @@ class ExpenseController extends Controller
                         'id' => $creditor->id,
                         'name' => $creditor->name,
                         'email' => $isMember ? $creditor->email : null,
-                        'pix' => $isMember ? $creditor->pix : null,
+                        // Quem escolheu não mostrar o Pix sai com `pix: null` (a própria pessoa vê o seu), e `has_pix`
+                        // diz só se há chave, que é o que o botão "Pagar via Pix" precisa (feature
+                        // 20261212-privacidade-do-pix-e-whatsapp-aos-membros, rota 3 do specify §2.1). Quem saiu do
+                        // grupo segue sem nada.
+                        'pix' => $isMember ? ContactPrivacy::pix($creditor, $viewerId) : null,
+                        'has_pix' => $isMember && filled($creditor->pix),
                     ],
                     'debtors' => [],
                 ];
