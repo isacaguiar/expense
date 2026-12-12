@@ -40,7 +40,8 @@ class UserController extends Controller
     }
 
     /**
-     * Atualiza os dados de perfil (nome, e-mail, pix, whatsapp) do usuário autenticado. A chave Pix só é validada
+     * Atualiza os dados de perfil (nome, e-mail, pix, whatsapp e a opção de mostrar o contato aos membros dos grupos,
+     * `share_contact`) do usuário autenticado. A chave Pix só é validada
      * quando mudou em relação à gravada: o perfil reenvia a chave inteira, e quem tem uma chave antiga inválida
      * precisa poder trocar só o nome (a correção da chave é pressionada pelo aviso do topo).
      */
@@ -56,6 +57,7 @@ class UserController extends Controller
             'pix' => ['nullable', 'string', 'max:100', $this->pixKeyRule(PixKey::normalize($user->pix))],
             'whatsapp' => 'nullable|string|regex:/^\(\d{2}\) 9\d{4}-\d{4}$/',
             'notify_whatsapp' => 'boolean',
+            'share_contact' => 'sometimes|boolean',
         ]);
 
         if ($validator->fails()) {
@@ -67,6 +69,12 @@ class UserController extends Controller
         $user->pix = $request->input('pix');
         $user->whatsapp = $request->whatsapp;
         $user->notify_whatsapp = $request->boolean('notify_whatsapp');
+        // Ao contrário de `notify_whatsapp` (que vira falso quando falta), a ausência de `share_contact` MANTÉM a escolha
+        // gravada: um bundle web em cache, que ainda não conhece o campo, não pode religar o compartilhamento de quem o
+        // desligou (feature 20261212-privacidade-do-pix-e-whatsapp-aos-membros, R4).
+        if ($request->has('share_contact')) {
+            $user->share_contact = $request->boolean('share_contact');
+        }
         $user->save();
 
         return response()->json([
@@ -79,6 +87,8 @@ class UserController extends Controller
             'pix_status' => PixKey::status($user->pix),
             'whatsapp' => $user->whatsapp,
             'notify_whatsapp' => $user->notify_whatsapp,
+            // Explícito porque a coluna está em `User::$hidden`: o perfil mostra de volta a escolha que a pessoa fez.
+            'share_contact' => $user->share_contact,
         ]);
     }
 
