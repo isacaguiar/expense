@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Box, IconButton, Menu, MenuItem, Typography } from '@mui/material';
+import { Box, Divider, IconButton, Menu, MenuItem, Typography } from '@mui/material';
 import type {
   ClassificationChoice,
   SpendingCategoryKey,
@@ -27,11 +27,13 @@ type SpendingRowProps = {
  * categoria e parcela, e o valor. Sem card e sem seletor por linha.
  *
  * - Cota de grupo: o ícone abre o menu de categoria (só a categoria privada do usuário muda; valor e rateio
- *   são do grupo). "Categoria não informada" grava `null`.
+ *   são do grupo). "Categoria não informada" grava `'none'` (em branco de propósito, vence a sugerida);
+ *   "Voltar à sugerida" grava `null` e só aparece quando a despesa tem sugerida.
  * - Lançamento privado: o ícone abre a edição, que já existe.
  * - O nome da categoria sempre aparece escrito na linha; o ícone e a cor são só reforço.
  *
- * docs/feature/20261211-meus-gastos-extrato-e-por-categoria/plan.md §3
+ * docs/feature/20261211-meus-gastos-extrato-e-por-categoria/plan.md §3 e
+ * docs/feature/20261211-categoria-sugerida-da-despesa/plan.md §6
  */
 const SpendingRow: React.FC<SpendingRowProps> = ({ item, categories, classifying, onEdit, onClassify, showDate = false }) => {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
@@ -70,7 +72,7 @@ const SpendingRow: React.FC<SpendingRowProps> = ({ item, categories, classifying
             {icon}
           </IconButton>
           <Menu anchorEl={anchor} open={anchor !== null} onClose={() => setAnchor(null)}>
-            <MenuItem selected={uncategorized} onClick={() => choose(null)}>
+            <MenuItem selected={uncategorized} onClick={() => choose('none')}>
               Categoria não informada
             </MenuItem>
             {categories.map(option => (
@@ -78,6 +80,10 @@ const SpendingRow: React.FC<SpendingRowProps> = ({ item, categories, classifying
                 {option.label}
               </MenuItem>
             ))}
+            {item.suggested_category !== null && <Divider />}
+            {item.suggested_category !== null && (
+              <MenuItem onClick={() => choose(null)}>Voltar à sugerida: {item.suggested_category_label}</MenuItem>
+            )}
           </Menu>
         </>
       ) : editable ? (

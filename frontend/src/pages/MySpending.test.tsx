@@ -877,7 +877,7 @@ describe('MySpending (TASK-722)', () => {
     await waitFor(() => expect(axios.get).toHaveBeenCalledTimes(2));
   });
 
-  it('removes the category with "Categoria não informada", sending null', async () => {
+  it('removes the category with "Categoria não informada", sending "none"', async () => {
     const user = userEvent.setup();
     vi.mocked(axios.get).mockResolvedValue({
       data: mySpendingFixture({
@@ -894,7 +894,7 @@ describe('MySpending (TASK-722)', () => {
     await user.click(await screen.findByRole('menuitem', { name: 'Categoria não informada' }));
 
     await waitFor(() => expect(axios.put).toHaveBeenCalledTimes(1));
-    expect(vi.mocked(axios.put).mock.calls[0][1]).toEqual({ category: null });
+    expect(vi.mocked(axios.put).mock.calls[0][1]).toEqual({ category: 'none' });
   });
 
   it('puts the item back on its previous category and shows the error when the change fails', async () => {
