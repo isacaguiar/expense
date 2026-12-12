@@ -4,6 +4,9 @@ namespace App\Helpers;
 
 class PixPayload
 {
+    /** Maior valor do campo `26` (Merchant Account Information): o tamanho de um campo EMV tem 2 dígitos. */
+    private const MAX_MERCHANT_ACCOUNT_INFO_LENGTH = 99;
+
     private string $pixKey;
 
     private ?string $description = null;
@@ -70,6 +73,17 @@ class PixPayload
         $gui = $this->formatField('00', 'br.gov.bcb.pix');
         $key = $this->formatField('01', $this->pixKey);
         $desc = $this->description ? $this->formatField('02', $this->description) : '';
+
+        // O tamanho de um campo EMV tem 2 dígitos, então o 26 (gui + chave + descrição) cabe no máximo 99. Chave de
+        // até 56 caracteres leva a descrição; de 57 a 77 só cabe sem ela (a descrição é opcional); acima disso não há
+        // código válido. A mensagem não cita a chave, que é dado pessoal.
+        if (strlen($gui.$key.$desc) > self::MAX_MERCHANT_ACCOUNT_INFO_LENGTH) {
+            $desc = '';
+        }
+        if (strlen($gui.$key) > self::MAX_MERCHANT_ACCOUNT_INFO_LENGTH) {
+            throw new \InvalidArgumentException('A chave Pix não cabe no campo 26 do código Pix.');
+        }
+
         $merchantAccountInfo = $this->formatField('26', $gui.$key.$desc);
 
         $payload = [
@@ -107,6 +121,8 @@ class PixPayload
             }
         }
 
-        return strtoupper(dechex($result));
+        // Sempre 4 caracteres: `dechex` não completa com zeros, e um CRC abaixo de 0x1000 saía com 3 ou menos
+        // (`6303` + `5FB`), código que o banco recusa (feature 20261211-chave-pix-tipada-e-crc, TASK-750).
+        return str_pad(strtoupper(dechex($result)), 4, '0', STR_PAD_LEFT);
     }
 }

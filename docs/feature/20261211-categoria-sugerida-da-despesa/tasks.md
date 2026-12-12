@@ -22,7 +22,7 @@ Maior TASK usada antes desta feature: TASK-765 (conferido em `docs/` inteiro e n
 | TASK-777 | Estender os tipos e o `classify` para `'none'` e para os campos novos do item, propagando as props `onClassify` | frontend | plan.md §6 | nenhum | Concluída |
 | TASK-778 | Ajustar o menu de `SpendingRow`: "Categoria não informada" grava `'none'` e "Voltar à sugerida" só aparece com sugerida | frontend | plan.md §6 | nenhum | Concluída |
 | TASK-779 | Validar no navegador (desktop e 375px) os critérios CA-01 a CA-15 | frontend | plan.md §8 | nenhum | Concluída |
-| TASK-780 | Atualizar a documentação (`01-specify.md` v1.16, §3.8, e `implementation.md`) | doc | plan.md §7 | nenhum | Concluída |
+| TASK-780 | Atualizar a documentação (`01-specify.md` v1.17, §3.8, e `implementation.md`) | doc | plan.md §7 | nenhum | Concluída |
 
 ## Critérios de aceite
 
@@ -40,4 +40,4 @@ Maior TASK usada antes desta feature: TASK-765 (conferido em `docs/` inteiro e n
 - **TASK-777**: `tsc --noEmit` passa; `classify` envia `{ category: 'none' }`, `{ category: null }` ou a chave conforme o argumento; os componentes de lista repassam o tipo novo sem alterar o comportamento atual (testes existentes seguem verdes).
 - **TASK-778**: no menu da linha, "Categoria não informada" dispara `onClassify(item, 'none')`; "Voltar à sugerida: {rótulo}" aparece só com `item.suggested_category !== null` e dispara `onClassify(item, null)`; as 6 categorias gravam a chave; o item "Voltar à sugerida" tem nome acessível com a categoria (CA-04, CA-05, CA-15). Mutante: mostrar "Voltar à sugerida" sem sugerida faz o teste falhar.
 - **TASK-779**: no navegador, com dois usuários e dados de teste, CA-01 a CA-15 verificados e registrados em `implementation.md`; sem rolagem lateral em 375px; ambiente de teste desmontado depois.
-- **TASK-780**: `docs/sdd/01-specify.md` em v1.16 com a categoria sugerida, a precedência e o contrato do `PUT` em §3.8; `implementation.md` com uma linha por task (comando e resultado real); `tasks.md` com todas as tasks Concluídas.
+- **TASK-780**: `docs/sdd/01-specify.md` em v1.17 com a categoria sugerida, a precedência e o contrato do `PUT` em §3.8; `implementation.md` com uma linha por task (comando e resultado real); `tasks.md` com todas as tasks Concluídas.

@@ -69,7 +69,7 @@ Mexe só em `PersonalSpendingService::items()` (`:153-167`); `matchesCategory`, 
 
 ## 7. Documentação (fecha a feature)
 
-- `docs/sdd/01-specify.md` sobe de v1.15 para v1.16: §3.8 passa a descrever a categoria sugerida, a precedência e o contrato do `PUT` (e a regra de competência fechada).
+- `docs/sdd/01-specify.md` sobe da versão vigente para a seguinte (v1.17 depois do merge com a feature da chave Pix, que já usou a v1.16): §3.8 passa a descrever a categoria sugerida, a precedência e o contrato do `PUT` (e a regra de competência fechada).
 - Comentários de código citam `docs/feature/20261211-categoria-sugerida-da-despesa/plan.md` e a seção.
 - `docs/backlog/README.md` e o arquivo do item 171 no fechamento (skill, passo 6).
 

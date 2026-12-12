@@ -10,6 +10,8 @@ import GroupHeader from './group/GroupHeader';
 import MobileNavDrawer from './MobileNavDrawer';
 import { useUnreadNotificationsCount } from '../hooks/useUnreadNotificationsCount';
 import type { GroupOption } from '../types/group';
+import PixKeyAlert from '../components/PixKeyAlert';
+import type { PixStatus } from '../utils/pixKey';
 
 export default function GroupShellLayout() {
   const { id: groupId } = useParams<{ id: string }>();
@@ -19,6 +21,7 @@ export default function GroupShellLayout() {
   const [groups, setGroups] = useState<GroupOption[]>([]);
   const [userName, setUserName] = useState<string | null>(null);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [pixStatus, setPixStatus] = useState<PixStatus | null>(null);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const { count: unreadCount, refetch: refetchUnread } = useUnreadNotificationsCount();
 
@@ -35,12 +38,13 @@ export default function GroupShellLayout() {
   useEffect(() => {
     const token = localStorage.getItem('accessToken');
     axios
-      .get<{ name: string; email: string; avatar_url: string | null }>(`${API_BASE_URL}/api/me`, {
+      .get<{ name: string; email: string; avatar_url: string | null; pix_status?: PixStatus }>(`${API_BASE_URL}/api/me`, {
         headers: { Authorization: token ? `Bearer ${token}` : '' }
       })
       .then(res => {
         setUserName(res.data.name);
         setAvatarUrl(res.data.avatar_url ?? null);
+        setPixStatus(res.data.pix_status ?? null);
       })
       .catch(err => console.error('Erro ao carregar usuário logado:', err));
   }, []);
@@ -73,6 +77,7 @@ export default function GroupShellLayout() {
           unreadCount={unreadCount}
           onNotificationsRead={refetchUnread}
         />
+        <PixKeyAlert status={pixStatus} />
         <Outlet />
       </Container>
     </Box>
