@@ -28,8 +28,12 @@ class PersonalSpendingQueryBudgetTest extends TestCase
 {
     use DatabaseTransactions;
 
-    /** Queries de `PersonalSpendingService::view()` para o mês: valor fixo, medido na TASK-719. */
-    private const QUERY_BUDGET = 8;
+    /**
+     * Queries de `PersonalSpendingService::view()` para o mês: valor fixo, medido na TASK-719 (8) e subido para 9
+     * na TASK-771 da feature 20261211-categoria-sugerida-da-despesa, que lê `suggested_category` das despesas do
+     * mês em **uma** consulta (não uma por despesa). Continua igual com 1 ou com 50 grupos.
+     */
+    private const QUERY_BUDGET = 9;
 
     private const TIME_BUDGET_SECONDS = 2.0;
 

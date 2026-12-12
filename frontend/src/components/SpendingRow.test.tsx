@@ -77,13 +77,65 @@ describe('SpendingRow', () => {
     expect(within(menu).getAllByRole('menuitem').filter(entry => entry.classList.contains('Mui-selected'))).toHaveLength(1);
   });
 
-  it('classifies with null when "Categoria não informada" is chosen', async () => {
+  it('classifies with "none" when "Categoria não informada" is chosen (blank on purpose, never null)', async () => {
     const { user, onClassify } = setup(sharedItemFixture({ category: 'housing', category_label: 'Moradia' }));
 
     await user.click(screen.getByRole('button', { name: 'Alterar categoria de Mercado' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Categoria não informada' }));
 
-    expect(onClassify).toHaveBeenCalledWith(expect.objectContaining({ expense_id: 10 }), null);
+    expect(onClassify).toHaveBeenCalledTimes(1);
+    expect(onClassify).toHaveBeenCalledWith(expect.objectContaining({ expense_id: 10 }), 'none');
+  });
+
+  describe('categoria sugerida (feature 20261211-categoria-sugerida-da-despesa)', () => {
+    const withSuggestion = (extra = {}) =>
+      sharedItemFixture({ suggested_category: 'food', suggested_category_label: 'Alimentação', ...extra });
+
+    it('offers "Voltar à sugerida" with the category name, last, only when the expense has a suggestion (CA-05, CA-15)', async () => {
+      const { user } = setup(withSuggestion({ category: 'transport', category_label: 'Transporte' }));
+
+      await user.click(screen.getByRole('button', { name: 'Alterar categoria de Mercado' }));
+      const items = within(await screen.findByRole('menu')).getAllByRole('menuitem');
+
+      expect(items.map(entry => entry.textContent)).toEqual([
+        'Categoria não informada',
+        'Alimentação',
+        'Moradia',
+        'Transporte',
+        'Saúde',
+        'Lazer',
+        'Outros',
+        'Voltar à sugerida: Alimentação'
+      ]);
+    });
+
+    it('classifies with null when "Voltar à sugerida" is chosen', async () => {
+      const { user, onClassify } = setup(withSuggestion({ category: 'transport', category_label: 'Transporte' }));
+
+      await user.click(screen.getByRole('button', { name: 'Alterar categoria de Mercado' }));
+      await user.click(await screen.findByRole('menuitem', { name: 'Voltar à sugerida: Alimentação' }));
+
+      expect(onClassify).toHaveBeenCalledTimes(1);
+      expect(onClassify).toHaveBeenCalledWith(expect.objectContaining({ expense_id: 10 }), null);
+    });
+
+    it('keeps the blank choice as "none" even when there is a suggestion (CA-04)', async () => {
+      const { user, onClassify } = setup(withSuggestion({ category: 'food', category_label: 'Alimentação' }));
+
+      await user.click(screen.getByRole('button', { name: 'Alterar categoria de Mercado' }));
+      await user.click(await screen.findByRole('menuitem', { name: 'Categoria não informada' }));
+
+      expect(onClassify).toHaveBeenCalledWith(expect.objectContaining({ expense_id: 10 }), 'none');
+    });
+
+    it('does not offer "Voltar à sugerida" without a suggestion', async () => {
+      const { user } = setup(sharedItemFixture({ category: 'food', category_label: 'Alimentação' }));
+
+      await user.click(screen.getByRole('button', { name: 'Alterar categoria de Mercado' }));
+      await screen.findByRole('menu');
+
+      expect(screen.queryByRole('menuitem', { name: /Voltar à sugerida/ })).not.toBeInTheDocument();
+    });
   });
 
   it('disables the icon while the category is being saved', () => {

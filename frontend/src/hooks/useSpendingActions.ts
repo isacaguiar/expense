@@ -3,6 +3,7 @@ import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import { API_BASE_URL } from '../config';
 import type {
+  ClassificationChoice,
   ClassificationResult,
   PersonalExpenseInput,
   SpendingCategoryKey,
@@ -25,7 +26,7 @@ type UseSpendingActionsResult = {
   deletePersonal: (id: number) => Promise<boolean>;
   classify: (
     expenseId: number,
-    category: SpendingCategoryKey | null
+    category: ClassificationChoice
   ) => Promise<ClassificationResult | null>;
   error: string | null;
   clearError: () => void;
@@ -111,7 +112,7 @@ export function useSpendingActions(): UseSpendingActionsResult {
   );
 
   const classify = useCallback(
-    (expenseId: number, category: SpendingCategoryKey | null) =>
+    (expenseId: number, category: ClassificationChoice) =>
       run(
         async () =>
           (

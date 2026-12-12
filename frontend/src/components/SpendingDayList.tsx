@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { Box, Typography } from '@mui/material';
 import { visuallyHidden } from '@mui/utils';
-import type { SpendingCategoryKey, SpendingCategoryOption, SpendingItem } from '../types/spending';
+import type { ClassificationChoice, SpendingCategoryKey, SpendingCategoryOption, SpendingItem } from '../types/spending';
 import { formatShortDate } from '../utils/dates';
 import { formatMoney } from '../utils/money';
 import { groupByDay } from '../utils/spendingGroups';
@@ -15,7 +15,7 @@ type SpendingDayListProps = {
   /** A chave do item cuja categoria está sendo gravada, se houver. */
   classifyingKey: string | null;
   onEdit: (item: SpendingItem) => void;
-  onClassify: (item: SpendingItem, category: SpendingCategoryKey | null) => void;
+  onClassify: (item: SpendingItem, category: ClassificationChoice) => void;
 };
 
 /**

@@ -142,6 +142,45 @@ class SpendingControllerTest extends TestCase
         $this->assertSame('leisure', $this->spendingAs($this->ana)->json('items.0.category'));
     }
 
+    public function test_the_item_carries_the_suggested_category_and_its_label_and_the_effective_category_follows_it(): void
+    {
+        $expense = $this->expense($this->casa, 200, '2026-12-03');
+        $expense->update(['suggested_category' => 'food']);
+
+        $item = $this->spendingAs($this->bruno)->json('items.0');
+        $this->assertSame('food', $item['category'], 'sem escolha, a sugerida vale');
+        $this->assertSame('food', $item['suggested_category']);
+        $this->assertSame('Alimentação', $item['suggested_category_label']);
+
+        ExpenseClassification::create(['user_id' => $this->bruno->id, 'expense_id' => $expense->id, 'category' => null]);
+        $item = $this->spendingAs($this->bruno)->json('items.0');
+        $this->assertNull($item['category'], 'em branco de propósito vence a sugerida');
+        $this->assertSame('Categoria não informada', $item['category_label']);
+        $this->assertSame('food', $item['suggested_category'], 'a sugerida continua visível para "Voltar à sugerida"');
+        $this->assertSame('food', $this->spendingAs($this->ana)->json('items.0.category'), 'a escolha do Bruno não aparece para a Ana');
+    }
+
+    public function test_an_item_without_a_suggestion_and_the_personal_item_come_with_nulls(): void
+    {
+        $this->expense($this->casa, 200, '2026-12-03');
+        PersonalExpense::factory()->create(['user_id' => $this->bruno->id, 'date' => '2026-12-12', 'category' => 'health']);
+
+        foreach ($this->spendingAs($this->bruno)->json('items') as $item) {
+            $this->assertNull($item['suggested_category'], $item['kind']);
+            $this->assertNull($item['suggested_category_label'], $item['kind']);
+        }
+    }
+
+    public function test_a_suggestion_that_is_no_longer_valid_comes_as_null(): void
+    {
+        $this->expense($this->casa, 200, '2026-12-03')->update(['suggested_category' => 'categoria-removida']);
+
+        $item = $this->spendingAs($this->bruno)->json('items.0');
+        $this->assertNull($item['suggested_category']);
+        $this->assertNull($item['suggested_category_label']);
+        $this->assertNull($item['category']);
+    }
+
     public function test_the_filters_narrow_the_response(): void
     {
         $this->ca01();
