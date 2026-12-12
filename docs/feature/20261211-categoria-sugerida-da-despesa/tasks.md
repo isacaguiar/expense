@@ -15,7 +15,7 @@ Maior TASK usada antes desta feature: TASK-765 (conferido em `docs/` inteiro e n
 | TASK-770 | Fixar com testes as regras herdadas da edição: competência fechada, despesa fixa, não-dono e adiantamento | backend | plan.md §2 | nenhum | Concluída |
 | TASK-771 | Resolver a precedência (escolha, em branco, sugerida, nada) em `PersonalSpendingService::items()` e subir o orçamento de consultas para 9 | backend | plan.md §3 | nenhum | Concluída |
 | TASK-772 | Expor `suggested_category` e `suggested_category_label` nos itens de `GET /api/me/spending` | backend | plan.md §3 | nenhum | Concluída |
-| TASK-773 | Aceitar `"none"` em `PUT /api/me/spending/classifications/{id}` e devolver a categoria efetiva | backend | plan.md §4 | antes do merge (revisão de segurança do endpoint) | Pendente |
+| TASK-773 | Aceitar `"none"` em `PUT /api/me/spending/classifications/{id}` e devolver a categoria efetiva | backend | plan.md §4 | antes do merge (revisão de segurança do endpoint) | Concluída |
 | TASK-774 | Expor a lista de categorias do front a partir da tabela única e criar o componente `SuggestedCategoryField`, com o teste de paridade com o backend | frontend | plan.md §5 | nenhum | Pendente |
 | TASK-775 | Acrescentar o campo ao `ExpenseForm` e ao corpo do cadastro (`buildExpenseBody`) | frontend | plan.md §5 | nenhum | Pendente |
 | TASK-776 | Acrescentar o campo à edição da despesa (`ExpenseView`) e ao tipo `Expense` | frontend | plan.md §5 | nenhum | Pendente |
