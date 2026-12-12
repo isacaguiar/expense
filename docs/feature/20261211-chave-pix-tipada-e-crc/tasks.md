@@ -22,7 +22,7 @@ Faixa 750 a 765. A faixa 728 a 746 foi do item 172 (outra sessão), já mergeada
 | TASK-761 | Fazer o aviso sumir ao salvar o perfil, sem recarregar | frontend | plan.md §8 | nenhum | Concluída |
 | TASK-762 | Atualizar `01-specify.md` e os contextos `05` e `06` | doc | plan.md §9 | nenhum | Concluída |
 | TASK-763 | Registrar no backlog os itens que ficaram fora (destinatário "NOVEMAX", modal do avatar, privacidade) | doc | plan.md §9 | nenhum | Concluída |
-| TASK-764 | Fechar a feature: suítes cheias, revisões de segurança e de prontidão, validação local dele | infra | plan.md §11 | antes do merge | Pendente |
+| TASK-764 | Fechar a feature: suítes cheias, revisões de segurança e de prontidão, validação local dele | infra | plan.md §11 | antes do merge | Concluída |
 | TASK-765 | `PixKey` recusa e-mail com aspas, colchetes e caractere de controle e fecha o `$` das regex com `D` | backend | specify.md §2.2 (e-mail); backlog 179 | nenhum | Concluída |
 
 ## Dependências
