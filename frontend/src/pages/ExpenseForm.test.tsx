@@ -100,6 +100,51 @@ describe('ExpenseForm', () => {
     expect(navigateMock).toHaveBeenCalledWith('/groups/1/expenses');
   });
 
+  describe('categoria sugerida (feature 20261211-categoria-sugerida-da-despesa)', () => {
+    async function choose(label: string) {
+      await userEvent.click(screen.getByRole('combobox', { name: /categoria \(sugerida\)/i }));
+      await userEvent.click(await screen.findByRole('option', { name: label }));
+    }
+
+    it('is optional: left on "Sem sugestão", the body has no suggested_category (CA-02)', async () => {
+      await renderForm();
+      await userEvent.type(screen.getByLabelText('Descrição'), 'Mercado');
+      await userEvent.type(screen.getByLabelText('Valor'), '150,00');
+
+      expect(screen.getByRole('combobox', { name: /categoria \(sugerida\)/i })).toHaveTextContent('Sem sugestão');
+      await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+
+      await waitFor(() => expect(axios.post).toHaveBeenCalled());
+      const [, payload] = lastPostCall<Record<string, unknown>>();
+      expect('suggested_category' in payload).toBe(false);
+    });
+
+    it('sends the chosen category in the body (CA-01)', async () => {
+      await renderForm();
+      await userEvent.type(screen.getByLabelText('Descrição'), 'Mercado');
+      await userEvent.type(screen.getByLabelText('Valor'), '150,00');
+      await choose('Alimentação');
+      await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+
+      await waitFor(() => expect(axios.post).toHaveBeenCalled());
+      const [, payload] = lastPostCall<Record<string, unknown>>();
+      expect(payload.suggested_category).toBe('food');
+    });
+
+    it('goes back to no suggestion when the user picks "Sem sugestão" again', async () => {
+      await renderForm();
+      await userEvent.type(screen.getByLabelText('Descrição'), 'Mercado');
+      await userEvent.type(screen.getByLabelText('Valor'), '150,00');
+      await choose('Lazer');
+      await choose('Sem sugestão');
+      await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+
+      await waitFor(() => expect(axios.post).toHaveBeenCalled());
+      const [, payload] = lastPostCall<Record<string, unknown>>();
+      expect('suggested_category' in payload).toBe(false);
+    });
+  });
+
   it('creates an "parcelada" expense with N quotas, rounding absorbed in the last one', async () => {
     await renderForm();
 
