@@ -1,6 +1,6 @@
 # Specify — Categoria sugerida da despesa
 
-> Feature: acrescentar ao cadastro e à edição da despesa do grupo um campo opcional de **categoria sugerida**, que vira o ponto de partida da categoria de cada participante em "Meus gastos"; cada pessoa continua trocando só a sua. Origem: [backlog 171](../../backlog/categoria-sugerida-da-despesa.md), nascido de uma conversa de 2026-12-11 depois da feature de "Meus gastos" (item 170) e feito depois do item 172, que refez a linha e o seletor de categoria da tela.
+> Feature: acrescentar ao cadastro e à edição da despesa do grupo um campo opcional de **categoria sugerida**, que vira o ponto de partida da categoria de cada participante em "Meus gastos"; cada pessoa continua trocando só a sua. Origem: [backlog 171](../../backlog/concluidos/categoria-sugerida-da-despesa.md), nascido de uma conversa de 2026-12-11 depois da feature de "Meus gastos" (item 170) e feito depois do item 172, que refez a linha e o seletor de categoria da tela.
 
 Versão: 1.0 · Criado em: 20261211 · Status: aprovado
 
