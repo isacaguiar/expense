@@ -1,7 +1,7 @@
 # O gerador de Pix não valida o `valor` e pode devolver código malformado ou 500
 
 ID: 177
-Origem: revisão de segurança da TASK-764 da feature `docs/feature/20261211-chave-pix-tipada-e-crc/` (achado 2, baixo, anterior à feature); `backend/app/Http/Controllers/PixController.php` (`gerarPix`) e `backend/app/Helpers/PixPayload.php` (`setAmount`, `formatField`).
+Origem: revisão de segurança da TASK-764 da feature `docs/feature/concluidas/202612/20261211-chave-pix-tipada-e-crc/` (achado 2, baixo, anterior à feature); `backend/app/Http/Controllers/PixController.php` (`gerarPix`) e `backend/app/Helpers/PixPayload.php` (`setAmount`, `formatField`).
 Criado em: 2026-12-11
 Prioridade: BAIXA
 Status: Aberto

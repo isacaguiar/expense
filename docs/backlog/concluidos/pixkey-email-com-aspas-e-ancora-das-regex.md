@@ -1,10 +1,10 @@
 # `PixKey`: e-mail com aspas ou caractere de controle é aceito, e as regex aceitam `\n` final
 
 ID: 179
-Origem: revisão de segurança da TASK-764 da feature `docs/feature/20261211-chave-pix-tipada-e-crc/` (achados 3 e 4, informativos, no código da própria feature); `backend/app/Support/PixKey.php`.
+Origem: revisão de segurança da TASK-764 da feature `docs/feature/concluidas/202612/20261211-chave-pix-tipada-e-crc/` (achados 3 e 4, informativos, no código da própria feature); `backend/app/Support/PixKey.php`.
 Criado em: 2026-12-11
 Prioridade: BAIXA
-Status: Promovido para TASK-765
+Status: Concluído (feature 20261211-chave-pix-tipada-e-crc)
 
 ## Descrição
 Dois endurecimentos pequenos em `PixKey`, achados na revisão e reproduzidos em PHP 8.1.9, sem banco:
@@ -33,3 +33,11 @@ O ponto 1 deixa passar uma chave que parece válida e falha no banco, e o ponto 
 - A ambiguidade entre celular sem `+55` e CPF: decisão de "tipo pela forma" já tomada, e o frontend obriga a escolher o tipo.
 
 Tipo sugerido: backend
+
+## Resolução
+
+Concluído em: 2026-12-11
+Feature: docs/feature/concluidas/202612/20261211-chave-pix-tipada-e-crc/   (arquivada após o merge do PR #343 em `dev` — `ADR-009`)
+Tasks: TASK-765
+PRs: https://github.com/isacaguiar/expense/pull/343 (mergeado em `dev`, 2026-12-12)
+Nota: foi feito dentro da própria feature (D1-A), a pedido dele, depois da revisão de segurança da TASK-764. `PixKey` passou a recusar e-mail com aspas, colchetes e caractere de controle (conjunto de caracteres do local-part + `EMAIL_PATTERN`) e todas as regex fecham com `D`. **Aberto, não conferido:** o conjunto de caracteres aceito (RFC 5322 sem aspas) não foi comparado com o manual do DICT do Banco Central.
