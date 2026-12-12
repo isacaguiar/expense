@@ -593,7 +593,7 @@ class ExpenseController extends Controller
 
         if ($requestKey) {
             $fingerprint = ExpenseRequestFingerprint::make(
-                $request->only(['group_id', 'date_payment', 'description', 'expense_type', 'installments', 'total_value', 'user_payer_id', 'payers', 'quotas', 'descricao_pagamento']),
+                $request->only(['group_id', 'date_payment', 'description', 'expense_type', 'installments', 'total_value', 'user_payer_id', 'payers', 'quotas', 'descricao_pagamento', 'suggested_category']),
                 $request->hasFile('comprovante') ? hash_file('sha256', $request->file('comprovante')->getRealPath()) : null
             );
 
