@@ -4,7 +4,7 @@ ID: 171
 Origem: conversa de 2026-12-11 depois de "Meus gastos" (item 170, v1.13.0): o usuário gostou da categorização e pediu para melhorar e ampliar; escolheu a opção B (categoria sugerida da despesa) e aprovou o desenho abaixo.
 Criado em: 2026-12-11
 Prioridade: MEDIA
-Status: Aberto
+Status: Promovido para TASK-766 (feature `docs/feature/20261211-categoria-sugerida-da-despesa/`)
 
 ## Descrição
 Hoje a categoria de uma despesa de grupo é **privada e por pessoa** (`ex_expense_classifications`, uma linha por usuário e despesa) e só se define depois, na tela Meus gastos. O formulário de despesa do grupo (`ExpenseForm.tsx`) não tem categoria, então quase ninguém classifica o que acabou de lançar.
