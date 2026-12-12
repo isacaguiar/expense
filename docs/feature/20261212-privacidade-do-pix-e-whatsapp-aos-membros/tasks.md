@@ -12,7 +12,7 @@ Faixa 790 a 809. Conferido em 2026-12-12, em todas as refs (locais e remotas): o
 | TASK-791 | Criar `ContactPrivacy` (`visibleTo`, `hideFrom`, `pix` e as listas de colunas) | backend | plan.md §2 | nenhum | Concluída |
 | TASK-792 | Criar o teste que classifica toda coluna de `ex_users` (guarda do R8) | backend | plan.md §2 | nenhum | Concluída |
 | TASK-793 | Omitir Pix e WhatsApp e devolver `has_pix` na lista de membros do grupo | backend | plan.md §3 | nenhum | Concluída |
-| TASK-794 | Omitir Pix e WhatsApp dos pagadores que escolheram Não em `show` e `update` da despesa | backend | plan.md §3 | nenhum | Pendente |
+| TASK-794 | Omitir Pix e WhatsApp dos pagadores que escolheram Não em `show` e `update` da despesa | backend | plan.md §3 | nenhum | Concluída |
 | TASK-795 | Aplicar a opção e devolver `has_pix` nos saldos do grupo (`gross-debts`) | backend | plan.md §4 | nenhum | Pendente |
 | TASK-796 | Aplicar a opção e devolver `has_pix` no Painel (`GET /api/me/overview`) | backend | plan.md §4 | nenhum | Pendente |
 | TASK-797 | Aceitar `share_contact` em `PUT /api/user/profile`, mantendo a escolha quando o campo falta | backend | plan.md §5 | nenhum | Pendente |

@@ -17,6 +17,7 @@ use App\Services\QuotaPrepaymentService;
 use App\Services\SettlementConfirmationService;
 use App\Support\BillingCycle;
 use App\Support\ClosingBreakdown;
+use App\Support\ContactPrivacy;
 use App\Support\ExpenseRequestFingerprint;
 use App\Support\InstallmentSchedule;
 use App\Support\Notifier;
@@ -128,7 +129,7 @@ class ExpenseController extends Controller
         $expense->load(['payers', 'quotas']);
         $this->hydrateQuotaExpense($expense);
         $this->appendValuePerPerson($expense);
-        $this->hideFormerMemberFields($expense);
+        $this->hidePayersContact($expense);
 
         return response()->json($expense);
     }
@@ -178,27 +179,38 @@ class ExpenseController extends Controller
     }
 
     /**
-     * Quem saiu do grupo continua em `payers` (item 086), mas o contato dele não pode
-     * seguir saindo para os membros atuais (R12): `payers` serializa o `User` inteiro,
-     * com e-mail, Pix, WhatsApp, papel e foto. Cada participante que já não é membro
-     * passa a sair só com `id` e `name`, que é tudo que as telas leem
-     * (`ExpenseView`). Lista de permitidos (`setVisible`) e não de proibidos, para
-     * uma coluna nova de `ex_users` não vazar por esquecimento; aqui e não em
-     * `User::$hidden`, porque os membros precisam ver o contato uns dos outros.
-     * Usa as relações já carregadas e uma consulta de membros.
+     * `payers` serializa o `User` inteiro de cada participante, e dois grupos de gente não podem seguir saindo com o
+     * contato para os membros atuais:
+     *
+     *  - Quem saiu do grupo continua em `payers` (item 086), mas o contato dele não pode seguir saindo (R12): cada
+     *    participante que já não é membro passa a sair só com `id` e `name`, que é tudo que as telas leem
+     *    (`ExpenseView`). Lista de permitidos (`setVisible`) e não de proibidos, para uma coluna nova de `ex_users`
+     *    não vazar por esquecimento.
+     *  - Quem ainda é membro e escolheu não mostrar o Pix e o WhatsApp sai sem os dois, com `id`, `name` e e-mail como
+     *    sempre (`ContactPrivacy`, feature 20261212-privacidade-do-pix-e-whatsapp-aos-membros, rota 2 do specify §2.1);
+     *    a própria pessoa que pede a resposta vê o que é seu. Quem compartilha segue inteiro, porque os membros
+     *    precisam ver o contato uns dos outros; por isso o tratamento é aqui e não em `User::$hidden`.
+     *
+     * A opção só restringe mais: quem saiu segue só com `id` e `name`, qualquer que seja a escolha dele. Usa as
+     * relações já carregadas e uma consulta de membros.
      */
-    private function hideFormerMemberFields(Expense $expense): void
+    private function hidePayersContact(Expense $expense): void
     {
         if (! $expense->relationLoaded('payers')) {
             return;
         }
 
         $memberIds = $this->memberIdsOf($expense->group_id);
+        $viewerId = auth()->id();
 
-        $expense->payers->each(function (User $payer) use ($memberIds) {
+        $expense->payers->each(function (User $payer) use ($memberIds, $viewerId) {
             if (! $memberIds->contains($payer->id)) {
                 $payer->setVisible(['id', 'name']);
+
+                return;
             }
+
+            ContactPrivacy::hideFrom($payer, $viewerId);
         });
     }
 
@@ -357,7 +369,7 @@ class ExpenseController extends Controller
 
         $fresh = $expense->fresh(['payers', 'quotas']);
         $this->hydrateQuotaExpense($fresh);
-        $this->hideFormerMemberFields($fresh);
+        $this->hidePayersContact($fresh);
 
         return response()->json($fresh);
     }
