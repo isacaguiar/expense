@@ -18,7 +18,7 @@ Maior TASK usada antes desta feature: TASK-765 (conferido em `docs/` inteiro e n
 | TASK-773 | Aceitar `"none"` em `PUT /api/me/spending/classifications/{id}` e devolver a categoria efetiva | backend | plan.md §4 | antes do merge (revisão de segurança do endpoint) | Concluída |
 | TASK-774 | Expor a lista de categorias do front a partir da tabela única e criar o componente `SuggestedCategoryField`, com o teste de paridade com o backend | frontend | plan.md §5 | nenhum | Concluída |
 | TASK-775 | Acrescentar o campo ao `ExpenseForm` e ao corpo do cadastro (`buildExpenseBody`) | frontend | plan.md §5 | nenhum | Concluída |
-| TASK-776 | Acrescentar o campo à edição da despesa (`ExpenseView`) e ao tipo `Expense` | frontend | plan.md §5 | nenhum | Pendente |
+| TASK-776 | Acrescentar o campo à edição da despesa (`ExpenseView`) e ao tipo `Expense` | frontend | plan.md §5 | nenhum | Concluída |
 | TASK-777 | Estender os tipos e o `classify` para `'none'` e para os campos novos do item, propagando as props `onClassify` | frontend | plan.md §6 | nenhum | Pendente |
 | TASK-778 | Ajustar o menu de `SpendingRow`: "Categoria não informada" grava `'none'` e "Voltar à sugerida" só aparece com sugerida | frontend | plan.md §6 | nenhum | Pendente |
 | TASK-779 | Validar no navegador (desktop e 375px) os critérios CA-01 a CA-15 | frontend | plan.md §8 | nenhum | Pendente |
