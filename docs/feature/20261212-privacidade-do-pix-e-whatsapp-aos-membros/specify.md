@@ -2,7 +2,7 @@
 
 > Feature: cada pessoa escolhe, no perfil, se mostra o próprio Pix e WhatsApp aos membros dos grupos em que está. O padrão é **Sim** para todos; com **Não**, a API deixa de entregar esses dois dados a quem não é a própria pessoa. Origem: item 175 do backlog (`docs/backlog/opcao-de-privacidade-do-pix-e-whatsapp-aos-membros.md`), a frente 3 de 3 aberta na conversa de 2026-12-11 que gerou a `chave-pix-tipada-e-crc`. Precisa sair **antes** do modal do avatar (item 174).
 
-Versão: 1.1 · Criado em: 20261212 · v1.1 em 20261212 (correção achada ao escrever o plan: a lista de membros também alimenta o botão de pagar)
+Versão: 1.2 · Criado em: 20261212 · v1.1 em 20261212 (correção achada ao escrever o plan: a lista de membros também alimenta o botão de pagar) · v1.2 em 20261213 (correção da D2 e do texto da opção: o código de pagamento contém a chave e o gerador atende quem divide grupo com a pessoa, decisão C da TASK-800)
 
 ---
 
@@ -49,11 +49,11 @@ Com a opção em **Não**, nas rotas 1 a 4 da tabela de 2.1 o `pix` e o `whatsap
 
 ### 2.4 O botão "Pagar via Pix" e o gerador (depende de D2)
 
-A tela decide o botão por "a pessoa tem chave". Para isso a API passa a informar **se há chave cadastrada** (um booleano, o nome fecha no plan) nos **três** pontos que alimentam o botão: lista de membros (rota 1, que a página Pagamentos lê), saldos do grupo (rota 3) e Painel (rota 4). O botão e as mensagens continuam iguais para quem não tem chave. `GET /api/pix/generate` não muda de regra de acesso: quem deve pagar continua gerando o código, e a chave só aparece dentro do código, no ato de pagar.
+A tela decide o botão por "a pessoa tem chave". Para isso a API passa a informar **se há chave cadastrada** (um booleano, o nome fecha no plan) nos **três** pontos que alimentam o botão: lista de membros (rota 1, que a página Pagamentos lê), saldos do grupo (rota 3) e Painel (rota 4). O botão e as mensagens continuam iguais para quem não tem chave. `GET /api/pix/generate` não muda de regra de acesso: continua gerando o código para quem divide um grupo com a pessoa (não só para quem deve pagar; texto corrigido na v1.2), e a chave só aparece dentro do código, no ato de pagar.
 
 ### 2.5 Tela do perfil
 
-Um controle (caixa de seleção ou interruptor) com um texto curto: o que a opção esconde (Pix e WhatsApp), de quem (membros dos seus grupos), que **e-mail e foto continuam visíveis**, e, no caso do Pix, que **quem for te pagar ainda recebe a chave no momento do pagamento** (D2). Salva junto com o resto do perfil, no mesmo botão. A seção "Privacidade" que já existe no perfil é a do consentimento do Google Analytics; o controle novo não pode se confundir com ela (nome e posição fecham no plan).
+Um controle (caixa de seleção ou interruptor) com um texto curto: o que a opção esconde (Pix e WhatsApp), de quem (membros dos seus grupos), que **e-mail e foto continuam visíveis**, e que **qualquer pessoa dos seus grupos ainda consegue gerar um código de pagamento Pix para você, e esse código contém a sua chave** (D2; texto corrigido na v1.2, decisão C da TASK-800). Salva junto com o resto do perfil, no mesmo botão. A seção "Privacidade" que já existe no perfil é a do consentimento do Google Analytics; o controle novo não pode se confundir com ela (nome e posição fecham no plan).
 
 ### 2.6 Testes
 
@@ -66,7 +66,7 @@ A fechar na aprovação deste specify.
 | # | Decisão | Opções | Recomendação | Por quê |
 |---|---|---|---|---|
 | D1 | Onde a opção vale | A) só na tela (a API segue entregando tudo)<br>B) também na API: com Não, a API omite `pix` e `whatsapp` | **B** | Ocultar só na tela deixa o dado no JSON, visível no navegador de qualquer membro; só B cumpre "omitimos". Como nenhuma tela lê hoje o WhatsApp de outra pessoa e o Pix só habilita o botão (2.1), B quase não mexe no que o usuário vê. |
-| D2 | Pix de quem escolheu Não, na hora de pagar | A) o gerador continua gerando o código para quem deve pagar; a chave aparece só no ato de pagar, e o texto da opção avisa<br>B) bloqueia: quem escolheu Não não recebe Pix pelo app | **A** | Bloquear tira o sentido de cadastrar a chave: o motivo de ter Pix no app é receber. A não revela a chave a quem não vai pagar. |
+| D2 | Pix de quem escolheu Não, na hora de pagar | A) o gerador continua gerando o código para quem deve pagar; a chave aparece só no ato de pagar, e o texto da opção avisa<br>B) bloqueia: quem escolheu Não não recebe Pix pelo app | **A** | Bloquear tira o sentido de cadastrar a chave: o motivo de ter Pix no app é receber. A não revela a chave no JSON de nenhuma resposta, mas o código de pagamento a contém, e o gerador atende qualquer pessoa que divida grupo com quem escolheu Não (não só quem deve pagar), inclusive em grupo já apagado; o texto da opção diz isso e travar o gerador ficou como item de backlog (v1.2, decisão C da TASK-800). |
 | D3 | Expor a escolha de cada pessoa na lista de membros (um `contato compartilhado: sim/não`) | A) sim, agora: o modal do 174 poderia dizer "esta pessoa não compartilha o contato"<br>B) não: o 174 acrescenta se precisar | **B** | Nada na tela de hoje usa isso. Seria campo aditivo (§4.1), então o 174 pode pedir depois sem refazer nada. |
 
 ## 4. Fora de escopo desta feature
