@@ -61,6 +61,10 @@ class AuthController extends Controller
                 'max_groups_per_user' => GroupController::MAX_GROUPS_CREATED_PER_USER,
                 // `none`, `ok` ou `invalid`, calculado a cada chamada (sem coluna nem cache): alimenta o aviso do topo.
                 'pix_status' => PixKey::status($user->pix),
+                // A escolha de mostrar o Pix e o WhatsApp aos membros dos grupos. Explícito porque a coluna está em
+                // `User::$hidden` (não pode sair na lista de membros), mas quem a fez precisa vê-la de volta no perfil
+                // (feature 20261212-privacidade-do-pix-e-whatsapp-aos-membros).
+                'share_contact' => $user->share_contact,
             ],
         ));
     }

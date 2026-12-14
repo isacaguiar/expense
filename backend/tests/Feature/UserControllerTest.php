@@ -351,4 +351,119 @@ class UserControllerTest extends TestCase
 
         $response->assertStatus(422);
     }
+
+    // --- opção "mostrar meu Pix e WhatsApp aos membros dos meus grupos" (feature 20261212-privacidade-do-pix-e-whatsapp-aos-membros, TASK-797) ---
+    // `share_contact` vale Sim para todo mundo até a pessoa decidir. Campo ausente MANTÉM a escolha (R4): é o contrário de
+    // `notify_whatsapp`, que vira falso quando falta, e a razão é o bundle web em cache religando o compartilhamento sem querer.
+
+    private function saveProfile(User $user, array $extra = [])
+    {
+        return $this->withToken($this->tokenFor($user))
+            ->putJson('/api/user/profile', array_merge(['name' => $user->name, 'email' => $user->email], $extra));
+    }
+
+    private function userWithChoice(bool $shares): User
+    {
+        $user = User::factory()->create(['name' => 'Nome']);
+        $user->share_contact = $shares;
+        $user->save();
+
+        return $user;
+    }
+
+    public function test_update_profile_saves_share_contact_false_and_answers_it(): void
+    {
+        $user = $this->userWithChoice(true);
+
+        $this->saveProfile($user, ['share_contact' => false])
+            ->assertOk()
+            ->assertJsonPath('share_contact', false);
+
+        $this->assertFalse((bool) $user->fresh()->share_contact);
+    }
+
+    public function test_update_profile_saves_share_contact_true_and_answers_it(): void
+    {
+        $user = $this->userWithChoice(false);
+
+        $this->saveProfile($user, ['share_contact' => true])
+            ->assertOk()
+            ->assertJsonPath('share_contact', true);
+
+        $this->assertTrue((bool) $user->fresh()->share_contact);
+    }
+
+    public function test_update_profile_without_share_contact_keeps_a_no_choice(): void
+    {
+        $user = $this->userWithChoice(false);
+
+        $this->saveProfile($user, ['name' => 'Só o nome mudou'])
+            ->assertOk()
+            ->assertJsonPath('name', 'Só o nome mudou')
+            ->assertJsonPath('share_contact', false);
+
+        $this->assertFalse((bool) $user->fresh()->share_contact, 'quem escolheu Não e salva só o nome segue com Não');
+    }
+
+    public function test_update_profile_without_share_contact_keeps_a_yes_choice(): void
+    {
+        $user = $this->userWithChoice(true);
+
+        $this->saveProfile($user, ['name' => 'Só o nome mudou'])
+            ->assertOk()
+            ->assertJsonPath('share_contact', true);
+
+        $this->assertTrue((bool) $user->fresh()->share_contact, 'quem tem Sim e salva sem o campo segue com Sim');
+    }
+
+    public function test_update_profile_rejects_a_non_boolean_share_contact_and_saves_nothing(): void
+    {
+        foreach (['talvez', null, '', ['sim'], 2] as $invalid) {
+            $user = $this->userWithChoice(false);
+
+            $response = $this->saveProfile($user, ['name' => 'Não deve gravar', 'share_contact' => $invalid]);
+
+            $label = json_encode($invalid);
+            $response->assertStatus(422);
+            $this->assertArrayHasKey('share_contact', $response->json('errors'), "valor {$label}: o erro deve vir em errors.share_contact");
+            $fresh = $user->fresh();
+            $this->assertSame('Nome', $fresh->name, "valor {$label}: nada é gravado");
+            $this->assertFalse((bool) $fresh->share_contact, "valor {$label}: a escolha não muda");
+        }
+    }
+
+    public function test_update_profile_share_contact_does_not_change_the_other_contact_fields(): void
+    {
+        $user = User::factory()->create(['name' => 'Nome', 'email' => 'meu@example.com', 'pix' => 'meu@example.com', 'whatsapp' => '(71) 99999-9999', 'notify_whatsapp' => true]);
+
+        $this->saveProfile($user, ['pix' => 'meu@example.com', 'whatsapp' => '(71) 99999-9999', 'notify_whatsapp' => true, 'share_contact' => false])
+            ->assertOk()
+            ->assertJsonPath('pix', 'meu@example.com')
+            ->assertJsonPath('whatsapp', '(71) 99999-9999')
+            ->assertJsonPath('notify_whatsapp', true)
+            ->assertJsonPath('share_contact', false);
+
+        $fresh = $user->fresh();
+        $this->assertSame('meu@example.com', $fresh->pix);
+        $this->assertSame('(71) 99999-9999', $fresh->whatsapp);
+        $this->assertTrue((bool) $fresh->notify_whatsapp);
+    }
+
+    public function test_the_two_checkboxes_are_independent_notify_whatsapp_still_falls_to_false_when_missing(): void
+    {
+        $user = User::factory()->create(['name' => 'Nome', 'email' => 'meu@example.com', 'notify_whatsapp' => true]);
+        $user->share_contact = false;
+        $user->save();
+
+        // Só `share_contact` vem no pedido: o `notify_whatsapp` ausente segue virando falso (comportamento de sempre) e a
+        // opção do compartilhamento segue exatamente o que foi enviado.
+        $this->saveProfile($user, ['share_contact' => true])
+            ->assertOk()
+            ->assertJsonPath('notify_whatsapp', false)
+            ->assertJsonPath('share_contact', true);
+
+        $fresh = $user->fresh();
+        $this->assertFalse((bool) $fresh->notify_whatsapp);
+        $this->assertTrue((bool) $fresh->share_contact);
+    }
 }

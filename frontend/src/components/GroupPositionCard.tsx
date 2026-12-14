@@ -8,6 +8,7 @@ import type { SummaryBalance, SummarySettlement } from '../hooks/useGroupCycle';
 import { useConfirmSettlement } from '../hooks/useConfirmSettlement';
 import { usePaymentActions } from '../hooks/usePaymentActions';
 import type { OverviewGroup, OverviewPayable } from '../types/overview';
+import { hasPixKey } from '../utils/pixKey';
 import MyItemsList from './MyItemsList';
 import PayableSettlementList from './PayableSettlementList';
 import PixPaymentDialog from './PixPaymentDialog';
@@ -134,7 +135,7 @@ const GroupPositionCard: React.FC<GroupPositionCardProps> = ({ overview, current
       return;
     }
 
-    if (!payable.to_user.pix) {
+    if (!hasPixKey(payable.to_user)) {
       setPixWarning(`${payable.to_user.name} ainda não cadastrou uma chave Pix.`);
       return;
     }

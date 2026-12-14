@@ -6,6 +6,7 @@ use App\Models\Group;
 use App\Services\GroupInvitationService;
 use App\Services\MemberExitBlockers;
 use App\Services\MemberResponsibleService;
+use App\Support\ContactPrivacy;
 use App\Support\Notifier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -27,7 +28,17 @@ class GroupMemberController extends Controller
         // Só `id` e `name` de cada responsável, para não vazar e-mail, Pix nem contato.
         $members = $group->members;
         $responsibles = app(MemberResponsibleService::class)->responsiblesByDebtor($group->id);
-        $members->each(fn ($member) => $member->setAttribute('responsibles', $responsibles->get($member->id, [])));
+
+        // Privacidade do contato (feature 20261212-privacidade-do-pix-e-whatsapp-aos-membros, rota 1 do specify §2.1):
+        // quem escolheu não mostrar o Pix e o WhatsApp sai sem eles, e `has_pix` diz só se há chave, que é o que o
+        // botão "Pagar via Pix" precisa saber. O `has_pix` sai do valor gravado, então vem antes de esconder. A
+        // própria pessoa vê o que é seu, e a escolha em si nunca entra na lista (`User::$hidden`).
+        $viewerId = auth()->id();
+        $members->each(function ($member) use ($responsibles, $viewerId) {
+            $member->setAttribute('responsibles', $responsibles->get($member->id, []));
+            $member->setAttribute('has_pix', filled($member->pix));
+            ContactPrivacy::hideFrom($member, $viewerId);
+        });
 
         return response()->json($members);
     }

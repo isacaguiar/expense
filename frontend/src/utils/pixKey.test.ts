@@ -3,6 +3,7 @@ import {
   PIX_KEY_TYPE_OPTIONS,
   convertPixKeyText,
   displayStoredPixKey,
+  hasPixKey,
   inferPixKeyType,
   isCompletePixKey,
   maskPixKey,
@@ -272,5 +273,34 @@ describe("convertPixKeyText", () => {
   it("gives an empty text for an empty text, whatever the types", () => {
     expect(convertPixKeyText(null, "cpf", "")).toBe("");
     expect(convertPixKeyText("cpf", "phone", "")).toBe("");
+  });
+});
+
+describe("hasPixKey", () => {
+  it("lets the flag from the API win, whatever the key says", () => {
+    // A API omite a chave de quem escolheu esconder o contato, mas diz que ela existe.
+    expect(hasPixKey({ has_pix: true, pix: null })).toBe(true);
+    expect(hasPixKey({ has_pix: true })).toBe(true);
+    expect(hasPixKey({ has_pix: true, pix: "" })).toBe(true);
+    expect(hasPixKey({ has_pix: false, pix: "ana@pix.com" })).toBe(false);
+    expect(hasPixKey({ has_pix: false })).toBe(false);
+  });
+
+  it("falls back to the key itself when the flag does not come", () => {
+    // API antiga, resposta em cache e fixtures que só têm a chave continuam valendo.
+    expect(hasPixKey({ pix: "ana@pix.com" })).toBe(true);
+    expect(hasPixKey({ pix: null })).toBe(false);
+    expect(hasPixKey({ pix: "" })).toBe(false);
+    expect(hasPixKey({})).toBe(false);
+  });
+
+  it("is false when there is nobody to ask", () => {
+    expect(hasPixKey(null)).toBe(false);
+    expect(hasPixKey(undefined)).toBe(false);
+  });
+
+  it("accepts a whole API object, not only the two fields", () => {
+    const creditor = { id: 7, name: "Ana", pix: null, has_pix: true };
+    expect(hasPixKey(creditor)).toBe(true);
   });
 });
