@@ -4,7 +4,7 @@ ID: 175
 Origem: conversa de 2026-12-11 (frente 3 de 3 em volta da feature `docs/feature/concluidas/202612/20261211-chave-pix-tipada-e-crc/`): pedido do usuário de "permitir a visualização do Pix e WhatsApp, com o default como Sim; caso não queira, omitimos as informações".
 Criado em: 2026-12-11
 Prioridade: MEDIA
-Status: Promovido para TASK-790 (docs/feature/20261212-privacidade-do-pix-e-whatsapp-aos-membros/)
+Status: Concluído
 
 ## Descrição
 Cada pessoa escolhe, no perfil, se mostra o próprio Pix e WhatsApp aos membros dos grupos em que está. O padrão é **Sim** para todos, inclusive quem já tem conta. Com **Não**, esses dois dados são omitidos de quem não é a própria pessoa.
@@ -45,3 +45,10 @@ Pix e WhatsApp são dados pessoais, e hoje todo membro os recebe sem poder recus
 - Consentimento formal ou registro de quando a pessoa mudou a opção.
 
 Tipo sugerido: backend + frontend
+
+## Resolução
+Concluído em: 2026-12-14
+Feature: docs/feature/concluidas/202612/20261212-privacidade-do-pix-e-whatsapp-aos-membros/   (a pasta migra para lá quando o PR da feature mergeia em `dev` — `ADR-009`)
+Tasks: TASK-790 a TASK-809
+PRs: https://github.com/isacaguiar/expense/pull/348
+Desdobramentos: itens 181 (campos da lista de membros que nenhuma tela lê) e 182 (travar o gerador de Pix), abertos pela revisão de segurança desta feature.
