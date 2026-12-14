@@ -132,6 +132,27 @@ class SpendingControllerTest extends TestCase
         $this->assertSame(['type' => 'personal', 'group_id' => null, 'name' => 'Pessoal'], $items['personal']['origin']);
     }
 
+    public function test_the_items_carry_the_expense_type_label_and_the_personal_block(): void
+    {
+        $this->expense($this->casa, 100, '2026-12-03');
+        PersonalExpense::factory()->fixed()->create(['user_id' => $this->bruno->id, 'date' => '2026-10-05', 'amount' => 30]);
+
+        $items = collect($this->spendingAs($this->bruno)->json('items'));
+
+        $shared = $items->firstWhere('kind', 'shared');
+        $this->assertSame('IN_CASH', $shared['expense_type']);
+        $this->assertSame('À Vista', $shared['expense_type_label']);
+        $this->assertNull($shared['personal']);
+
+        $fixed = $items->firstWhere('kind', 'personal');
+        $this->assertSame('FIXED', $fixed['expense_type']);
+        $this->assertSame('Fixa', $fixed['expense_type_label']);
+        $this->assertSame('2026-10-05', $fixed['personal']['start_date']);
+        $this->assertEquals(30, $fixed['personal']['total_amount']);
+        $this->assertTrue($fixed['personal']['can_delete']);
+        $this->assertFalse($fixed['personal']['edit_locked']);
+    }
+
     public function test_the_response_carries_the_users_own_classification(): void
     {
         $expense = $this->expense($this->casa, 200, '2026-12-03');

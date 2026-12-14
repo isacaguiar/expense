@@ -131,7 +131,7 @@ const MySpending: React.FC = () => {
 
   const remove = async () => {
     if (!editing || editing.personal_id === null) return;
-    if (await actions.deletePersonal(editing.personal_id)) afterChange();
+    if (await actions.deletePersonal(editing.personal_id, month)) afterChange();
   };
 
   const atCurrentMonth = month === currentMonth();
@@ -292,6 +292,7 @@ const MySpending: React.FC = () => {
           onClose={() => setEditing(undefined)}
           onSave={save}
           onDelete={remove}
+          month={month}
         />
       </Box>
     </DespesasThemeScope>
