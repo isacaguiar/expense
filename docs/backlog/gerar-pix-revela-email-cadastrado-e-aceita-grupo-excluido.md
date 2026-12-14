@@ -18,6 +18,9 @@ O impacto é baixo: o ponto 2 expõe uma chave que o ex-colega já tinha visto n
 ## Relação com o item 091
 O item 091 propõe trocar o lookup do gerador de e-mail para `user_id`. Se ele for feito primeiro, o ponto 1 deixa de existir por construção; se este vier antes, o ajuste é pequeno e o 091 o herda. Decidir a ordem ao promover.
 
+## Relação com o item 182
+O item 182 trava o `GET /pix/generate` para quem não tem dívida com o dono da chave e herda o D2 deste item (grupo excluído). É o mesmo trecho de `compartilhaGrupo`: combinar a ordem ao promover o primeiro dos dois.
+
 ## Decisões em aberto
 A fechar no specify ou no bugfix, se o item for promovido.
 
