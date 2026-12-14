@@ -20,6 +20,6 @@ A lista mostra o tipo em cada item (`À Vista`, `Parcelada n/N`, `Fixa`), també
 Quem controla aluguel, assinaturas ou compras parceladas tinha de relançar o gasto todo mês.
 
 ## Desfecho
-Specify, plan e tasks em `docs/feature/20261213-meus-gastos-tipo-de-despesa/`. Itens baixos da revisão de segurança (TASK-815) que ficaram sem ação: parcelada de total muito pequeno gera parcelas de R$ 0,00 e o resto na última; sem teto de lançamentos por usuário (a expansão em PHP roda a cada consulta mensal, mitigada pelo limite de 30 requisições por minuto).
+Specify, plan e tasks em `docs/feature/concluidas/202612/20261213-meus-gastos-tipo-de-despesa/`. Itens baixos da revisão de segurança (TASK-815) que ficaram sem ação: parcelada de total muito pequeno gera parcelas de R$ 0,00 e o resto na última; sem teto de lançamentos por usuário (a expansão em PHP roda a cada consulta mensal, mitigada pelo limite de 30 requisições por minuto).
 
 Tipo sugerido: backend + frontend
