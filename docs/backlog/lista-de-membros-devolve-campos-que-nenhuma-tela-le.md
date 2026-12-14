@@ -1,7 +1,7 @@
 # A lista de membros devolve campos que nenhuma tela lê
 
 ID: 181
-Origem: revisão de segurança da TASK-800 da feature `docs/feature/20261212-privacidade-do-pix-e-whatsapp-aos-membros/` (achados 3 e 5, baixo e informativo); `backend/app/Http/Controllers/GroupMemberController.php` (`index`) e `backend/app/Http/Controllers/GroupController.php` (`index` e `show`).
+Origem: revisão de segurança da TASK-800 da feature `docs/feature/concluidas/202612/20261212-privacidade-do-pix-e-whatsapp-aos-membros/` (achados 3 e 5, baixo e informativo); `backend/app/Http/Controllers/GroupMemberController.php` (`index`) e `backend/app/Http/Controllers/GroupController.php` (`index` e `show`).
 Criado em: 2026-12-13
 Prioridade: BAIXA
 Status: Aberto
