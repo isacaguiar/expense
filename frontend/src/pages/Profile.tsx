@@ -87,6 +87,8 @@ const Profile: React.FC = () => {
   const [pixError, setPixError] = useState<string | null>(null);
   const [whatsapp, setWhatsapp] = useState<string>('');
   const [notifyWhatsapp, setNotifyWhatsapp] = useState<boolean>(false);
+  // `null` até ler o perfil: se a leitura falhar, o PUT não manda o campo e o servidor mantém a escolha de quem salva.
+  const [shareContact, setShareContact] = useState<boolean | null>(null);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [photoUploading, setPhotoUploading] = useState<boolean>(false);
   const [photoFeedback, setPhotoFeedback] = useState<{ severity: 'success' | 'error'; text: string } | null>(null);
@@ -110,6 +112,7 @@ const Profile: React.FC = () => {
         pix_status?: PixStatus;
         whatsapp: string | null;
         notify_whatsapp: boolean;
+        share_contact?: boolean;
         avatar_url: string | null;
       }>(`${API_BASE_URL}/api/me`, { headers: { Authorization: token ? `Bearer ${token}` : '' } })
       .then(res => {
@@ -130,6 +133,8 @@ const Profile: React.FC = () => {
         }
         setWhatsapp(res.data.whatsapp ?? '');
         setNotifyWhatsapp(res.data.notify_whatsapp ?? false);
+        // Sem o campo (API antiga), a escolha é Sim, o padrão de todo mundo.
+        setShareContact(res.data.share_contact ?? true);
         setAvatarUrl(res.data.avatar_url ?? null);
       })
       .catch(err => {
@@ -257,7 +262,14 @@ const Profile: React.FC = () => {
     try {
       const res = await axios.put<{ pix_status?: PixStatus }>(
         `${API_BASE_URL}/api/user/profile`,
-        { name, email, pix, whatsapp: whatsapp || null, notify_whatsapp: notifyWhatsapp },
+        {
+          name,
+          email,
+          pix,
+          whatsapp: whatsapp || null,
+          notify_whatsapp: notifyWhatsapp,
+          ...(shareContact === null ? {} : { share_contact: shareContact }),
+        },
         { headers: { Authorization: token ? `Bearer ${token}` : '' } }
       );
       // O aviso do topo vive no shell, que só leu `/api/me` ao abrir: conta a ele a situação da chave que acabou de
@@ -386,6 +398,23 @@ const Profile: React.FC = () => {
               }
               label="Receber notificações pelo WhatsApp"
             />
+            <Typography variant="subtitle2" sx={{ mt: 2 }}>
+              Contato nos grupos
+            </Typography>
+            <FormControlLabel
+              control={
+                <Checkbox
+                  checked={shareContact ?? true}
+                  onChange={e => setShareContact(e.target.checked)}
+                  inputProps={{ 'aria-describedby': 'share-contact-help' }}
+                />
+              }
+              label="Mostrar meu Pix e WhatsApp aos membros dos meus grupos"
+            />
+            <Typography id="share-contact-help" variant="caption" color="text.secondary" component="p">
+              Se você desligar, o app deixa de mostrar o seu Pix e o seu WhatsApp aos membros dos seus grupos. Seu e-mail e sua foto continuam visíveis.
+              Qualquer pessoa dos seus grupos ainda consegue gerar um código de pagamento Pix para você, e esse código contém a sua chave.
+            </Typography>
             <Box sx={{ mt: 3, display: 'flex', gap: 2 }}>
               <Button type="submit" variant="contained" color="primary" disabled={submitting}>
                 Salvar

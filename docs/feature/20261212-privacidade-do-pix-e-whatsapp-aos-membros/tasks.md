@@ -23,7 +23,7 @@ Faixa 790 a 809. Conferido em 2026-12-12, em todas as refs (locais e remotas): o
 | TASK-802 | Decidir o botão dos saldos do grupo por `hasPixKey` (`GroupGrossDebtsPanel`) | frontend | plan.md §6 | nenhum | Concluída |
 | TASK-803 | Decidir o botão do Painel por `hasPixKey` (`GroupPositionCard`) | frontend | plan.md §6 | nenhum | Concluída |
 | TASK-804 | Decidir os três pontos da página Pagamentos por `hasPixKey` (`Payments.tsx`) | frontend | plan.md §6 | nenhum | Concluída |
-| TASK-805 | Mostrar e enviar a opção "Contato nos grupos" no perfil | frontend | plan.md §7 | nenhum | Pendente |
+| TASK-805 | Mostrar e enviar a opção "Contato nos grupos" no perfil | frontend | plan.md §7 | nenhum | Concluída |
 | TASK-806 | Atualizar `01-specify.md` e os contextos `05`, `06` e `07` | doc | plan.md §9 | nenhum | Pendente |
 | TASK-807 | Registrar no backlog o que ficou fora (nota no 174; minimizar o que a lista de membros devolve) | doc | plan.md §9 | nenhum | Pendente |
 | TASK-808 | Fechar a feature: suítes cheias, revisão de prontidão, validação local dele | infra | plan.md §11 | antes do merge | Pendente |
