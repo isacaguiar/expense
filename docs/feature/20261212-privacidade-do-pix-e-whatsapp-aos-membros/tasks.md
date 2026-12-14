@@ -19,7 +19,7 @@ Faixa 790 a 809. Conferido em 2026-12-12, em todas as refs (locais e remotas): o
 | TASK-798 | Devolver `share_contact` em `GET /api/me` | backend | plan.md §5 | nenhum | Concluída |
 | TASK-799 | Travar com teste que `GET /api/pix/generate` segue gerando para quem escolheu Não (D2-A) | backend | plan.md §5 | nenhum | Concluída |
 | TASK-800 | Revisão de segurança do backend (`security-reviewer`) e varredura de `pix` e `whatsapp` em `backend/app` | backend | plan.md §11 | nenhum | Concluída |
-| TASK-801 | Criar `hasPixKey` em `utils/pixKey.ts` | frontend | plan.md §6 | nenhum | Pendente |
+| TASK-801 | Criar `hasPixKey` em `utils/pixKey.ts` | frontend | plan.md §6 | nenhum | Concluída |
 | TASK-802 | Decidir o botão dos saldos do grupo por `hasPixKey` (`GroupGrossDebtsPanel`) | frontend | plan.md §6 | nenhum | Pendente |
 | TASK-803 | Decidir o botão do Painel por `hasPixKey` (`GroupPositionCard`) | frontend | plan.md §6 | nenhum | Pendente |
 | TASK-804 | Decidir os três pontos da página Pagamentos por `hasPixKey` (`Payments.tsx`) | frontend | plan.md §6 | nenhum | Pendente |
