@@ -33,13 +33,15 @@ export type OverviewTotals = {
 
 /**
  * O credor a quem o usuário paga. `email` e `pix` são nulos quando o credor
- * saiu do grupo (aí `name` vem "Desconhecido").
+ * saiu do grupo (aí `name` vem "Desconhecido"). `pix` também falta quando o credor
+ * escolheu esconder o contato: `has_pix` diz se há chave (use `hasPixKey`).
  */
 export type OverviewCreditor = {
   id: number;
   name: string;
   email: string | null;
   pix: string | null;
+  has_pix?: boolean;
   avatar_url: string | null;
 };
 
