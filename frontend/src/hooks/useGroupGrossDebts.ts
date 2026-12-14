@@ -7,7 +7,8 @@ import { CycleStatus } from './useGroupCycle';
 export type GrossDebtor = { id: number; name: string; amount: number };
 
 export type GrossCreditor = {
-  creditor: { id: number; name: string; email: string; pix: string | null };
+  // `pix` pode faltar quando quem recebe escolheu esconder o contato; `has_pix` diz se há chave (use `hasPixKey`).
+  creditor: { id: number; name: string; email: string; pix: string | null; has_pix?: boolean };
   debtors: GrossDebtor[];
 };
 
