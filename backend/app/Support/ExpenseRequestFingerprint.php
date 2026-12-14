@@ -56,6 +56,15 @@ class ExpenseRequestFingerprint
             'proof' => $proofSha256,
         ];
 
+        // Categoria sugerida (feature 20261211-categoria-sugerida-da-despesa, plan §2): só entra na identidade
+        // quando existe. Sem categoria o hash é byte a byte o de antes, então uma chave já gravada por um
+        // cadastro anterior à feature continua reconhecida como reenvio.
+        $suggested = self::text($input['suggested_category'] ?? null);
+
+        if ($suggested !== null) {
+            $normalized['suggested_category'] = $suggested;
+        }
+
         return hash('sha256', json_encode($normalized, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
     }
 

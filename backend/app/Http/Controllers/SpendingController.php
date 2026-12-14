@@ -96,6 +96,12 @@ class SpendingController extends Controller
             'amount' => self::reais($item['amount_cents']),
             'category' => $item['category'],
             'category_label' => SpendingCategory::label($item['category']),
+            // Categoria sugerida da despesa (feature 20261211-categoria-sugerida-da-despesa, plan §3): só a cota
+            // de grupo a tem; a tela a usa para oferecer "Voltar à sugerida".
+            'suggested_category' => $item['suggested_category'] ?? null,
+            'suggested_category_label' => ($item['suggested_category'] ?? null) !== null
+                ? SpendingCategory::label($item['suggested_category'])
+                : null,
             'origin' => $item['origin'],
             'installment' => $item['installment'],
         ];

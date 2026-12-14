@@ -129,6 +129,75 @@ class ExpenseClassificationControllerTest extends TestCase
         $this->classify($this->bruno, $this->expense->id, null)->assertOk();
     }
 
+    // --- TASK-773 (feature 20261211-categoria-sugerida-da-despesa, plan §4): "none" e a categoria efetiva ------
+
+    public function test_none_saves_a_blank_row_that_wins_over_the_suggestion_and_only_for_that_user(): void
+    {
+        $this->expense->update(['suggested_category' => 'food']);
+
+        $this->classify($this->bruno, $this->expense->id, 'none')
+            ->assertOk()
+            ->assertJsonPath('expense_id', $this->expense->id)
+            ->assertJsonPath('category', null)
+            ->assertJsonPath('category_label', 'Categoria não informada');
+
+        $this->assertDatabaseHas('ex_expense_classifications', ['user_id' => $this->bruno->id, 'expense_id' => $this->expense->id, 'category' => null]);
+        $this->assertSame(1, ExpenseClassification::count());
+        $this->assertNull($this->itemCategory($this->bruno));
+        $this->assertSame('food', $this->itemCategory($this->ana), 'a escolha do Bruno não aparece para a Ana');
+    }
+
+    public function test_none_replaces_a_previous_choice_without_duplicating_the_row(): void
+    {
+        $this->classify($this->bruno, $this->expense->id, 'leisure')->assertOk();
+        $this->classify($this->bruno, $this->expense->id, 'none')->assertOk();
+
+        $this->assertSame(1, ExpenseClassification::where('user_id', $this->bruno->id)->count());
+        $this->assertNull(ExpenseClassification::where('user_id', $this->bruno->id)->firstOrFail()->category);
+    }
+
+    public function test_none_without_a_suggestion_also_saves_the_blank_row(): void
+    {
+        $this->classify($this->bruno, $this->expense->id, 'none')->assertOk();
+
+        $this->assertSame(1, ExpenseClassification::count());
+        $this->assertNull($this->itemCategory($this->bruno));
+    }
+
+    public function test_null_returns_to_the_suggestion_and_the_response_carries_the_effective_category(): void
+    {
+        $this->expense->update(['suggested_category' => 'food']);
+        $this->classify($this->bruno, $this->expense->id, 'transport')->assertOk();
+
+        $this->classify($this->bruno, $this->expense->id, null)
+            ->assertOk()
+            ->assertJsonPath('category', 'food')
+            ->assertJsonPath('category_label', 'Alimentação');
+
+        $this->assertSame(0, ExpenseClassification::count());
+        $this->assertSame('food', $this->itemCategory($this->bruno));
+    }
+
+    public function test_null_after_a_blank_row_also_returns_to_the_suggestion(): void
+    {
+        $this->expense->update(['suggested_category' => 'food']);
+        $this->classify($this->bruno, $this->expense->id, 'none')->assertOk();
+
+        $this->classify($this->bruno, $this->expense->id, null)->assertOk()->assertJsonPath('category', 'food');
+
+        $this->assertSame(0, ExpenseClassification::count());
+    }
+
+    public function test_none_follows_the_same_access_rules_as_any_other_value(): void
+    {
+        $stranger = User::factory()->create();
+
+        $this->classify($stranger, $this->expense->id, 'none')->assertStatus(404);
+        $this->classify($this->carla, $this->expense->id, 'none')->assertStatus(404);
+
+        $this->assertSame(0, ExpenseClassification::count());
+    }
+
     public function test_ca07_two_accounts_classify_the_same_expense_differently_without_touching_it(): void
     {
         $before = DB::table('ex_expenses')->where('id', $this->expense->id)->first();
@@ -214,7 +283,7 @@ class ExpenseClassificationControllerTest extends TestCase
 
     public function test_invalid_categories_are_rejected_with_422_and_the_field_is_required(): void
     {
-        foreach (['unknown', 'none', 'FOOD', 123, ['food']] as $value) {
+        foreach (['unknown', 'NONE', 'FOOD', 123, ['food']] as $value) {
             $this->classify($this->bruno, $this->expense->id, $value)->assertStatus(422)->assertJsonValidationErrors('category');
         }
 

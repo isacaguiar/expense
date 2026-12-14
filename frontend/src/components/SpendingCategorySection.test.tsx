@@ -183,6 +183,6 @@ describe('SpendingCategorySection', () => {
     await user.click(await screen.findByRole('button', { name: /Alterar categoria de Mercado/ }));
     await user.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: 'Categoria não informada' }));
 
-    expect(onClassify).toHaveBeenCalledWith(expect.objectContaining({ expense_id: 10 }), null);
+    expect(onClassify).toHaveBeenCalledWith(expect.objectContaining({ expense_id: 10 }), 'none');
   });
 });

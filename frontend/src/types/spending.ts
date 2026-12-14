@@ -38,6 +38,13 @@ export type SpendingItem = {
   category: SpendingCategoryKey | null;
   /** Rótulo pronto: "Categoria não informada" quando `category` é nula. */
   category_label: string;
+  /**
+   * Categoria sugerida pelo criador da despesa (feature 20261211-categoria-sugerida-da-despesa), mesmo quando
+   * a pessoa escolheu outra ou deixou em branco; `null` sem sugerida e no lançamento privado. A tela só a
+   * usa para oferecer "Voltar à sugerida".
+   */
+  suggested_category: SpendingCategoryKey | null;
+  suggested_category_label: string | null;
   origin: SpendingOrigin;
   installment: SpendingInstallment | null;
 };
@@ -79,7 +86,14 @@ export type PersonalExpenseInput = {
   category: SpendingCategoryKey | null;
 };
 
-/** Resposta de `PUT /api/me/spending/classifications/{expenseId}`. */
+/**
+ * O que a pessoa manda ao classificar uma despesa do grupo: uma categoria; `'none'` para deixar em branco de
+ * propósito (vence a sugerida); `null` para voltar à sugerida (apaga a escolha). Plan §4 e §6 da feature
+ * 20261211-categoria-sugerida-da-despesa.
+ */
+export type ClassificationChoice = SpendingCategoryKey | 'none' | null;
+
+/** Resposta de `PUT /api/me/spending/classifications/{expenseId}`: a categoria efetiva depois da troca. */
 export type ClassificationResult = {
   expense_id: number;
   category: SpendingCategoryKey | null;

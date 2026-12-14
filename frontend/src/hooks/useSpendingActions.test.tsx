@@ -106,6 +106,24 @@ describe('useSpendingActions', () => {
     expect(calls[1][1]).toEqual({ category: null });
   });
 
+  it('sends "none" as the string and null as null, so a blank choice and "back to the suggestion" never mix up', async () => {
+    vi.mocked(axios.put)
+      .mockResolvedValueOnce({ data: { expense_id: 10, category: null, category_label: 'Categoria não informada' } })
+      .mockResolvedValueOnce({ data: { expense_id: 10, category: 'food', category_label: 'Alimentação' } });
+    const { result } = renderHook(() => useSpendingActions());
+
+    let back: unknown;
+    await act(async () => {
+      await result.current.classify(10, 'none');
+      back = await result.current.classify(10, null);
+    });
+
+    const calls = vi.mocked(axios.put).mock.calls;
+    expect(calls[0][1]).toEqual({ category: 'none' });
+    expect(calls[1][1]).toEqual({ category: null });
+    expect(back).toEqual({ expense_id: 10, category: 'food', category_label: 'Alimentação' });
+  });
+
   it('shows the first validation message of the server and returns null, then repeats', async () => {
     vi.mocked(axios.post).mockRejectedValueOnce({
       response: { status: 422, data: { errors: { amount: ['O valor precisa ser maior que zero.'] } } }

@@ -3,6 +3,7 @@ import { Alert, Box, Button, CircularProgress, Collapse, Typography } from '@mui
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { useMySpending } from '../hooks/useMySpending';
 import type {
+  ClassificationChoice,
   SpendingCategoryKey,
   SpendingCategoryOption,
   SpendingCategoryTotal,
@@ -26,7 +27,7 @@ type SpendingCategorySectionProps = {
   categories: SpendingCategoryOption[];
   classifyingKey: string | null;
   onEdit: (item: SpendingItem) => void;
-  onClassify: (item: SpendingItem, category: SpendingCategoryKey | null) => void;
+  onClassify: (item: SpendingItem, category: ClassificationChoice) => void;
   /** Contador do dono da tela: muda a cada classificação, salvamento ou exclusão. */
   reloadSignal: number;
 };
