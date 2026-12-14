@@ -189,4 +189,87 @@ class PixControllerTest extends TestCase
             $this->assertStringContainsString(sprintf('01%02d%s', strlen($key), $key), $response->json('copiacola'));
         }
     }
+
+    // --- a opção "mostrar meu Pix e WhatsApp aos membros dos meus grupos" não muda a geração (feature
+    // 20261212-privacidade-do-pix-e-whatsapp-aos-membros, TASK-799, decisão D2-A) ---
+    // Quem vai pagar precisa do código, e a chave só aparece DENTRO dele, no momento do pagamento. Por isso a rota segue
+    // gerando para qualquer um que divida grupo com a pessoa, tenha ela escolhido Sim ou Não; o `PixController` não muda.
+
+    private function pixField(string $key): string
+    {
+        return sprintf('0014br.gov.bcb.pix01%02d%s', strlen($key), $key);
+    }
+
+    private function memberWhoChoseNo(string $pix): array
+    {
+        [$author, $target] = $this->memberWithPix($pix);
+        $target->share_contact = false;
+        $target->save();
+
+        return [$author, $target];
+    }
+
+    public function test_a_group_mate_still_gets_the_pix_of_a_member_who_chose_no(): void
+    {
+        [$author, $target] = $this->memberWhoChoseNo('bruno.pix@example.com');
+
+        $response = $this->withToken($this->tokenFor($author))
+            ->getJson('/api/pix/generate?email='.$target->email.'&valor=10.00');
+
+        $response->assertStatus(200)->assertJsonStructure(['qrcode', 'copiacola']);
+        $this->assertStringContainsString($this->pixField('bruno.pix@example.com'), $response->json('copiacola'));
+    }
+
+    public function test_the_code_is_the_same_whether_the_member_chose_yes_or_no(): void
+    {
+        foreach ([true, false] as $shares) {
+            [$author, $target] = $this->memberWithPix('ana.pix@example.com');
+            $target->share_contact = $shares;
+            $target->save();
+
+            $response = $this->withToken($this->tokenFor($author))
+                ->getJson('/api/pix/generate?email='.$target->email.'&valor=10.00');
+
+            $response->assertStatus(200);
+            $this->assertStringContainsString($this->pixField('ana.pix@example.com'), $response->json('copiacola'), 'escolha: '.($shares ? 'Sim' : 'Não'));
+        }
+    }
+
+    public function test_a_stranger_is_still_forbidden_from_a_member_who_chose_no(): void
+    {
+        $stranger = User::factory()->create();
+        $target = User::factory()->create(['pix' => 'bruno.pix@example.com']);
+        $target->share_contact = false;
+        $target->save();
+
+        $response = $this->withToken($this->tokenFor($stranger))
+            ->getJson('/api/pix/generate?email='.$target->email.'&valor=10.00');
+
+        $response->assertStatus(403);
+        $this->assertStringNotContainsString('bruno.pix@example.com', $response->getContent());
+    }
+
+    public function test_a_person_who_chose_no_still_generates_their_own_pix(): void
+    {
+        $user = User::factory()->create(['pix' => 'bruno.pix@example.com']);
+        $user->share_contact = false;
+        $user->save();
+
+        $response = $this->withToken($this->tokenFor($user))
+            ->getJson('/api/pix/generate?email='.$user->email.'&valor=10.00');
+
+        $response->assertStatus(200);
+        $this->assertStringContainsString($this->pixField('bruno.pix@example.com'), $response->json('copiacola'));
+    }
+
+    public function test_the_key_appears_only_inside_the_code_and_the_response_gains_no_field(): void
+    {
+        [$author, $target] = $this->memberWhoChoseNo('bruno.pix@example.com');
+
+        $response = $this->withToken($this->tokenFor($author))
+            ->getJson('/api/pix/generate?email='.$target->email.'&valor=10.00')
+            ->assertStatus(200);
+
+        $this->assertSame(['copiacola', 'qrcode'], collect($response->json())->keys()->sort()->values()->all());
+    }
 }

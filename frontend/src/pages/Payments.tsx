@@ -47,6 +47,7 @@ import type { MemberResponsible } from '../types/group';
 import { formatShortDate } from '../utils/dates';
 import { expenseRowKey, sortExpensesByOccurrence } from '../utils/cycleOrdering';
 import { prepaymentDebtors } from '../utils/prepayment';
+import { hasPixKey } from '../utils/pixKey';
 import type { PrepaymentAction } from '../types/prepayment';
 import ExpenseFilterBar from '../components/ExpenseFilterBar';
 import { useExpenseFilters } from '../hooks/useExpenseFilters';
@@ -71,7 +72,9 @@ type GroupMemberPix = {
   id: number;
   name: string;
   email: string;
-  pix: string | null;
+  // `pix` falta quando o membro escolheu esconder o contato; `has_pix` diz se há chave (use `hasPixKey`).
+  pix?: string | null;
+  has_pix?: boolean;
   avatar_url: string | null;
   // Quem paga por este membro neste grupo (feature 20261109-responsavel-do-devedor).
   responsibles?: MemberResponsible[];
@@ -180,7 +183,7 @@ const Payments: React.FC = () => {
       return;
     }
 
-    if (!creditor.pix) {
+    if (!hasPixKey(creditor)) {
       setNoPixWarning(`${creditor.name} ainda não cadastrou uma chave Pix.`);
       return;
     }
@@ -294,7 +297,7 @@ const Payments: React.FC = () => {
     const target = { expenseId: exp.id, debtorId, creditorId: exp.userPayerId, amount: exp.valuePerPerson };
 
     // Sem chave Pix a pessoa pode ter pago por outro meio: avisa e vai direto ao comprovante.
-    if (!creditor?.pix) {
+    if (!hasPixKey(creditor)) {
       setNoPixWarning(creditor ? `${creditor.name} ainda não cadastrou uma chave Pix.` : 'Não foi possível identificar esse credor.');
       setPrepayTarget({ ...target, step: 'proof' });
       return;
@@ -562,7 +565,7 @@ const Payments: React.FC = () => {
         />
       )}
 
-      {prepayTarget?.step === 'pix' && prepayCreditor?.pix && (
+      {prepayTarget?.step === 'pix' && prepayCreditor && hasPixKey(prepayCreditor) && (
         <PixPaymentDialog
           open
           onClose={() => setPrepayTarget(null)}

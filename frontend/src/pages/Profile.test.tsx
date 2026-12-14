@@ -75,6 +75,7 @@ describe('Profile', () => {
         pix: 'ana@pix.com',
         whatsapp: '(71) 99999-9999',
         notify_whatsapp: true,
+        share_contact: true,
       },
       expect.anything()
     );
@@ -665,5 +666,152 @@ describe('Profile: avisa o shell da situação da chave depois de salvar', () =>
     expect(await screen.findByText('O CPF precisa ter 11 dígitos.')).toBeInTheDocument();
     expect(axios.put).not.toHaveBeenCalled();
     expect(onPixStatusChange).not.toHaveBeenCalled();
+  });
+});
+
+// Opção "Mostrar meu Pix e WhatsApp aos membros dos meus grupos" (feature 20261212-privacidade-do-pix-e-whatsapp-aos-membros,
+// TASK-805): lida de GET /api/me e enviada no mesmo PUT do "Salvar". Sem o campo (API antiga) a escolha é Sim.
+describe('Profile: contato nos grupos', () => {
+  const SHARE_LABEL = 'Mostrar meu Pix e WhatsApp aos membros dos meus grupos';
+
+  beforeEach(() => {
+    navigateMock.mockClear();
+    vi.mocked(axios.get).mockReset();
+    vi.mocked(axios.put).mockReset();
+    vi.mocked(axios.put).mockResolvedValue({ data: { message: 'ok' } });
+  });
+
+  const renderProfile = () =>
+    render(
+      <MemoryRouter>
+        <Profile />
+      </MemoryRouter>
+    );
+
+  const withMe = (extra: Record<string, unknown>) => vi.mocked(axios.get).mockResolvedValue({ data: { ...me, ...extra } });
+  const shareBox = () => screen.getByRole('checkbox', { name: SHARE_LABEL });
+  const sentBody = () => vi.mocked(axios.put).mock.calls[0][1] as Record<string, unknown>;
+
+  it('opens unchecked when GET /api/me says the person chose not to share', async () => {
+    withMe({ share_contact: false });
+    renderProfile();
+
+    await screen.findByDisplayValue('Ana Silva');
+
+    expect(shareBox()).not.toBeChecked();
+  });
+
+  it.each([
+    ['says yes', { share_contact: true }],
+    ['does not send the field (older API)', {}],
+  ] as [string, Record<string, unknown>][])('opens checked when GET /api/me %s', async (_label, extra) => {
+    withMe(extra);
+    renderProfile();
+
+    await screen.findByDisplayValue('Ana Silva');
+
+    expect(shareBox()).toBeChecked();
+  });
+
+  it('sends share_contact false, in the same PUT as the rest, after unticking and saving', async () => {
+    withMe({ share_contact: true });
+    const user = userEvent.setup();
+    renderProfile();
+
+    await screen.findByDisplayValue('Ana Silva');
+    await user.click(shareBox());
+    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(axios.put).toHaveBeenCalledTimes(1);
+    expect(axios.put).toHaveBeenCalledWith(
+      expect.stringContaining('/api/user/profile'),
+      {
+        name: 'Ana Silva',
+        email: 'ana@example.com',
+        pix: 'ana@pix.com',
+        whatsapp: '(71) 99999-9999',
+        notify_whatsapp: true,
+        share_contact: false,
+      },
+      expect.anything()
+    );
+  });
+
+  it('keeps the saved choice when the person saves without touching the box', async () => {
+    withMe({ share_contact: false });
+    const user = userEvent.setup();
+    renderProfile();
+
+    await screen.findByDisplayValue('Ana Silva');
+    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(sentBody().share_contact).toBe(false);
+  });
+
+  it('sends share_contact true after ticking the box again', async () => {
+    withMe({ share_contact: false });
+    const user = userEvent.setup();
+    renderProfile();
+
+    await screen.findByDisplayValue('Ana Silva');
+    await user.click(shareBox());
+    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(sentBody().share_contact).toBe(true);
+  });
+
+  it('does not send the choice when the profile could not be loaded, so the server keeps what it has', async () => {
+    vi.mocked(axios.get).mockRejectedValue({ response: { status: 500 } });
+    const user = userEvent.setup();
+    renderProfile();
+
+    expect(await screen.findByText('Falha ao carregar seus dados.')).toBeInTheDocument();
+    await user.type(screen.getByLabelText(/^Nome/), 'Ana Silva');
+    await user.type(screen.getByLabelText(/^E-mail/), 'ana@example.com');
+    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(axios.put).toHaveBeenCalledTimes(1);
+    expect(sentBody()).not.toHaveProperty('share_contact');
+  });
+
+  it('sends the choice after a failed load once the person decides it', async () => {
+    vi.mocked(axios.get).mockRejectedValue({ response: { status: 500 } });
+    const user = userEvent.setup();
+    renderProfile();
+
+    await screen.findByText('Falha ao carregar seus dados.');
+    await user.type(screen.getByLabelText(/^Nome/), 'Ana Silva');
+    await user.type(screen.getByLabelText(/^E-mail/), 'ana@example.com');
+    await user.click(shareBox());
+    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(sentBody().share_contact).toBe(false);
+  });
+
+  it('says what stays visible and that anyone in the groups can still generate a payment code with the key', async () => {
+    withMe({ share_contact: true });
+    renderProfile();
+
+    await screen.findByDisplayValue('Ana Silva');
+
+    const help = screen.getByText(/Seu e-mail e sua foto continuam visíveis/);
+    expect(help).toHaveTextContent(/o app deixa de mostrar o seu Pix e o seu WhatsApp aos membros dos seus grupos/);
+    expect(help).toHaveTextContent(/Qualquer pessoa dos seus grupos ainda consegue gerar um código de pagamento Pix para você, e esse código contém a sua chave/);
+    expect(help).not.toHaveTextContent(/quem for te pagar/i);
+    expect(shareBox()).toHaveAccessibleDescription(help.textContent ?? '');
+  });
+
+  it('sits inside the form under its own heading and leaves the "Privacidade" section of the cookies alone', async () => {
+    withMe({ share_contact: true });
+    renderProfile();
+
+    await screen.findByDisplayValue('Ana Silva');
+
+    expect(screen.getByText('Contato nos grupos').closest('form')).not.toBeNull();
+    expect(shareBox().closest('form')).not.toBeNull();
+    expect(screen.getByText('Privacidade').closest('form')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Preferências de cookies' })).toBeInTheDocument();
+    // O rótulo não usa a palavra "privacidade", para não se confundir com a seção dos cookies.
+    expect(screen.queryByRole('checkbox', { name: /privacidade/i })).not.toBeInTheDocument();
   });
 });

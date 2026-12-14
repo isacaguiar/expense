@@ -6,6 +6,7 @@ import QrCode2OutlinedIcon from '@mui/icons-material/QrCode2Outlined';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import { useGroupGrossDebts, GrossCreditor, GrossDebtor } from '../hooks/useGroupGrossDebts';
 import PixPaymentDialog from './PixPaymentDialog';
+import { hasPixKey } from '../utils/pixKey';
 
 // new Date('YYYY-MM-DD') interpreta a string como UTC-meia-noite, o que desloca
 // a data em 1 dia para trás em fusos negativos (ex.: America/Sao_Paulo) —
@@ -95,11 +96,11 @@ const GroupGrossDebtsPanel: React.FC<GroupGrossDebtsPanelProps> = ({ groupId }) 
                           <Chip size="small" color="success" icon={<CheckCircleOutlineIcon fontSize="small" />} label="Informado" />
                         ) : (
                           <Box display="flex" gap={1}>
-                            <Tooltip title={creditor.pix ? 'Pagar via Pix' : `${creditor.name} ainda não cadastrou uma chave Pix.`}>
+                            <Tooltip title={hasPixKey(creditor) ? 'Pagar via Pix' : `${creditor.name} ainda não cadastrou uma chave Pix.`}>
                               <span>
                                 <IconButton
                                   size="small"
-                                  disabled={!creditor.pix}
+                                  disabled={!hasPixKey(creditor)}
                                   aria-label={`Pagar ${creditor.name} via Pix (dívida de ${debtor.name})`}
                                   onClick={() => setPixTarget({ creditor, debtor })}
                                 >

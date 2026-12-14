@@ -21,6 +21,12 @@ Hoje o `UserAvatar` (`frontend/src/components/UserAvatar.tsx`) é só um círcul
 - Fora de um grupo (Painel, `PersonalOverviewService.php:189`) e nos saldos do grupo (`ExpenseController.php:1394-1395`) só o **credor** traz e-mail e Pix, e o saldo só enquanto ele ainda é membro.
 - Depois da feature `20261211-chave-pix-tipada-e-crc` a chave Pix é guardada na forma limpa e o frontend tem a máscara de exibição (`displayStoredPixKey`, `frontend/src/utils/pixKey.ts`).
 
+## Atualização depois da feature do item 175 (2026-12-13)
+A seção anterior descreve o código **antes** da feature `docs/feature/20261212-privacidade-do-pix-e-whatsapp-aos-membros/` (item 175). Com ela:
+- `GET /api/groups/{id}/members` **omite `pix` e `whatsapp`** de quem escolheu não compartilhar e traz `has_pix` (há chave cadastrada) para todo membro; a própria pessoa vê os seus. Os participantes de `GET` e `PUT /expenses/{id}`, os saldos do grupo (`gross-debts`, agora em `ExpenseController.php:1420`) e o `/me/overview` seguem a mesma regra (`App\Support\ContactPrivacy`). O modal precisa tratar `pix` e `whatsapp` como **opcionais**: sem `whatsapp`, sem o botão `wa.me`; sem `pix`, sem "Copiar"; e nunca buscar a chave por outra rota (`GET /pix/generate` devolve o código com a chave dentro; ver o item 182).
+- **A escolha de cada pessoa não aparece na lista** (D3-B da 175): `share_contact` está em `User::$hidden` e só `GET /me` e a resposta do `PUT /user/profile` o devolvem, e só para a própria pessoa. Assim o modal, ao não achar `pix` nem `whatsapp`, não sabe dizer "esta pessoa não compartilha o contato" (diferente de "não cadastrou"). Se o 174 quiser dizer isso, acrescenta um campo **aditivo** por membro (por exemplo `shares_contact`) e decide no specify se vale o custo. A forma do JSON já deixa inferir a escolha de quem tem chave (`has_pix: true` sem `pix`), então expor o campo não abre nada novo, só o torna explícito (achado 2 da revisão de segurança da TASK-800 da 175).
+- O risco "Ordem com o item 175" fica resolvido quando a 175 chegar à `dev`: o modal já nasce sobre uma API que obedece à opção.
+
 ## Decisões em aberto
 A fechar no specify, se o item for promovido.
 
