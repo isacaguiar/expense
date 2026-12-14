@@ -33,7 +33,8 @@ type MemberFixture = {
   id: number;
   name: string;
   email: string;
-  pix: string | null;
+  pix?: string | null;
+  has_pix?: boolean;
   avatar_url: null;
   responsibles?: MemberResponsible[];
 };
@@ -300,6 +301,45 @@ describe('Payments: adiantar minha parte', () => {
       [{ ...baseExpense, canPrepay: true }],
       MEMBERS.map(m => (m.id === MARIA ? { ...m, pix: null } : m))
     );
+    renderPayments();
+
+    await user.click(await screen.findByRole('button', ADVANCE_MINE));
+
+    expect(await screen.findByText('Maria ainda não cadastrou uma chave Pix.')).toBeInTheDocument();
+    expect(await screen.findByText('Enviar comprovante do adiantamento')).toBeInTheDocument();
+    expect(vi.mocked(axios.get).mock.calls.some(([url]) => String(url).includes('/pix/generate'))).toBe(false);
+  });
+
+  // A lista de membros omite a chave de quem escolheu esconder o contato e manda `has_pix` (item 175).
+  const membersWithMariaKey = (key: { pix?: string | null; has_pix?: boolean }): MemberFixture[] =>
+    MEMBERS.map(m =>
+      m.id === MARIA ? { id: m.id, name: m.name, email: m.email, avatar_url: m.avatar_url, responsibles: m.responsibles, ...key } : m
+    );
+
+  it('opens the Pix of a creditor whose key the API hides (has_pix true, no pix), then asks for the proof', async () => {
+    const user = userEvent.setup();
+    mockApi([{ ...baseExpense, canPrepay: true }], membersWithMariaKey({ has_pix: true }));
+    renderPayments();
+
+    await user.click(await screen.findByRole('button', ADVANCE_MINE));
+
+    expect(await screen.findByText('Pagar Maria')).toBeInTheDocument();
+    expect(screen.queryByText('Maria ainda não cadastrou uma chave Pix.')).not.toBeInTheDocument();
+    // O código sai pelo e-mail do credor: a tela nunca precisou da chave para pagar.
+    const pixCall = vi.mocked(axios.get).mock.calls.find(([url]) => String(url).includes('/pix/generate'));
+    expect(pixCall?.[1]).toMatchObject({ params: { email: 'maria@example.com', valor: '50.00' } });
+
+    await user.click(screen.getByRole('button', CONTINUE));
+
+    expect(await screen.findByText('Enviar comprovante do adiantamento')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['the API says there is no key', { has_pix: false }],
+    ['the flag says no even with a key in the payload', { pix: 'maria@example.com', has_pix: false }],
+  ] as [string, { pix?: string | null; has_pix?: boolean }][])('goes straight to the proof, with a warning, when %s', async (_label, key) => {
+    const user = userEvent.setup();
+    mockApi([{ ...baseExpense, canPrepay: true }], membersWithMariaKey(key));
     renderPayments();
 
     await user.click(await screen.findByRole('button', ADVANCE_MINE));

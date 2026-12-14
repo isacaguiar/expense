@@ -74,7 +74,7 @@ function summaryResponse(expensesList: SummaryExpenseFixture[] = [], overrides: 
   };
 }
 
-type MemberFixture = { id: number; name: string; email: string; pix: string | null };
+type MemberFixture = { id: number; name: string; email: string; pix?: string | null; has_pix?: boolean };
 
 function mockGetResponses(
   expensesList: SummaryExpenseFixture[] = [],
@@ -97,6 +97,9 @@ function mockGetResponses(
     }
     if (url.includes('/members')) {
       return Promise.resolve({ data: members });
+    }
+    if (url.includes('/pix/generate')) {
+      return Promise.resolve({ data: { qrcode: 'data:image/png;base64,abc', copiacola: '00020126...6304ABCD' } });
     }
     return Promise.reject(new Error(`unexpected GET ${url}`));
   });
@@ -465,6 +468,57 @@ describe('Payments', () => {
       },
       [{ id: 999, name: 'Maria', email: 'maria@example.com', pix: null }]
     );
+
+    render(
+      <MemoryRouter>
+        <Payments />
+      </MemoryRouter>
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'Pagar com Pix' }));
+
+    expect(await screen.findByText('Maria ainda não cadastrou uma chave Pix.')).toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: /QR Code Pix/ })).not.toBeInTheDocument();
+    expect(vi.mocked(axios.get).mock.calls.some(call => (call[0] as string).includes('/pix/generate'))).toBe(false);
+  });
+
+  // A lista de membros omite a chave de quem escolheu esconder o contato e manda `has_pix` (item 175).
+  const creditorOwed = {
+    balances: [
+      { user_id: CURRENT_USER_ID, name: 'Isac', balance: -50 },
+      { user_id: 999, name: 'Maria', balance: 50 },
+    ],
+    settlements: [{ from_user_id: CURRENT_USER_ID, to_user_id: 999, amount: 50 }],
+    cycle: { status: 'closed' },
+  };
+
+  it('opens the Pix dialog when the API hides the creditor key but says it exists (has_pix true, no pix)', async () => {
+    const user = userEvent.setup();
+
+    mockGetResponses([], creditorOwed, [{ id: 999, name: 'Maria', email: 'maria@example.com', has_pix: true }]);
+
+    render(
+      <MemoryRouter>
+        <Payments />
+      </MemoryRouter>
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'Pagar com Pix' }));
+
+    expect(await screen.findByRole('img', { name: /QR Code Pix para pagar Maria/ })).toBeInTheDocument();
+    expect(screen.queryByText('Maria ainda não cadastrou uma chave Pix.')).not.toBeInTheDocument();
+    // O código sai pelo e-mail do credor: a tela nunca precisou da chave para pagar.
+    const [, config] = vi.mocked(axios.get).mock.calls.find(call => (call[0] as string).includes('/pix/generate'))!;
+    expect((config as { params?: Record<string, unknown> }).params).toMatchObject({ email: 'maria@example.com', valor: '50.00' });
+  });
+
+  it.each([
+    ['the API says there is no key', { has_pix: false }],
+    ['the flag says no even with a key in the payload', { pix: 'maria@pix.com', has_pix: false }],
+  ] as [string, Partial<MemberFixture>][])('warns instead of opening the dialog when %s', async (_label, key) => {
+    const user = userEvent.setup();
+
+    mockGetResponses([], creditorOwed, [{ id: 999, name: 'Maria', email: 'maria@example.com', ...key }]);
 
     render(
       <MemoryRouter>

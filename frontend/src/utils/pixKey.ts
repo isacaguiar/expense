@@ -150,3 +150,14 @@ export function isCompletePixKey(type: PixKeyType, display: string): boolean {
       return display.trim().length === 36;
   }
 }
+
+/**
+ * Se a pessoa tem chave Pix cadastrada, para habilitar o botão "Pagar via Pix". A API de membros, de saldos e do
+ * Painel manda `has_pix` e **omite** a chave de quem escolheu esconder o contato, então o booleano manda quando
+ * existe. Sem ele (API antiga, resposta em cache, fixture que só tem a chave), vale a própria chave. Serve só para
+ * saber se há chave: nunca para mostrá-la, porque `pix` pode não vir.
+ */
+export function hasPixKey(person: { has_pix?: boolean; pix?: string | null } | null | undefined): boolean {
+  if (!person) return false;
+  return person.has_pix ?? Boolean(person.pix);
+}

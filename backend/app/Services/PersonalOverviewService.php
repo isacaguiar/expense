@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Group;
 use App\Models\QuotaPrepayment;
 use App\Models\User;
+use App\Support\ContactPrivacy;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -90,7 +91,7 @@ class PersonalOverviewService
 
             if ($fromId === $user->id) {
                 $toPay[] = [
-                    'to_user' => $this->person($members, $toId, withContact: true),
+                    'to_user' => $this->person($members, $toId, withContact: true, viewerId: $user->id),
                     'amount' => (float) $settlement['amount'],
                     'confirmed_at' => $settlement['confirmedAt'] ?? null,
                     'confirmed_proof_url' => $settlement['confirmedProofUrl'] ?? null,
@@ -175,18 +176,27 @@ class PersonalOverviewService
      * membro só tem o nome revelado, e só se vier em `$formerMembers`: o credor
      * que saiu segue `Desconhecido` e sem contato (TASK-432).
      *
+     * O Pix do credor respeita a opção dele de mostrar o contato aos membros dos grupos (`ContactPrivacy`, feature
+     * 20261212-privacidade-do-pix-e-whatsapp-aos-membros): com ela desligada sai `null` para quem pede (`$viewerId`), e
+     * `has_pix` diz só se há chave gravada, que é o que o botão "Pagar via Pix" precisa. Sem `$viewerId` a conta falha
+     * para o lado seguro (esconde). Quem saiu do grupo não tem chave nem `has_pix`.
+     *
      * @param  Collection<int, User>  $members
      * @param  Collection<int, User>|null  $formerMembers
      * @return array<string, mixed>
      */
-    private function person(Collection $members, int $userId, bool $withContact, ?Collection $formerMembers = null): array
+    private function person(Collection $members, int $userId, bool $withContact, ?Collection $formerMembers = null, ?int $viewerId = null): array
     {
         $member = $members->get($userId);
 
         $person = ['id' => $userId, 'name' => $member?->name ?? $formerMembers?->get($userId)?->name ?? 'Desconhecido'];
 
         if ($withContact) {
-            $person += ['email' => $member?->email, 'pix' => $member?->pix];
+            $person += [
+                'email' => $member?->email,
+                'pix' => $member ? ContactPrivacy::pix($member, $viewerId) : null,
+                'has_pix' => filled($member?->pix),
+            ];
         }
 
         return $person + ['avatar_url' => $member?->avatar_url];
