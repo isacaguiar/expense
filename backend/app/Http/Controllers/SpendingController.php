@@ -104,6 +104,11 @@ class SpendingController extends Controller
                 : null,
             'origin' => $item['origin'],
             'installment' => $item['installment'],
+            // Tipo da despesa (feature 20261213-meus-gastos-tipo-de-despesa, plan §3): `null` quando desconhecido.
+            'expense_type' => $item['expense_type'] ?? null,
+            'expense_type_label' => PersonalSpendingService::typeLabel($item['expense_type'] ?? null),
+            // Só o lançamento individual: o que o diálogo precisa para editar e as travas de edição e exclusão.
+            'personal' => $item['personal'] ?? null,
         ];
     }
 

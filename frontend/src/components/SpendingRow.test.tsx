@@ -155,13 +155,42 @@ describe('SpendingRow', () => {
     expect(screen.queryByRole('button', { name: /categoria de/i })).not.toBeInTheDocument();
   });
 
-  it('shows the origin, the installment and, when asked, the short date', () => {
-    setup(sharedItemFixture({ installment: { number: 2, total: 3 }, date: '2026-12-10' }), { showDate: true });
+  it('shows the origin, the type with the installment and, when asked, the short date', () => {
+    setup(
+      sharedItemFixture({
+        installment: { number: 2, total: 3 },
+        date: '2026-12-10',
+        expense_type: 'IN_INSTALLMENTS',
+        expense_type_label: 'Parcelada'
+      }),
+      { showDate: true }
+    );
 
-    const line = screen.getByText(/parcela 2\/3/);
+    const line = screen.getByText(/Parcelada 2\/3/);
     expect(line).toHaveTextContent('10 de dez.');
     expect(line).toHaveTextContent('Casa');
-    expect(line).toHaveTextContent('parcela 2/3');
+    expect(line).toHaveTextContent('Parcelada 2/3');
+    expect(line.textContent).toMatch(/^10 de dez\. · Casa · Parcelada 2\/3/);
+  });
+
+  it('shows "À Vista" right after the origin of a group quota', () => {
+    setup(sharedItemFixture());
+
+    expect(screen.getByText(/Casa/).textContent).toMatch(/^Casa · À Vista/);
+  });
+
+  it('shows "Fixa" right after the origin of a personal expense', () => {
+    setup(personalItemFixture({ expense_type: 'FIXED', expense_type_label: 'Fixa' }));
+
+    expect(screen.getByText(/Pessoal/).textContent).toMatch(/^Pessoal · Fixa/);
+  });
+
+  it('shows no type when the server does not recognise it, keeping the origin', () => {
+    setup(sharedItemFixture({ expense_type: null, expense_type_label: null }));
+
+    const line = screen.getByText(/Casa/).textContent ?? '';
+    expect(line).toMatch(/^Casa/);
+    expect(line).not.toMatch(/À Vista|Fixa|Parcelada/);
   });
 
   it('hides the date when not asked', () => {

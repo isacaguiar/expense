@@ -9,6 +9,7 @@ use App\Models\PersonalExpense;
 use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -61,6 +62,40 @@ class PersonalSpendingTablesTest extends TestCase
         $this->assertNull($fresh->category);
         $this->assertFalse($fresh->deleted);
         $this->assertNotNull($fresh->user);
+    }
+
+    public function test_type_columns_default_to_a_single_cash_expense(): void
+    {
+        foreach (['expense_type', 'installments', 'recurrence_ends_at'] as $column) {
+            $this->assertTrue(Schema::hasColumn('ex_personal_expenses', $column), $column);
+        }
+
+        // Linha gravada como antes da migration, sem as colunas novas: vale como À Vista.
+        $id = DB::table('ex_personal_expenses')->insertGetId([
+            'user_id' => User::factory()->create()->id,
+            'description' => 'Antigo',
+            'date' => '2026-12-05',
+            'amount' => 10,
+            'deleted' => false,
+        ]);
+
+        $fresh = PersonalExpense::findOrFail($id);
+
+        $this->assertSame('IN_CASH', $fresh->expense_type);
+        $this->assertSame(1, $fresh->installments);
+        $this->assertNull($fresh->recurrence_ends_at);
+    }
+
+    public function test_factory_states_build_installment_and_fixed_expenses(): void
+    {
+        $installments = PersonalExpense::factory()->installments(6)->create();
+        $fixed = PersonalExpense::factory()->fixed()->create(['recurrence_ends_at' => '2027-03-01']);
+
+        $this->assertSame('IN_INSTALLMENTS', $installments->fresh()->expense_type);
+        $this->assertSame(6, $installments->fresh()->installments);
+        $this->assertSame('FIXED', $fixed->fresh()->expense_type);
+        $this->assertSame(1, $fixed->fresh()->installments);
+        $this->assertSame('2027-03-01', $fixed->fresh()->recurrence_ends_at->toDateString());
     }
 
     public function test_classification_is_unique_per_user_and_expense(): void

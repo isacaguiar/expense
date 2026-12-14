@@ -26,7 +26,22 @@ class PersonalExpenseFactory extends Factory
             'date' => '2026-12-05',
             'amount' => 50.00,
             'category' => null,
+            'expense_type' => 'IN_CASH',
+            'installments' => 1,
+            'recurrence_ends_at' => null,
             'deleted' => false,
         ];
+    }
+
+    /** Parcelada em `$count` parcelas; `amount` é o total. */
+    public function installments(int $count): static
+    {
+        return $this->state(fn () => ['expense_type' => 'IN_INSTALLMENTS', 'installments' => $count]);
+    }
+
+    /** Fixa: `amount` é o valor mensal. */
+    public function fixed(): static
+    {
+        return $this->state(fn () => ['expense_type' => 'FIXED', 'installments' => 1]);
     }
 }

@@ -16,6 +16,9 @@ export function sharedItemFixture(overrides: Partial<SpendingItem> = {}): Spendi
     suggested_category_label: null,
     origin: { type: 'group', group_id: 1, name: 'Casa' },
     installment: null,
+    expense_type: 'IN_CASH',
+    expense_type_label: 'À Vista',
+    personal: null,
     ...overrides
   };
 }
@@ -36,6 +39,16 @@ export function personalItemFixture(overrides: Partial<SpendingItem> = {}): Spen
     suggested_category_label: null,
     origin: { type: 'personal', group_id: null, name: 'Pessoal' },
     installment: null,
+    expense_type: 'IN_CASH',
+    expense_type_label: 'À Vista',
+    personal: {
+      start_date: '2026-12-05',
+      total_amount: 50,
+      installments: 1,
+      recurrence_ends_at: null,
+      can_delete: true,
+      edit_locked: false
+    },
     ...overrides
   };
 }

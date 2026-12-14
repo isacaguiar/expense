@@ -25,6 +25,9 @@ class PersonalExpense extends Model
         'date',
         'amount',
         'category',
+        'expense_type',
+        'installments',
+        'recurrence_ends_at',
         'deleted',
     ];
 
@@ -32,6 +35,8 @@ class PersonalExpense extends Model
         'user_id' => 'integer',
         'date' => 'date',
         'amount' => 'decimal:2',
+        'installments' => 'integer',
+        'recurrence_ends_at' => 'date',
         'deleted' => 'boolean',
     ];
 

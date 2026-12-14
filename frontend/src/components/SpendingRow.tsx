@@ -35,6 +35,17 @@ type SpendingRowProps = {
  * docs/feature/20261211-meus-gastos-extrato-e-por-categoria/plan.md §3 e
  * docs/feature/20261211-categoria-sugerida-da-despesa/plan.md §6
  */
+/**
+ * O tipo da despesa na linha: "À Vista", "Fixa" ou "Parcelada n/N". O rótulo vem pronto do servidor
+ * (`expense_type_label`); sem ele (tipo desconhecido, histórico antigo) a linha não mostra nada. Se houver a
+ * parcela da ocorrência, ela acompanha o rótulo, mesmo que o tipo não seja reconhecido.
+ * feature 20261213-meus-gastos-tipo-de-despesa, plan §5
+ */
+function typeText(item: SpendingItem): string | null {
+  if (item.installment) return `${item.expense_type_label ?? 'Parcelada'} ${item.installment.number}/${item.installment.total}`;
+  return item.expense_type_label;
+}
+
 const SpendingRow: React.FC<SpendingRowProps> = ({ item, categories, classifying, onEdit, onClassify, showDate = false }) => {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const classifiable = item.kind === 'shared' && item.expense_id !== null;
@@ -51,7 +62,7 @@ const SpendingRow: React.FC<SpendingRowProps> = ({ item, categories, classifying
   const details = [
     showDate ? formatShortDate(item.date) : null,
     item.origin.name,
-    item.installment ? `parcela ${item.installment.number}/${item.installment.total}` : null
+    typeText(item)
   ].filter((part): part is string => part !== null);
 
   return (
