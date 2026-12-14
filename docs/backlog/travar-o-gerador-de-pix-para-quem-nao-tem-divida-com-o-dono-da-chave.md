@@ -1,7 +1,7 @@
 # Travar o gerador de Pix para quem não tem dívida com o dono da chave
 
 ID: 182
-Origem: revisão de segurança da TASK-800 da feature `docs/feature/20261212-privacidade-do-pix-e-whatsapp-aos-membros/` (achado 1, médio, consequência da D2-A) e decisão C dele em 2026-12-13; `backend/app/Http/Controllers/PixController.php` (`gerarPix` e `compartilhaGrupo`).
+Origem: revisão de segurança da TASK-800 da feature `docs/feature/concluidas/202612/20261212-privacidade-do-pix-e-whatsapp-aos-membros/` (achado 1, médio, consequência da D2-A) e decisão C dele em 2026-12-13; `backend/app/Http/Controllers/PixController.php` (`gerarPix` e `compartilhaGrupo`).
 Criado em: 2026-12-13
 Prioridade: MEDIA
 Status: Aberto
