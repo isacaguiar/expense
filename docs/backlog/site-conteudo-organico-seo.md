@@ -25,7 +25,7 @@ O conteúdo pode atrair pessoas que já procuram resolver essas situações e se
 
 ## Ordem editorial proposta
 
-1. **Como dividir despesas de viagem em grupo** — aproveitar o guia já trabalhado na Novemax como entrada e ligar ao exemplo da home do Expense. Mostrar hospedagem para todos, passeio para parte do grupo e acerto final. Se houver artigo próprio no Expense, dar a ele um recorte complementar.
+1. **Como dividir despesas de viagem em grupo** — aproveitar o guia já trabalhado na Novemax como entrada e ligar ao exemplo da home do Expense. Mostrar hospedagem para todos, passeio para parte do grupo e acerto final. Se houver artigo próprio no Expense, dar a ele um recorte complementar. Rascunho já escrito: [anexos/como-dividir-despesas-de-viagem-em-grupo.md](anexos/como-dividir-despesas-de-viagem-em-grupo.md) (não publicado no site; revisar antes de virar página).
 2. **Como dividir aluguel e contas da casa em uma república** — usar um fechamento mensal com aluguel, internet, mercado e compra parcelada. Relacionar ao histórico do grupo.
 3. **Como calcular quem deve a quem quando várias pessoas pagam** — mostrar total pago, participação nas despesas e saldo por pessoa em uma conta conferível.
 4. **Como acertar despesas em grupo pelo Pix** — explicar saldo, QR Code, Pix Copia e Cola e comprovante. A transferência ocorre entre os participantes pelo banco de quem paga.

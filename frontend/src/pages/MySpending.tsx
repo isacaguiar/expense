@@ -1,0 +1,302 @@
+import React, { useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import {
+  Alert,
+  Box,
+  Button,
+  CircularProgress,
+  IconButton,
+  ToggleButton,
+  ToggleButtonGroup,
+  Typography
+} from '@mui/material';
+import ArrowBackIosNewIcon from '@mui/icons-material/ArrowBackIosNew';
+import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
+import AddIcon from '@mui/icons-material/Add';
+import SpendingExpenseDialog from '../components/SpendingExpenseDialog';
+import SpendingCategoryView from '../components/SpendingCategoryView';
+import SpendingDayList from '../components/SpendingDayList';
+import SpendingFilters from '../components/SpendingFilters';
+import SpendingSummary from '../components/SpendingSummary';
+import { useMySpending } from '../hooks/useMySpending';
+import { useSpendingActions } from '../hooks/useSpendingActions';
+import DespesasThemeScope from '../theme/DespesasThemeScope';
+import {
+  FIRST_SPENDING_MONTH,
+  categoryOrUndefined,
+  currentMonth,
+  monthLabel,
+  monthOrCurrent,
+  originOrUndefined,
+  shiftMonth,
+  viewOrDefault
+} from '../utils/spendingMonth';
+import type {
+  ClassificationChoice,
+  PersonalExpenseInput,
+  SpendingCategoryKey,
+  SpendingCategoryOption,
+  SpendingItem,
+  SpendingOrigin
+} from '../types/spending';
+
+/**
+ * "Meus gastos" (`/meus-gastos`): o mês do usuário entre as cotas dos grupos e os lançamentos privados dele.
+ * O mês e os filtros de origem e categoria moram na URL (`?mes=AAAA-MM&origem=…&categoria=…`), então
+ * recarregar a página ou compartilhar o link mantém a seleção; valor inválido na URL vale como "mês atual" ou
+ * "todas". O total do mês e os subtotais por categoria vêm prontos de `GET /api/me/spending` e cobrem o mês
+ * inteiro, não só a página carregada. A lista traz cada item com descrição, data, valor, categoria e
+ * origem, e "Carregar mais" busca a próxima página sem repetir item. "Adicionar despesa" e o lápis dos
+ * lançamentos privados abrem o diálogo de criar, editar e excluir; depois de salvar, a tela vai para o mês do
+ * lançamento (ou recarrega o atual), então o mês antigo e o novo sempre vêm frescos do servidor. O seletor de
+ * categoria dos itens de grupo entra na tarefa seguinte.
+ *
+ * docs/feature/20261206-controle-de-gastos-pessoais/plan.md §1.2
+ */
+const MySpending: React.FC = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const month = monthOrCurrent(searchParams.get('mes'));
+  const origin = originOrUndefined(searchParams.get('origem'));
+  const category = categoryOrUndefined(searchParams.get('categoria'));
+  const view = viewOrDefault(searchParams.get('visao'));
+
+  const { data, loading, loadingMore, error, loadMoreError, hasMore, reload: reloadTop, loadMore } = useMySpending({
+    month,
+    origin,
+    category
+  });
+
+  // Na visão "Por categoria" cada seção aberta tem a própria consulta. Depois de classificar, salvar ou excluir,
+  // o topo e as seções abertas têm de refletir: o contador avisa as seções (o topo recarrega pelo `reloadTop`).
+  const [reloadSignal, setReloadSignal] = useState(0);
+  const reload = () => {
+    reloadTop();
+    setReloadSignal(value => value + 1);
+  };
+
+  const actions = useSpendingActions();
+  // As categorias não mudam de um mês para o outro: lembrar a última lista evita que o diálogo, que fecha com
+  // animação enquanto o mês novo carrega, perca as opções do que está selecionado.
+  const knownCategories = useRef<SpendingCategoryOption[]>([]);
+  if (data) knownCategories.current = data.categories;
+  // Idem para as origens: com a consulta nova em andamento o chip ainda precisa do nome do grupo escolhido.
+  const knownOrigins = useRef<SpendingOrigin[]>([]);
+  if (data) knownOrigins.current = data.origins;
+  // `undefined`: fechado; `null`: criando; um item: editando.
+  const [classifyingKey, setClassifyingKey] = useState<string | null>(null);
+  const [editing, setEditing] = useState<SpendingItem | null | undefined>(undefined);
+
+  const openDialog = (item: SpendingItem | null) => {
+    actions.clearError();
+    setEditing(item);
+  };
+
+  /**
+   * Depois de salvar ou excluir: fecha e mostra o mês do lançamento, ou recarrega o mês que já está na tela.
+   * Lançamento **novo** limpa os filtros: com "Viagem" ativo, por exemplo, o gasto pessoal recém-criado ficaria
+   * fora da lista e a pessoa acharia que não salvou. Editar e excluir mantêm o filtro.
+   */
+  const afterChange = (savedDate?: string, created = false) => {
+    setEditing(undefined);
+    const savedMonth = savedDate?.slice(0, 7);
+    const changes: Record<string, string | undefined> = {};
+    if (savedMonth && savedMonth !== month) changes.mes = savedMonth === currentMonth() ? undefined : savedMonth;
+    if (created && hasFilter) Object.assign(changes, { origem: undefined, categoria: undefined });
+
+    if (Object.keys(changes).length > 0) update(changes);
+    else reload();
+  };
+
+  const save = async (input: PersonalExpenseInput) => {
+    const creating = !editing || editing.personal_id === null;
+    const saved = creating
+      ? await actions.createPersonal(input)
+      : await actions.updatePersonal(editing.personal_id as number, input);
+    if (saved) afterChange(saved.date, creating);
+  };
+
+  /**
+   * Troca a categoria de uma cota de grupo. A lista não muda localmente: só depois da resposta o mês é
+   * recarregado (item e totais vêm do servidor). Em falha o item continua na categoria anterior e a mensagem
+   * aparece acima da lista.
+   */
+  const classify = async (item: SpendingItem, next: ClassificationChoice) => {
+    if (item.expense_id === null) return;
+    setClassifyingKey(item.key);
+    const done = await actions.classify(item.expense_id, next);
+    setClassifyingKey(null);
+    if (done) reload();
+  };
+
+  const remove = async () => {
+    if (!editing || editing.personal_id === null) return;
+    if (await actions.deletePersonal(editing.personal_id, month)) afterChange();
+  };
+
+  const atCurrentMonth = month === currentMonth();
+  const atFirstMonth = month === FIRST_SPENDING_MONTH;
+  const hasFilter = origin !== undefined || category !== undefined;
+
+  /** Troca um parâmetro da URL; sem valor, tira o parâmetro. Mês e filtros convivem na mesma URL. */
+  const update = (changes: Record<string, string | undefined>) => {
+    const next = new URLSearchParams(searchParams);
+    for (const [key, value] of Object.entries(changes)) {
+      if (value === undefined || value === '') next.delete(key);
+      else next.set(key, value);
+    }
+    setSearchParams(next);
+  };
+
+  const goToMonth = (target: string) => update({ mes: target === currentMonth() ? undefined : target });
+
+  return (
+    <DespesasThemeScope>
+      {/* contain: inline-size — sem isso uma descrição longa (nowrap) impõe a largura mínima do <main> do shell
+          (item flex com min-width:auto), que passa de 720px + padding e gera rolagem horizontal em telas estreitas. */}
+      <Box data-testid="my-spending-content" sx={{ maxWidth: 720, mx: 'auto', width: '100%', contain: 'inline-size' }}>
+        <Box display="flex" alignItems="center" justifyContent="center" mb={2} gap={1}>
+          <IconButton onClick={() => goToMonth(shiftMonth(month, -1))} disabled={atFirstMonth} aria-label="Mês anterior">
+            <ArrowBackIosNewIcon />
+          </IconButton>
+          <Typography
+            variant="h6"
+            component="p"
+            textTransform="capitalize"
+            sx={{ minWidth: 0, textAlign: 'center', fontSize: { xs: '1rem', md: '1.25rem' } }}
+          >
+            {monthLabel(month)}
+          </Typography>
+          {atCurrentMonth ? (
+            // Mesmo espaço do botão, para o nome do mês não pular de lugar ao chegar no mês atual.
+            <Box width={40} height={40} aria-hidden />
+          ) : (
+            <IconButton onClick={() => goToMonth(shiftMonth(month, 1))} aria-label="Próximo mês">
+              <ArrowForwardIosIcon />
+            </IconButton>
+          )}
+        </Box>
+
+        <ToggleButtonGroup
+          exclusive
+          fullWidth
+          size="small"
+          value={view}
+          aria-label="Visão dos gastos"
+          onChange={(_, next: string | null) => {
+            if (next !== null) update({ visao: next === 'categoria' ? 'categoria' : undefined });
+          }}
+          sx={{ mb: 2 }}
+        >
+          <ToggleButton value="dia">Por dia</ToggleButton>
+          <ToggleButton value="categoria">Por categoria</ToggleButton>
+        </ToggleButtonGroup>
+
+        {data && <SpendingSummary total={data.total} byCategory={data.by_category} />}
+
+        <SpendingFilters
+          origins={data?.origins ?? knownOrigins.current}
+          categories={data?.categories ?? knownCategories.current}
+          origin={origin}
+          category={category}
+          onChange={update}
+        />
+
+        {loading && (
+          <Box display="flex" justifyContent="center" mt={4}>
+            <CircularProgress />
+          </Box>
+        )}
+
+        {error && (
+          <Alert
+            severity="error"
+            sx={{ mb: 2 }}
+            action={
+              <Button color="inherit" size="small" onClick={reload}>
+                Tentar novamente
+              </Button>
+            }
+          >
+            {error}
+          </Alert>
+        )}
+
+        {data && (
+          <>
+            <Box display="flex" justifyContent="space-between" alignItems="center" mb={1}>
+              <Typography variant="h6" component="h2">
+                Gastos do mês
+              </Typography>
+              <Button variant="contained" size="small" startIcon={<AddIcon />} onClick={() => openDialog(null)}>
+                Adicionar despesa
+              </Button>
+            </Box>
+
+            {actions.error && editing === undefined && (
+              <Alert severity="error" sx={{ mb: 1 }} onClose={actions.clearError}>
+                {actions.error}
+              </Alert>
+            )}
+
+            {data.items.length === 0 ? (
+              <Box textAlign="center" py={4}>
+                <Typography color="text.secondary">
+                  {hasFilter ? 'Nenhum gasto com esse filtro neste mês.' : 'Você ainda não tem gastos neste mês.'}
+                </Typography>
+              </Box>
+            ) : view === 'categoria' ? (
+              <SpendingCategoryView
+                data={data}
+                month={month}
+                origin={origin}
+                category={category}
+                classifyingKey={classifyingKey}
+                onEdit={openDialog}
+                onClassify={classify}
+                onChange={update}
+                reloadSignal={reloadSignal}
+              />
+            ) : (
+              <SpendingDayList
+                items={data.items}
+                hasMore={hasMore}
+                categories={data.categories}
+                classifyingKey={classifyingKey}
+                onEdit={openDialog}
+                onClassify={classify}
+              />
+            )}
+
+            {view === 'dia' && loadMoreError && (
+              <Alert severity="error" sx={{ mt: 2 }}>
+                {loadMoreError}
+              </Alert>
+            )}
+
+            {view === 'dia' && (hasMore || loadMoreError) && (
+              <Box display="flex" justifyContent="center" mt={2}>
+                <Button variant="outlined" onClick={loadMore} disabled={loadingMore}>
+                  {loadingMore ? 'Carregando…' : loadMoreError ? 'Tentar novamente' : 'Carregar mais'}
+                </Button>
+              </Box>
+            )}
+          </>
+        )}
+        <SpendingExpenseDialog
+          open={editing !== undefined}
+          item={editing ?? null}
+          categories={knownCategories.current}
+          busy={actions.submitting}
+          error={actions.error}
+          onClose={() => setEditing(undefined)}
+          onSave={save}
+          onDelete={remove}
+          month={month}
+        />
+      </Box>
+    </DespesasThemeScope>
+  );
+};
+
+export default MySpending;

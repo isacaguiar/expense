@@ -23,6 +23,7 @@ import RefuseReasonDialog from './RefuseReasonDialog';
 import SettlementProofHistory from './SettlementProofHistory';
 import type { SummaryBalance, SummarySettlement } from '../hooks/useGroupCycle';
 import { isSettlementConfirmed } from '../utils/cycleOrdering';
+import useProofViewer from '../hooks/useProofViewer';
 
 const NO_ONE: readonly number[] = [];
 
@@ -38,7 +39,7 @@ type PayableSettlementListProps = {
   onPayWithPix: (settlement: SummarySettlement) => void;
   onSendProof: (settlement: SummarySettlement) => void;
   // Ids de quem o usuário logado paga (feature 20261109-responsavel-do-devedor): nos acertos deles ele
-  // vê o selo "Você paga por {nome}" e os mesmos botões do devedor.
+  // vê o selo "Você pode pagar por {nome}" e os mesmos botões do devedor.
   payForUserIds?: readonly number[];
   // Texto de lista vazia. O padrão serve a Pagamentos sem abas e ao Painel; as abas
   // "Valores a pagar"/"Valores pagos" passam o delas.
@@ -101,6 +102,8 @@ const PayableSettlementList: React.FC<PayableSettlementListProps> = ({
   rowLayout = 'sentence'
 }) => {
   const route = rowLayout === 'route';
+  // O comprovante abre num diálogo em vez de outra aba (feature 20261120-ver-comprovante-em-modal, TASK-655).
+  const { proofLinkProps, proofViewer } = useProofViewer();
   // O comprovante que a pessoa está prestes a retirar: sai do acerto (o arquivo fica no histórico) e pede confirmação.
   const [deleting, setDeleting] = useState<SummarySettlement | null>(null);
   // O comprovante que o credor está prestes a recusar: "Recusar" só abre o diálogo do motivo.
@@ -239,7 +242,7 @@ const PayableSettlementList: React.FC<PayableSettlementListProps> = ({
               )}
 
               {canPayFor && (
-                <Chip label={`Você paga por ${nameFor(settlement.from_user_id)}`} color="primary" size="small" variant="outlined" />
+                <Chip label={`Você pode pagar por ${nameFor(settlement.from_user_id)}`} color="primary" size="small" variant="outlined" />
               )}
 
               {awaiting && (
@@ -271,9 +274,7 @@ const PayableSettlementList: React.FC<PayableSettlementListProps> = ({
                     size="small"
                     variant="outlined"
                     component="a"
-                    href={settlement.confirmedProofUrl}
-                    target="_blank"
-                    rel="noreferrer"
+                    {...proofLinkProps(settlement.confirmedProofUrl)}
                     clickable
                   />
                 ) : (
@@ -367,9 +368,7 @@ const PayableSettlementList: React.FC<PayableSettlementListProps> = ({
                 )}
                 {settlement.refusedProof.proofUrl && (
                   <Link
-                    href={settlement.refusedProof.proofUrl}
-                    target="_blank"
-                    rel="noreferrer"
+                    {...proofLinkProps(settlement.refusedProof.proofUrl)}
                     variant="caption"
                     underline="hover"
                   >
@@ -417,6 +416,7 @@ const PayableSettlementList: React.FC<PayableSettlementListProps> = ({
           </Button>
         </DialogActions>
       </Dialog>
+      {proofViewer}
     </Stack>
   );
 };

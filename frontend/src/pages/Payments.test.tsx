@@ -74,7 +74,7 @@ function summaryResponse(expensesList: SummaryExpenseFixture[] = [], overrides: 
   };
 }
 
-type MemberFixture = { id: number; name: string; email: string; pix: string | null };
+type MemberFixture = { id: number; name: string; email: string; pix?: string | null; has_pix?: boolean };
 
 function mockGetResponses(
   expensesList: SummaryExpenseFixture[] = [],
@@ -97,6 +97,9 @@ function mockGetResponses(
     }
     if (url.includes('/members')) {
       return Promise.resolve({ data: members });
+    }
+    if (url.includes('/pix/generate')) {
+      return Promise.resolve({ data: { qrcode: 'data:image/png;base64,abc', copiacola: '00020126...6304ABCD' } });
     }
     return Promise.reject(new Error(`unexpected GET ${url}`));
   });
@@ -301,6 +304,44 @@ describe('Payments', () => {
     expect(screen.getAllByRole('link', { name: 'Ver comprovante' })).toHaveLength(1);
   });
 
+  it('opens the expense proof in a viewer dialog on click (not on ctrl+click), with no new tab (TASK-660)', async () => {
+    const user = userEvent.setup();
+    mockGetResponses([
+      {
+        id: 17,
+        description: 'Foto e texto',
+        date: '2026-08-11',
+        value: 100,
+        paid: true,
+        paymentNote: null,
+        paymentProofUrl: 'http://api/proofs/1',
+        userPayerId: 999,
+      },
+    ]);
+
+    render(
+      <MemoryRouter>
+        <Payments />
+      </MemoryRouter>
+    );
+
+    const link = await screen.findByRole('link', { name: 'Ver comprovante' });
+    expect(link).toHaveAttribute('href', 'http://api/proofs/1');
+    expect(link).not.toHaveAttribute('target');
+
+    await user.keyboard('{Control>}');
+    await user.click(link);
+    await user.keyboard('{/Control}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    await user.click(link);
+    expect(screen.getByRole('img', { name: 'Comprovante de pagamento' })).toHaveAttribute('src', 'http://api/proofs/1');
+
+    await user.click(screen.getByRole('button', { name: 'Fechar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(link).toHaveFocus();
+  });
+
   it('shows no payment note line when the expense has none, and renders markup as plain text', async () => {
     mockGetResponses([
       { id: 18, description: 'Sem nota', date: '2026-08-10', value: 100, paid: true, paymentNote: null, userPayerId: 999 },
@@ -427,6 +468,57 @@ describe('Payments', () => {
       },
       [{ id: 999, name: 'Maria', email: 'maria@example.com', pix: null }]
     );
+
+    render(
+      <MemoryRouter>
+        <Payments />
+      </MemoryRouter>
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'Pagar com Pix' }));
+
+    expect(await screen.findByText('Maria ainda não cadastrou uma chave Pix.')).toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: /QR Code Pix/ })).not.toBeInTheDocument();
+    expect(vi.mocked(axios.get).mock.calls.some(call => (call[0] as string).includes('/pix/generate'))).toBe(false);
+  });
+
+  // A lista de membros omite a chave de quem escolheu esconder o contato e manda `has_pix` (item 175).
+  const creditorOwed = {
+    balances: [
+      { user_id: CURRENT_USER_ID, name: 'Isac', balance: -50 },
+      { user_id: 999, name: 'Maria', balance: 50 },
+    ],
+    settlements: [{ from_user_id: CURRENT_USER_ID, to_user_id: 999, amount: 50 }],
+    cycle: { status: 'closed' },
+  };
+
+  it('opens the Pix dialog when the API hides the creditor key but says it exists (has_pix true, no pix)', async () => {
+    const user = userEvent.setup();
+
+    mockGetResponses([], creditorOwed, [{ id: 999, name: 'Maria', email: 'maria@example.com', has_pix: true }]);
+
+    render(
+      <MemoryRouter>
+        <Payments />
+      </MemoryRouter>
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'Pagar com Pix' }));
+
+    expect(await screen.findByRole('img', { name: /QR Code Pix para pagar Maria/ })).toBeInTheDocument();
+    expect(screen.queryByText('Maria ainda não cadastrou uma chave Pix.')).not.toBeInTheDocument();
+    // O código sai pelo e-mail do credor: a tela nunca precisou da chave para pagar.
+    const [, config] = vi.mocked(axios.get).mock.calls.find(call => (call[0] as string).includes('/pix/generate'))!;
+    expect((config as { params?: Record<string, unknown> }).params).toMatchObject({ email: 'maria@example.com', valor: '50.00' });
+  });
+
+  it.each([
+    ['the API says there is no key', { has_pix: false }],
+    ['the flag says no even with a key in the payload', { pix: 'maria@pix.com', has_pix: false }],
+  ] as [string, Partial<MemberFixture>][])('warns instead of opening the dialog when %s', async (_label, key) => {
+    const user = userEvent.setup();
+
+    mockGetResponses([], creditorOwed, [{ id: 999, name: 'Maria', email: 'maria@example.com', ...key }]);
 
     render(
       <MemoryRouter>
@@ -1128,7 +1220,13 @@ describe('Payments - ordem e data das despesas', () => {
     { id: 28, description: 'Internet', value: 120, date: '2026-10-03', payerName: 'Isac', paid: true, isFixed: true },
   ];
   const overrides: SummaryOverrides = { cycle: { start: '2026-09-06', end: '2026-10-05' } };
-  const NAMES = /^(Sofá 3\/6|Mercado|Luz|Internet)$/;
+  const NAMES = /^(Sofá 3\/6|Mercado|Luz|Internet|Aberta antiga|Paga recente)$/;
+  // Massa do item 160 com a busca: a em aberto é mais antiga que a paga, e uma terceira sai pelo filtro.
+  const comBusca: SummaryExpenseFixture[] = [
+    { id: 61, description: 'Aberta antiga', value: 80, date: '2026-09-20', payerName: 'Isac', paid: false },
+    { id: 62, description: 'Paga recente', value: 60, date: '2026-10-03', payerName: 'Isac', paid: true },
+    { id: 63, description: 'Luz', value: 40, date: '2026-10-04', payerName: 'Isac', paid: false },
+  ];
 
   const renderPayments = () =>
     render(
@@ -1146,20 +1244,32 @@ describe('Payments - ordem e data das despesas', () => {
     vi.mocked(axios.post).mockReset();
   });
 
-  it('ordena os cards por data da ocorrência decrescente, desempata pelo id e não prioriza pendentes', async () => {
+  it('ordena os cards por data da ocorrência decrescente, desempata pelo id e põe as em aberto antes das pagas (item 160)', async () => {
     mockGetResponses(doBackend, overrides);
     renderPayments();
 
     await screen.findByText('Mercado');
 
-    expect(shownOrder()).toEqual(['Mercado', 'Internet', 'Sofá 3/6', 'Luz']);
-    // Pendente e paga intercaladas: o status não decide a posição.
+    expect(shownOrder()).toEqual(['Mercado', 'Sofá 3/6', 'Internet', 'Luz']);
+    // Em aberto primeiro; dentro de cada grupo, a data mais recente antes.
     expect(screen.getAllByText(/^(Paga|Pendente)$/).map(chip => chip.textContent)).toEqual([
       'Pendente',
-      'Paga',
       'Pendente',
       'Paga',
+      'Paga',
     ]);
+  });
+
+  it('mantém em aberto primeiro com um filtro que deixa pagas e em aberto juntas (item 160)', async () => {
+    const user = userEvent.setup();
+    mockGetResponses(comBusca, overrides);
+    renderPayments();
+
+    await screen.findByText('Paga recente');
+    // A busca "a" deixa a em aberto antiga e a paga recente; por data pura a paga viria antes.
+    await user.type(screen.getByLabelText('Buscar despesa'), 'a');
+
+    expect(shownOrder()).toEqual(['Aberta antiga', 'Paga recente']);
   });
 
   it('mostra a mesma ordem quando o resumo chega em ordem crescente, como um ciclo selado', async () => {
@@ -1168,7 +1278,7 @@ describe('Payments - ordem e data das despesas', () => {
 
     await screen.findByText('Mercado');
 
-    expect(shownOrder()).toEqual(['Mercado', 'Internet', 'Sofá 3/6', 'Luz']);
+    expect(shownOrder()).toEqual(['Mercado', 'Sofá 3/6', 'Internet', 'Luz']);
   });
 
   it('não altera a lista recebida da API (o resumo é estado do hook)', async () => {
@@ -1186,7 +1296,7 @@ describe('Payments - ordem e data das despesas', () => {
 
     await screen.findByText('Mercado');
 
-    expect(shownOrder()).toEqual(['Mercado', 'Internet', 'Sofá 3/6', 'Luz']);
+    expect(shownOrder()).toEqual(['Mercado', 'Sofá 3/6', 'Internet', 'Luz']);
   });
 
   it('mostra a linha "Data:" em cada card', async () => {

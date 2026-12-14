@@ -193,7 +193,7 @@ class PersonalOverviewServiceTest extends TestCase
         $this->assertTrue($row['can_confirm']);
         $this->assertNull($row['confirmed_at']);
         $this->assertNull($row['confirmed_proof_url']);
-        $this->assertSame(['id', 'name', 'email', 'pix', 'avatar_url'], array_keys($row['to_user']));
+        $this->assertSame(['id', 'name', 'email', 'pix', 'has_pix', 'avatar_url'], array_keys($row['to_user']));
         $this->assertSame($this->creditor->id, $row['to_user']['id']);
         $this->assertSame('Ana Credora', $row['to_user']['name']);
         $this->assertSame('ana@example.test', $row['to_user']['email']);
@@ -569,7 +569,7 @@ class PersonalOverviewServiceTest extends TestCase
         $row = $this->onlyGroup($this->debtor)['to_pay'][0];
 
         $this->assertSame(
-            ['id' => $this->creditor->id, 'name' => 'Desconhecido', 'email' => null, 'pix' => null, 'avatar_url' => null],
+            ['id' => $this->creditor->id, 'name' => 'Desconhecido', 'email' => null, 'pix' => null, 'has_pix' => false, 'avatar_url' => null],
             $row['to_user']
         );
         $this->assertEquals(50.0, $row['amount']);
@@ -787,5 +787,80 @@ class PersonalOverviewServiceTest extends TestCase
 
         $this->assertSame(['id' => $lonely->id, 'name' => 'Sem grupo'], $result['user']);
         $this->assertSame([], $result['groups']);
+    }
+
+    // --- privacidade do contato do credor (feature 20261212-privacidade-do-pix-e-whatsapp-aos-membros, TASK-796) ---
+    // O credor de cada acerto a pagar (`to_user`) leva e-mail e Pix, e o Pix decide o botão "Pagar via Pix": com a opção
+    // "mostrar meu Pix e WhatsApp" desligada ele sai `null`, e o novo `has_pix` diz só se há chave, para o botão continuar
+    // valendo. Quem saiu do grupo segue sem contato (R12). O devedor (`from_user`) nunca levou contato, e continua assim.
+
+    private function chooseNotToShare(User $user): void
+    {
+        $user->share_contact = false;
+        $user->save();
+    }
+
+    public function test_a_creditor_who_chose_no_comes_with_a_null_pix_and_has_pix_true(): void
+    {
+        $this->chooseNotToShare($this->creditor);
+        $this->expense($this->pairGroup(), $this->creditor, [$this->debtor], 100, '2026-09-10');
+
+        $toUser = $this->onlyGroup($this->debtor)['to_pay'][0]['to_user'];
+
+        $this->assertSame(['id', 'name', 'email', 'pix', 'has_pix', 'avatar_url'], array_keys($toUser));
+        $this->assertNull($toUser['pix']);
+        $this->assertTrue($toUser['has_pix']);
+        $this->assertSame('ana@example.test', $toUser['email'], 'a opção cobre o Pix e o WhatsApp, não o e-mail');
+    }
+
+    public function test_a_creditor_who_shares_comes_with_the_key_and_has_pix_true(): void
+    {
+        $this->expense($this->pairGroup(), $this->creditor, [$this->debtor], 100, '2026-09-10');
+
+        $toUser = $this->onlyGroup($this->debtor)['to_pay'][0]['to_user'];
+
+        $this->assertSame('ana-pix-key', $toUser['pix']);
+        $this->assertTrue($toUser['has_pix']);
+    }
+
+    public function test_has_pix_is_false_for_a_creditor_without_a_key_whatever_the_choice(): void
+    {
+        $withoutKey = [];
+        foreach ([true, false] as $shares) {
+            $creditor = User::factory()->create(['pix' => null]);
+            $creditor->share_contact = $shares;
+            $creditor->save();
+            $this->expense($this->group('Sem chave '.(int) $shares, $creditor, $this->debtor), $creditor, [$this->debtor], 100, '2026-09-10');
+            $withoutKey[] = $creditor->id;
+        }
+
+        $rows = collect($this->service()->forUser($this->debtor)['groups'])->flatMap(fn (array $item) => $item['to_pay'])->keyBy('to_user.id');
+
+        $this->assertCount(2, $rows);
+        foreach ($withoutKey as $id) {
+            $this->assertNull($rows[$id]['to_user']['pix']);
+            $this->assertFalse($rows[$id]['to_user']['has_pix']);
+        }
+    }
+
+    public function test_several_creditors_who_chose_no_cost_the_same_number_of_queries_as_one(): void
+    {
+        $this->chooseNotToShare($this->creditor);
+        $this->expense($this->pairGroup('Um credor'), $this->creditor, [$this->debtor], 100, '2026-09-10');
+
+        $otherDebtor = User::factory()->create();
+        $creditors = User::factory()->count(3)->create(['pix' => 'outro-pix']);
+        $creditors->each(fn (User $creditor) => $this->chooseNotToShare($creditor));
+        $threeGroup = $this->group('Tres credores', $otherDebtor, ...$creditors);
+        foreach ($creditors as $creditor) {
+            $this->expense($threeGroup, $creditor, [$otherDebtor], 100, '2026-09-10');
+        }
+
+        $this->assertCount(3, $this->onlyGroup($otherDebtor)['to_pay']);
+
+        $one = $this->queriesOf(fn () => $this->service()->forUser($this->debtor));
+        $three = $this->queriesOf(fn () => $this->service()->forUser($otherDebtor));
+
+        $this->assertSame($one, $three, "1 credor: {$one} consultas; 3 credores: {$three}");
     }
 }

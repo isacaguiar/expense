@@ -8,7 +8,7 @@ import GroupMembersForm from './GroupMembersForm';
 
 /**
  * Feature 20261110-quem-paga-se-declara-e-credor-recusa (TASK-607, CA-10): em Participantes, o botão
- * "Eu pago por…" (só na linha do próprio usuário) e o texto "Você paga por: Ana, Davi", derivado dos
+ * "Eu pago por…" (só na linha do próprio usuário) e o texto "Você pode pagar por: Ana, Davi", derivado dos
  * `responsibles` dos outros membros (a API não ganhou campo). Arquivo próprio: os testes de
  * `GroupMembersForm.test.tsx`, `.exit.test.tsx` e `.invitations.test.tsx` não são editados.
  */
@@ -117,7 +117,7 @@ describe('GroupMembersForm: eu pago por…', () => {
     });
   });
 
-  describe('texto "Você paga por"', () => {
+  describe('texto "Você pode pagar por"', () => {
     it('lists, on the own row, the people the user pays for, derived from the other members', async () => {
       mockApi({
         members: fixed(person(1, 'Ana'), person(2, 'Bruno', [ANA_PAYER]), person(3, 'Carla', [ANA_PAYER]), person(4, 'Davi'))
@@ -126,7 +126,7 @@ describe('GroupMembersForm: eu pago por…', () => {
 
       await screen.findByText('bruno@example.com');
 
-      expect(within(rowOf('ana@example.com')).getByText('Você paga por: Bruno, Carla')).toBeInTheDocument();
+      expect(within(rowOf('ana@example.com')).getByText('Você pode pagar por: Bruno, Carla')).toBeInTheDocument();
     });
 
     it('does not appear when the user pays for nobody', async () => {
@@ -135,7 +135,7 @@ describe('GroupMembersForm: eu pago por…', () => {
 
       await screen.findByText('bruno@example.com');
 
-      expect(screen.queryByText(/Você paga por/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Você pode pagar por/)).not.toBeInTheDocument();
     });
 
     it('does not appear when someone pays for the user but the user pays for nobody', async () => {
@@ -145,7 +145,7 @@ describe('GroupMembersForm: eu pago por…', () => {
       await screen.findByText('bruno@example.com');
 
       expect(within(rowOf('ana@example.com')).getByText('Quem paga por você: Carla')).toBeInTheDocument();
-      expect(screen.queryByText(/Você paga por/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Você pode pagar por/)).not.toBeInTheDocument();
     });
 
     it('does not appear on the other rows, even for someone who pays for people', async () => {
@@ -156,7 +156,7 @@ describe('GroupMembersForm: eu pago por…', () => {
 
       await screen.findByText('bruno@example.com');
 
-      expect(screen.queryByText(/Você paga por/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Você pode pagar por/)).not.toBeInTheDocument();
       // O selo de quem Bruno paga segue na linha dele, como antes.
       expect(within(rowOf('bruno@example.com')).getByText('Paga por Carla')).toBeInTheDocument();
     });
@@ -190,7 +190,7 @@ describe('GroupMembersForm: eu pago por…', () => {
       await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
 
       expect(await screen.findByText('Escolha salva.')).toBeInTheDocument();
-      expect(await within(rowOf('ana@example.com')).findByText('Você paga por: Bruno')).toBeInTheDocument();
+      expect(await within(rowOf('ana@example.com')).findByText('Você pode pagar por: Bruno')).toBeInTheDocument();
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
       const [url, body] = vi.mocked(axios.put).mock.calls[0];
@@ -213,7 +213,7 @@ describe('GroupMembersForm: eu pago por…', () => {
       renderForm();
 
       await screen.findByText('bruno@example.com');
-      await within(rowOf('ana@example.com')).findByText('Você paga por: Bruno');
+      await within(rowOf('ana@example.com')).findByText('Você pode pagar por: Bruno');
       await user.click(screen.getByRole('button', { name: PAYS_FOR }));
 
       const dialog = within(await screen.findByRole('dialog', { name: DIALOG }));
@@ -225,7 +225,7 @@ describe('GroupMembersForm: eu pago por…', () => {
 
       expect(await screen.findByText('Escolha salva.')).toBeInTheDocument();
       expect(vi.mocked(axios.put).mock.calls[0][1]).toEqual({ debtor_user_ids: [] });
-      await waitFor(() => expect(within(rowOf('ana@example.com')).queryByText(/Você paga por/)).not.toBeInTheDocument());
+      await waitFor(() => expect(within(rowOf('ana@example.com')).queryByText(/Você pode pagar por/)).not.toBeInTheDocument());
     });
 
     it('opens with only the people the user pays for, not everyone who has someone paying for them', async () => {

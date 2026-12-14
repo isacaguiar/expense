@@ -159,6 +159,41 @@ class ExpenseControllerStoreIdempotencyTest extends TestCase
         $this->assertSame('150.00', Expense::findOrFail($id)->total_value);
     }
 
+    public function test_the_same_key_and_the_same_suggested_category_is_a_replay(): void
+    {
+        ['group' => $group, 'creditor' => $creditor, 'debtor' => $debtor] = $this->scenario();
+        $body = $this->body($group, $creditor, $debtor, (string) Str::uuid(), ['suggested_category' => 'food']);
+        $token = $this->token($creditor);
+
+        $first = $this->withToken($token)->postJson('/api/expenses', $body)->assertStatus(201);
+        $second = $this->withToken($token)->postJson('/api/expenses', $body)
+            ->assertStatus(200)
+            ->assertJsonPath('already_existed', true);
+
+        $this->assertSame($first->json('expense_id'), $second->json('expense_id'));
+        $this->assertSame(1, Expense::count());
+        $this->assertSame('food', Expense::firstOrFail()->suggested_category);
+    }
+
+    public function test_the_same_key_with_another_suggested_category_is_refused_with_409_and_changes_nothing(): void
+    {
+        ['group' => $group, 'creditor' => $creditor, 'debtor' => $debtor] = $this->scenario();
+        $key = (string) Str::uuid();
+        $token = $this->token($creditor);
+
+        $id = $this->withToken($token)
+            ->postJson('/api/expenses', $this->body($group, $creditor, $debtor, $key, ['suggested_category' => 'food']))
+            ->assertStatus(201)->json('expense_id');
+        $before = $this->counts();
+
+        $this->withToken($token)
+            ->postJson('/api/expenses', $this->body($group, $creditor, $debtor, $key, ['suggested_category' => 'leisure']))
+            ->assertStatus(409);
+
+        $this->assertSame($before, $this->counts());
+        $this->assertSame('food', Expense::findOrFail($id)->suggested_category);
+    }
+
     public function test_the_same_key_with_a_different_photo_is_refused_with_409(): void
     {
         ['group' => $group, 'creditor' => $creditor, 'debtor' => $debtor] = $this->scenario();

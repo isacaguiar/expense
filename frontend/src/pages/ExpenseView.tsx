@@ -25,8 +25,12 @@ import { brandColors } from '../theme/brandColors';
 import DespesasThemeScope from '../theme/DespesasThemeScope';
 import { buildInstallmentQuotas } from '../utils/installments';
 import UserAvatar from '../components/UserAvatar';
+import SuggestedCategoryField from '../components/SuggestedCategoryField';
 import type { ExpenseType } from '../types/expense';
 import type { GroupMember } from '../types/group';
+import type { SpendingCategoryKey } from '../types/spending';
+import { SPENDING_CATEGORY_OPTIONS } from '../utils/spendingCategories';
+import useProofViewer from '../hooks/useProofViewer';
 
 type ExpenseQuota = {
   number: number;
@@ -51,6 +55,8 @@ type ExpenseDetail = {
   user_payer_id: number;
   payers: GroupMember[];
   quotas: ExpenseQuota[];
+  /** Categoria sugerida pelo criador (feature 20261211-categoria-sugerida-da-despesa); ausente ou nula = sem sugestão. */
+  suggested_category?: string | null;
 };
 
 /**
@@ -153,6 +159,8 @@ const typeLabel = (expense: ExpenseDetail): string => {
 const ExpenseView: React.FC = () => {
   const { id: groupId, expenseId } = useParams<{ id: string; expenseId: string }>();
   const navigate = useNavigate();
+  // O comprovante abre num diálogo em vez de outra aba (feature 20261120-ver-comprovante-em-modal, TASK-659).
+  const { proofLinkProps, proofViewer } = useProofViewer();
 
   const [expense, setExpense] = useState<ExpenseDetail | null>(null);
   const [members, setMembers] = useState<GroupMember[]>([]);
@@ -167,6 +175,7 @@ const ExpenseView: React.FC = () => {
   const [participantIds, setParticipantIds] = useState<number[]>([]);
   const [expenseType, setExpenseType] = useState<ExpenseType>('IN_CASH');
   const [installmentsCount, setInstallmentsCount] = useState<string>('');
+  const [suggestedCategory, setSuggestedCategory] = useState<SpendingCategoryKey | ''>('');
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState<boolean>(false);
 
@@ -231,6 +240,8 @@ const ExpenseView: React.FC = () => {
     setParticipantIds(expense.payers.map(p => p.id));
     setExpenseType(expense.expense_type);
     setInstallmentsCount(expense.expense_type === 'IN_INSTALLMENTS' ? String(expense.installments) : '');
+    // Uma chave que a lista não conhece (categoria removida do servidor) abre como "Sem sugestão".
+    setSuggestedCategory(SPENDING_CATEGORY_OPTIONS.find(option => option.key === expense.suggested_category)?.key ?? '');
     setSaveError(null);
     setEditing(true);
   };
@@ -287,6 +298,8 @@ const ExpenseView: React.FC = () => {
           total_value: valueNumber,
           user_payer_id: Number(payerId),
           payers: participantIds,
+          // `null` limpa a sugerida; o servidor recusa a edição inteira em competência fechada.
+          suggested_category: suggestedCategory || null,
           ...typeFields
         },
         { headers: { Authorization: token ? `Bearer ${token}` : '' } }
@@ -399,6 +412,8 @@ const ExpenseView: React.FC = () => {
                 inputProps={{ min: 2 }}
               />
             )}
+
+            <SuggestedCategoryField value={suggestedCategory} onChange={setSuggestedCategory} />
 
             <TextField label="Credor" select fullWidth value={payerId} onChange={e => setPayerId(e.target.value)}>
               {members.map(member => (
@@ -558,7 +573,7 @@ const ExpenseView: React.FC = () => {
 
           {proofUrl && (
             <Typography sx={{ mb: paymentNote ? 0.5 : 3 }}>
-              <MuiLink href={proofUrl} target="_blank" rel="noreferrer">
+              <MuiLink {...proofLinkProps(proofUrl)}>
                 Ver comprovante
               </MuiLink>
             </Typography>
@@ -598,7 +613,12 @@ const ExpenseView: React.FC = () => {
     );
   }
 
-  return <DespesasThemeScope>{content}</DespesasThemeScope>;
+  return (
+    <DespesasThemeScope>
+      {content}
+      {proofViewer}
+    </DespesasThemeScope>
+  );
 };
 
 export default ExpenseView;

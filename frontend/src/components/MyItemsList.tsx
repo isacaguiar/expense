@@ -3,6 +3,16 @@ import { Box, Button, Card, Chip, Stack, Typography } from '@mui/material';
 import PhotoCameraOutlinedIcon from '@mui/icons-material/PhotoCameraOutlined';
 import UndoIcon from '@mui/icons-material/Undo';
 import type { OverviewItem } from '../types/overview';
+import type { PrepaymentStatus } from '../types/prepayment';
+import { PREPAYMENT_STATUS_LABEL } from '../utils/prepayment';
+
+const PREPAYMENT_CHIP_COLOR: Record<PrepaymentStatus, 'warning' | 'success' | 'error' | 'default'> = {
+  pending: 'warning',
+  accepted: 'success',
+  refused: 'error',
+  withdrawn: 'default',
+  expired: 'default'
+};
 
 const formatDate = (dateStr: string): string => {
   const [year, month, day] = dateStr.split('-').map(Number);
@@ -84,6 +94,22 @@ const MyItemsList: React.FC<MyItemsListProps> = ({ items, busyExpenseId, onPay, 
                 <Typography variant="caption" color="text.secondary" component="p">
                   Credor: {item.creditor.name ?? '-'}
                 </Typography>
+                {item.my_share_prepaid > 0 && (
+                  <Typography variant="caption" color="text.secondary" component="p">
+                    Já adiantado e aceito: R$ {formatMoney(item.my_share_prepaid)}
+                  </Typography>
+                )}
+                {item.prepayment && (
+                  <Box mt={0.5} display="flex" alignItems="center" gap={0.5} flexWrap="wrap" data-testid="my-item-prepayment">
+                    <Typography variant="caption">Adiantamento R$ {formatMoney(item.prepayment.amount)}</Typography>
+                    <Chip
+                      label={PREPAYMENT_STATUS_LABEL[item.prepayment.status]}
+                      color={PREPAYMENT_CHIP_COLOR[item.prepayment.status]}
+                      variant={item.prepayment.status === 'withdrawn' || item.prepayment.status === 'expired' ? 'outlined' : 'filled'}
+                      size="small"
+                    />
+                  </Box>
+                )}
               </>
             )}
 

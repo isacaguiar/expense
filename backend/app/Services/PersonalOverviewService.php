@@ -3,7 +3,10 @@
 namespace App\Services;
 
 use App\Models\Group;
+use App\Models\QuotaPrepayment;
 use App\Models\User;
+use App\Support\ContactPrivacy;
+use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -88,7 +91,7 @@ class PersonalOverviewService
 
             if ($fromId === $user->id) {
                 $toPay[] = [
-                    'to_user' => $this->person($members, $toId, withContact: true),
+                    'to_user' => $this->person($members, $toId, withContact: true, viewerId: $user->id),
                     'amount' => (float) $settlement['amount'],
                     'confirmed_at' => $settlement['confirmedAt'] ?? null,
                     'confirmed_proof_url' => $settlement['confirmedProofUrl'] ?? null,
@@ -106,7 +109,7 @@ class PersonalOverviewService
 
         $owe = $this->totals($toPay);
         $receive = $this->totals($toReceive);
-        $myItems = $this->itemsOf($summary['expenses'], $group, $user->id);
+        $myItems = $this->itemsOf($summary['expenses'], $group, $user->id, $this->ownPrepayments($group, $cycle['start'], $user->id));
 
         return [
             'group' => ['id' => $group->id, 'name' => $group->name],
@@ -173,18 +176,27 @@ class PersonalOverviewService
      * membro só tem o nome revelado, e só se vier em `$formerMembers`: o credor
      * que saiu segue `Desconhecido` e sem contato (TASK-432).
      *
+     * O Pix do credor respeita a opção dele de mostrar o contato aos membros dos grupos (`ContactPrivacy`, feature
+     * 20261212-privacidade-do-pix-e-whatsapp-aos-membros): com ela desligada sai `null` para quem pede (`$viewerId`), e
+     * `has_pix` diz só se há chave gravada, que é o que o botão "Pagar via Pix" precisa. Sem `$viewerId` a conta falha
+     * para o lado seguro (esconde). Quem saiu do grupo não tem chave nem `has_pix`.
+     *
      * @param  Collection<int, User>  $members
      * @param  Collection<int, User>|null  $formerMembers
      * @return array<string, mixed>
      */
-    private function person(Collection $members, int $userId, bool $withContact, ?Collection $formerMembers = null): array
+    private function person(Collection $members, int $userId, bool $withContact, ?Collection $formerMembers = null, ?int $viewerId = null): array
     {
         $member = $members->get($userId);
 
         $person = ['id' => $userId, 'name' => $member?->name ?? $formerMembers?->get($userId)?->name ?? 'Desconhecido'];
 
         if ($withContact) {
-            $person += ['email' => $member?->email, 'pix' => $member?->pix];
+            $person += [
+                'email' => $member?->email,
+                'pix' => $member ? ContactPrivacy::pix($member, $viewerId) : null,
+                'has_pix' => filled($member?->pix),
+            ];
         }
 
         return $person + ['avatar_url' => $member?->avatar_url];
@@ -195,10 +207,16 @@ class PersonalOverviewService
      * parcelas retroativas nascidas quitadas (histórico, não dívida — a mesma
      * regra do cálculo dos acertos).
      *
+     * `my_share` é líquida do adiantamento **aceito** do próprio usuário (a parte que ele já pagou e o credor
+     * aceitou), de modo que a soma dos itens reconcilia com o acerto (`owe`); `my_share_prepaid` é esse valor
+     * aceito e `prepayment` (`{status, amount}`) é o adiantamento do usuário em qualquer estado, ou nulo
+     * (feature 20261129-adiantamento-de-parcela, plan §8). `paid` não muda.
+     *
      * @param  array<int, array<string, mixed>>  $expenses
+     * @param  array<int, array{status: string, amount: float}>  $ownPrepayments  por `expense_id`
      * @return array<int, array<string, mixed>>
      */
-    private function itemsOf(array $expenses, Group $group, int $userId): array
+    private function itemsOf(array $expenses, Group $group, int $userId, array $ownPrepayments = []): array
     {
         // Para snapshot antigo, que só tem nomes. Nome repetido entre membros não
         // identifica ninguém: fica de fora do mapa, e o item não vai para nenhum
@@ -225,13 +243,16 @@ class PersonalOverviewService
             }
 
             $paid = (bool) $expense['paid'];
+            $prepaid = $this->prepaidBy($expense, $userId);
 
             $items[] = [
                 'expense_id' => (int) $expense['id'],
                 'description' => $expense['description'],
                 'date' => $expense['date'],
                 'value' => (float) $expense['value'],
-                'my_share' => $isParticipant ? $this->shareOf($expense) : 0.0,
+                'my_share' => $isParticipant ? round($this->shareOf($expense) - $prepaid, 2) : 0.0,
+                'my_share_prepaid' => $prepaid,
+                'prepayment' => $ownPrepayments[(int) $expense['id']] ?? null,
                 'paid' => $paid,
                 'role' => $isCreditor ? 'creditor' : 'debtor',
                 'creditor' => ['id' => $creditorId, 'name' => $expense['payerName'] ?? null],
@@ -242,6 +263,52 @@ class PersonalOverviewService
         }
 
         return $items;
+    }
+
+    /**
+     * O adiantamento aceito de `$userId` na despesa (`expenses[].prepaid`, só com aceito), ou 0.
+     *
+     * @param  array<string, mixed>  $expense
+     */
+    private function prepaidBy(array $expense, int $userId): float
+    {
+        $sum = 0.0;
+
+        foreach ($expense['prepaid'] ?? [] as $entry) {
+            if ((int) ($entry['userId'] ?? 0) === $userId) {
+                $sum += (float) $entry['amount'];
+            }
+        }
+
+        return round($sum, 2);
+    }
+
+    /**
+     * Os adiantamentos do próprio usuário no ciclo, por despesa, em qualquer estado (`expired` para o
+     * pendente cujo ciclo deixou de decidir). Uma consulta por grupo.
+     *
+     * @return array<int, array{status: string, amount: float}>
+     */
+    private function ownPrepayments(Group $group, mixed $cycleStart, int $userId): array
+    {
+        $start = Carbon::parse($cycleStart);
+        $rows = QuotaPrepayment::where('group_id', $group->id)
+            ->where('user_id', $userId)
+            ->where('cycle_start', $start->toDateString())
+            ->get();
+
+        if ($rows->isEmpty()) {
+            return [];
+        }
+
+        $decidable = app(QuotaPrepaymentService::class)->isCycleDecidable($group, $start);
+
+        return $rows->mapWithKeys(fn (QuotaPrepayment $row) => [
+            (int) $row->expense_id => [
+                'status' => $row->status() === QuotaPrepayment::STATUS_PENDING && ! $decidable ? 'expired' : $row->status(),
+                'amount' => (float) $row->amount,
+            ],
+        ])->all();
     }
 
     /**

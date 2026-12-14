@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import GroupPositionCard from './GroupPositionCard';
 import { overviewGroupFixture } from '../types/overview.fixtures';
-import type { OverviewGroup, OverviewItem } from '../types/overview';
+import type { OverviewCreditor, OverviewGroup, OverviewItem } from '../types/overview';
 
 vi.mock('axios');
 
@@ -24,6 +24,8 @@ const creditorItem = (overrides: Partial<OverviewItem> = {}): OverviewItem => ({
   date: '2026-09-05',
   value: 100,
   my_share: 50,
+  my_share_prepaid: 0,
+  prepayment: null,
   paid: false,
   role: 'creditor',
   creditor: { id: 7, name: 'Isac' },
@@ -318,6 +320,53 @@ describe('GroupPositionCard', () => {
       await user.click(screen.getByRole('button', { name: 'Pagar com Pix' }));
 
       expect(await screen.findByText('Não foi possível identificar esse credor.')).toBeInTheDocument();
+      expect(axios.get).not.toHaveBeenCalled();
+    });
+
+    // A fixture traz só `pix` (a API antiga), que já cobre o recuo nos dois testes acima. Aqui, o que a API manda hoje.
+    const groupWithKey = (key: Partial<OverviewCreditor>) => {
+      const base = group();
+      return group({ to_pay: [{ ...base.to_pay[0], to_user: { ...base.to_pay[0].to_user, ...key } }] });
+    };
+
+    it('opens the Pix dialog for a creditor whose key the API hides (has_pix true, pix null)', async () => {
+      const user = userEvent.setup();
+      vi.mocked(axios.get).mockResolvedValue({ data: { qrcode: 'data:image/png;base64,AAA', copiacola: '000201pix' } });
+      renderCard(groupWithKey({ pix: null, has_pix: true }));
+      await expand(user);
+
+      await user.click(screen.getByRole('button', { name: 'Pagar com Pix' }));
+
+      expect(await screen.findByText('Pagar Nádia')).toBeInTheDocument();
+      expect(screen.queryByText('Nádia ainda não cadastrou uma chave Pix.')).not.toBeInTheDocument();
+      await waitFor(() => expect(axios.get).toHaveBeenCalledTimes(1));
+      // O código sai pelo e-mail do credor: a tela nunca precisou da chave para pagar.
+      expect(vi.mocked(axios.get).mock.calls[0][1]).toMatchObject({ params: { email: 'nadia@example.test', valor: '439.23' } });
+    });
+
+    it('opens the Pix dialog when the API sends both the flag and the key', async () => {
+      const user = userEvent.setup();
+      vi.mocked(axios.get).mockResolvedValue({ data: { qrcode: 'data:image/png;base64,AAA', copiacola: '000201pix' } });
+      renderCard(groupWithKey({ pix: 'nadia-pix', has_pix: true }));
+      await expand(user);
+
+      await user.click(screen.getByRole('button', { name: 'Pagar com Pix' }));
+
+      expect(await screen.findByText('Pagar Nádia')).toBeInTheDocument();
+    });
+
+    it.each([
+      ['the API says there is no key', { pix: null, has_pix: false }],
+      ['the flag says no even with a key in the payload', { pix: 'nadia-pix', has_pix: false }],
+    ] as [string, Partial<OverviewCreditor>][])('does not open the dialog and warns when %s', async (_label, key) => {
+      const user = userEvent.setup();
+      renderCard(groupWithKey(key));
+      await expand(user);
+
+      await user.click(screen.getByRole('button', { name: 'Pagar com Pix' }));
+
+      expect(await screen.findByText('Nádia ainda não cadastrou uma chave Pix.')).toBeInTheDocument();
+      expect(screen.queryByText('Pagar Nádia')).not.toBeInTheDocument();
       expect(axios.get).not.toHaveBeenCalled();
     });
   });

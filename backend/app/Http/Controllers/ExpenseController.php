@@ -13,13 +13,16 @@ use App\Services\CycleSealingService;
 use App\Services\CycleSummaryService;
 use App\Services\ExpensePaymentService;
 use App\Services\MemberResponsibleService;
+use App\Services\QuotaPrepaymentService;
 use App\Services\SettlementConfirmationService;
 use App\Support\BillingCycle;
 use App\Support\ClosingBreakdown;
+use App\Support\ContactPrivacy;
 use App\Support\ExpenseRequestFingerprint;
 use App\Support\InstallmentSchedule;
 use App\Support\Notifier;
 use App\Support\ProofStorage;
+use App\Support\SpendingCategory;
 use App\Support\WhatsApp\WhatsAppNotifier;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
@@ -32,6 +35,11 @@ use Illuminate\Validation\ValidationException;
 
 class ExpenseController extends Controller
 {
+    /** Campos do `update` que mexem no valor, na parte de alguém, no credor ou na data (travados com adiantamento). */
+    private const SUGGESTED_CATEGORY_MESSAGES = ['suggested_category.in' => 'Escolha uma categoria da lista.'];
+
+    private const PREPAYMENT_LOCKED_FIELDS = ['payers', 'user_payer_id', 'total_value', 'date_payment', 'expense_type', 'installments', 'quotas'];
+
     public function indexByGroup($groupId, Request $request)
     {
         $group = Group::findOrFail($groupId);
@@ -124,7 +132,7 @@ class ExpenseController extends Controller
         $expense->load(['payers', 'quotas']);
         $this->hydrateQuotaExpense($expense);
         $this->appendValuePerPerson($expense);
-        $this->hideFormerMemberFields($expense);
+        $this->hidePayersContact($expense);
 
         return response()->json($expense);
     }
@@ -174,27 +182,38 @@ class ExpenseController extends Controller
     }
 
     /**
-     * Quem saiu do grupo continua em `payers` (item 086), mas o contato dele não pode
-     * seguir saindo para os membros atuais (R12): `payers` serializa o `User` inteiro,
-     * com e-mail, Pix, WhatsApp, papel e foto. Cada participante que já não é membro
-     * passa a sair só com `id` e `name`, que é tudo que as telas leem
-     * (`ExpenseView`). Lista de permitidos (`setVisible`) e não de proibidos, para
-     * uma coluna nova de `ex_users` não vazar por esquecimento; aqui e não em
-     * `User::$hidden`, porque os membros precisam ver o contato uns dos outros.
-     * Usa as relações já carregadas e uma consulta de membros.
+     * `payers` serializa o `User` inteiro de cada participante, e dois grupos de gente não podem seguir saindo com o
+     * contato para os membros atuais:
+     *
+     *  - Quem saiu do grupo continua em `payers` (item 086), mas o contato dele não pode seguir saindo (R12): cada
+     *    participante que já não é membro passa a sair só com `id` e `name`, que é tudo que as telas leem
+     *    (`ExpenseView`). Lista de permitidos (`setVisible`) e não de proibidos, para uma coluna nova de `ex_users`
+     *    não vazar por esquecimento.
+     *  - Quem ainda é membro e escolheu não mostrar o Pix e o WhatsApp sai sem os dois, com `id`, `name` e e-mail como
+     *    sempre (`ContactPrivacy`, feature 20261212-privacidade-do-pix-e-whatsapp-aos-membros, rota 2 do specify §2.1);
+     *    a própria pessoa que pede a resposta vê o que é seu. Quem compartilha segue inteiro, porque os membros
+     *    precisam ver o contato uns dos outros; por isso o tratamento é aqui e não em `User::$hidden`.
+     *
+     * A opção só restringe mais: quem saiu segue só com `id` e `name`, qualquer que seja a escolha dele. Usa as
+     * relações já carregadas e uma consulta de membros.
      */
-    private function hideFormerMemberFields(Expense $expense): void
+    private function hidePayersContact(Expense $expense): void
     {
         if (! $expense->relationLoaded('payers')) {
             return;
         }
 
         $memberIds = $this->memberIdsOf($expense->group_id);
+        $viewerId = auth()->id();
 
-        $expense->payers->each(function (User $payer) use ($memberIds) {
+        $expense->payers->each(function (User $payer) use ($memberIds, $viewerId) {
             if (! $memberIds->contains($payer->id)) {
                 $payer->setVisible(['id', 'name']);
+
+                return;
             }
+
+            ContactPrivacy::hideFrom($payer, $viewerId);
         });
     }
 
@@ -233,7 +252,17 @@ class ExpenseController extends Controller
             'quotas.*.date_expected' => 'required_with:quotas|date',
             'quotas.*.number' => 'required_with:quotas|integer',
             'quotas.*.value_quota' => 'required_with:quotas|numeric|min:0',
-        ]);
+            // Categoria sugerida (feature 20261211-categoria-sugerida-da-despesa, plan §2): `null` limpa.
+            'suggested_category' => $this->suggestedCategoryRules(),
+        ], self::SUGGESTED_CATEGORY_MESSAGES);
+
+        // Adiantamento aceito (ou pendente de ciclo decidível) é definitivo: o que muda o valor, a
+        // parte de alguém, o credor ou a data da parcela fica travado. A descrição segue livre
+        // (feature 20261129-adiantamento-de-parcela, plan §4, R6).
+        if (array_intersect(self::PREPAYMENT_LOCKED_FIELDS, array_keys($data)) !== []
+            && app(QuotaPrepaymentService::class)->blocksQuotas($expense->group, $expense->quotas()->pluck('id'))) {
+            return response()->json(['error' => 'Esta despesa tem adiantamento e não pode ser alterada.'], 422);
+        }
 
         $changingType = array_key_exists('expense_type', $data);
 
@@ -345,7 +374,7 @@ class ExpenseController extends Controller
 
         $fresh = $expense->fresh(['payers', 'quotas']);
         $this->hydrateQuotaExpense($fresh);
-        $this->hideFormerMemberFields($fresh);
+        $this->hidePayersContact($fresh);
 
         return response()->json($fresh);
     }
@@ -564,7 +593,9 @@ class ExpenseController extends Controller
             'comprovante' => 'nullable|'.ProofStorage::UPLOAD_RULE,
             'descricao_pagamento' => 'nullable|string|max:500',
             'client_request_id' => 'nullable|uuid',
-        ], ProofStorage::UPLOAD_MESSAGES);
+            // Categoria sugerida (feature 20261211-categoria-sugerida-da-despesa, plan §2): opcional.
+            'suggested_category' => $this->suggestedCategoryRules(),
+        ], ProofStorage::UPLOAD_MESSAGES + self::SUGGESTED_CATEGORY_MESSAGES);
 
         // Idempotência (feature 20261027-pagamento-no-cadastro-despesa, D7): o cliente manda uma
         // chave por formulário. Reenvio idêntico devolve a despesa que já existe, antes de qualquer
@@ -574,7 +605,7 @@ class ExpenseController extends Controller
 
         if ($requestKey) {
             $fingerprint = ExpenseRequestFingerprint::make(
-                $request->only(['group_id', 'date_payment', 'description', 'expense_type', 'installments', 'total_value', 'user_payer_id', 'payers', 'quotas', 'descricao_pagamento']),
+                $request->only(['group_id', 'date_payment', 'description', 'expense_type', 'installments', 'total_value', 'user_payer_id', 'payers', 'quotas', 'descricao_pagamento', 'suggested_category']),
                 $request->hasFile('comprovante') ? hash_file('sha256', $request->file('comprovante')->getRealPath()) : null
             );
 
@@ -711,6 +742,7 @@ class ExpenseController extends Controller
                 'deleted' => false,
                 'client_request_id' => $requestKey ?: null,
                 'request_fingerprint' => $fingerprint,
+                'suggested_category' => $request->input('suggested_category'),
             ]);
 
             // Pagadores
@@ -775,9 +807,11 @@ class ExpenseController extends Controller
                 return $this->replayResponse($existing, $fingerprint);
             }
 
-            // A mensagem da exceção fica no log e nunca na resposta (item 080 do backlog;
-            // feature 20261027-pagamento-no-cadastro-despesa, D10).
-            Log::error('Erro ao criar despesa', ['exception' => $e]);
+            // Nem a resposta nem o log levam a mensagem da exceção: numa `QueryException` ela traz o
+            // SQL com os bindings (valores, descrição, nomes). O log registra só a classe. Isso
+            // reverte a premissa de que "a mensagem fica no log" (item 080 do backlog; feature
+            // 20261027-pagamento-no-cadastro-despesa, D10; backlog 165).
+            Log::error('Erro ao criar despesa', ['exception' => $e::class]);
 
             return response()->json(['error' => 'Erro ao criar despesa'], 500);
         }
@@ -898,13 +932,16 @@ class ExpenseController extends Controller
      * Executa um passo que vem DEPOIS do commit do `store()` (aviso, WhatsApp,
      * limpeza). Falha vira `Log::warning` e a resposta de sucesso segue: a despesa
      * já está criada, e o cliente não pode ver erro por causa de um aviso.
+     *
+     * O log leva só a classe da exceção, nunca `getMessage()`: numa `QueryException` a
+     * mensagem traz o SQL com os bindings (valores da despesa, nomes de usuário e do grupo).
      */
     private function afterCommit(string $step, callable $fn): void
     {
         try {
             $fn();
         } catch (\Throwable $e) {
-            Log::warning("store: falha no passo pós-commit ({$step})", ['exception' => $e->getMessage()]);
+            Log::warning("store: falha no passo pós-commit ({$step})", ['exception' => $e::class]);
         }
     }
 
@@ -932,6 +969,12 @@ class ExpenseController extends Controller
 
         if (BillingCycle::statusFor($group->closing_day, $cutoff, Carbon::now()) === 'closed') {
             return response()->json(['error' => 'Não é possível interromper a recorrência em um ciclo já fechado.'], 422);
+        }
+
+        // O corte tira do ciclo as ocorrências a partir dele; uma com adiantamento não pode sumir.
+        $droppedQuotaIds = $expense->quotas()->where('date_expected', '>=', $cutoff->toDateString())->pluck('id');
+        if (app(QuotaPrepaymentService::class)->blocksQuotas($group, $droppedQuotaIds)) {
+            return response()->json(['error' => 'Esta despesa tem adiantamento nessa competência e a recorrência não pode ser interrompida aí.'], 422);
         }
 
         $expense->update(['fixed_recurrence_ends_at' => $cutoff]);
@@ -1020,10 +1063,22 @@ class ExpenseController extends Controller
                 'settled' => $sealed,
             ],
             'totals' => $summary['totals'],
-            'expenses' => $this->withCanUndoPurchase($group, $summary['expenses']),
+            'expenses' => $this->withPrepayments($group, $start, $this->withCanUndoPurchase($group, $summary['expenses'])),
             'balances' => $summary['balances'],
             'settlements' => $this->cycles()->withConfirmations($groupId, $start, $summary['settlements'], auth()->id()),
         ]);
+    }
+
+    /**
+     * Acrescenta, só na resposta, `prepayments` e `canPrepay` às despesas do ciclo (feature
+     * 20261129-adiantamento-de-parcela, plan §5). A regra mora em `QuotaPrepaymentService::decorate`.
+     *
+     * @param  array<int, array<string, mixed>>  $expenses
+     * @return array<int, array<string, mixed>>
+     */
+    private function withPrepayments(Group $group, Carbon $start, array $expenses): array
+    {
+        return app(QuotaPrepaymentService::class)->decorate($group, $start, $expenses, (int) auth()->id());
     }
 
     /**
@@ -1209,7 +1264,7 @@ class ExpenseController extends Controller
                 'settled' => $sealed,
             ],
             'totals' => $snapshot->totals,
-            'expenses' => $snapshot->expenses,
+            'expenses' => $this->withPrepayments($group, $start, $snapshot->expenses),
             'balances' => $snapshot->balances,
             'settlements' => $this->cycles()->withConfirmations($groupId, $start, $snapshot->settlements, auth()->id()),
         ]);
@@ -1252,7 +1307,7 @@ class ExpenseController extends Controller
         return response()->json([
             'cycle' => ['start' => $start->toDateString(), 'end' => $end->toDateString(), 'closes_at' => BillingCycle::closesAt($end)->toDateString(), 'status' => 'open', 'settled' => false],
             'totals' => $summary['totals'],
-            'expenses' => $summary['expenses'],
+            'expenses' => $this->withPrepayments($group, $start, $summary['expenses']),
             'balances' => $summary['balances'],
             'settlements' => $this->cycles()->withConfirmations($groupId, $start, $summary['settlements'], auth()->id()),
         ]);
@@ -1327,6 +1382,7 @@ class ExpenseController extends Controller
         $entries = $this->cycles()->entries($groupId, $start, $end);
         $memberIds = $this->memberIdsOf($groupId);
 
+        $viewerId = auth()->id();
         $creditors = [];
         foreach ($entries as $entry) {
             if ($entry['paid']) {
@@ -1357,7 +1413,12 @@ class ExpenseController extends Controller
                         'id' => $creditor->id,
                         'name' => $creditor->name,
                         'email' => $isMember ? $creditor->email : null,
-                        'pix' => $isMember ? $creditor->pix : null,
+                        // Quem escolheu não mostrar o Pix sai com `pix: null` (a própria pessoa vê o seu), e `has_pix`
+                        // diz só se há chave, que é o que o botão "Pagar via Pix" precisa (feature
+                        // 20261212-privacidade-do-pix-e-whatsapp-aos-membros, rota 3 do specify §2.1). Quem saiu do
+                        // grupo segue sem nada.
+                        'pix' => $isMember ? ContactPrivacy::pix($creditor, $viewerId) : null,
+                        'has_pix' => $isMember && filled($creditor->pix),
                     ],
                     'debtors' => [],
                 ];
@@ -1540,15 +1601,37 @@ class ExpenseController extends Controller
             return response()->json(['error' => 'Esta despesa não está paga nessa competência.'], 422);
         }
 
-        $previousProofPath = $quota->payment_proof_path;
+        // A parcela é travada e relida, e o adiantamento conferido sob a trava: um envio que acabou de
+        // gravar não passa entre a checagem e o `update` (feature 20261129-adiantamento-de-parcela, TASK-707).
+        // A ordem (parcela, depois adiantamento) é a de `submit` e da decisão.
+        $previousProofPath = null;
+        $refusal = DB::transaction(function () use ($quota, $group, &$previousProofPath) {
+            $quota = Quota::whereKey($quota->id)->lockForUpdate()->first();
 
-        $quota->update([
-            'paid' => false,
-            'paid_at' => null,
-            'paid_by' => null,
-            'payment_proof_path' => null,
-            'payment_note' => null,
-        ]);
+            if ($quota === null || ! $quota->paid) {
+                return 'Esta despesa não está paga nessa competência.';
+            }
+
+            if (app(QuotaPrepaymentService::class)->blocksQuotas($group, [$quota->id])) {
+                return 'Esta parcela tem adiantamento e não pode ser alterada.';
+            }
+
+            $previousProofPath = $quota->payment_proof_path;
+
+            $quota->update([
+                'paid' => false,
+                'paid_at' => null,
+                'paid_by' => null,
+                'payment_proof_path' => null,
+                'payment_note' => null,
+            ]);
+
+            return null;
+        });
+
+        if ($refusal !== null) {
+            return response()->json(['error' => $refusal], 422);
+        }
 
         // O arquivo só sai do disco depois de o banco deixar de apontar para ele, e
         // só se nenhuma outra quota da compra o usa (feature
@@ -2040,6 +2123,17 @@ class ExpenseController extends Controller
         $this->authorizeGroupMembership($group);
 
         return $expense;
+    }
+
+    /**
+     * Regra de `suggested_category` no cadastro e na edição: opcional, `null` vale, e só as chaves de
+     * `SpendingCategory` (a mesma lista de Meus gastos).
+     *
+     * @return array<int, mixed>
+     */
+    private function suggestedCategoryRules(): array
+    {
+        return ['sometimes', 'nullable', 'string', Rule::in(SpendingCategory::keys())];
     }
 
     private function authorizeExpenseOwner(Expense $expense): void

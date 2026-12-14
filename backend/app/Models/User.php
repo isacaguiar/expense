@@ -38,6 +38,9 @@ class User extends Authenticatable implements JWTSubject
         'remember_token',
         'google_id',
         'photo_path',
+        // A escolha de cada pessoa sobre mostrar Pix e WhatsApp não viaja no JSON de um `User` (a lista de membros não
+        // expõe a opção dos outros). Quem a devolve é `GET /me` e a resposta do `PUT /user/profile`, de forma explícita.
+        'share_contact',
     ];
 
     /**
@@ -49,10 +52,14 @@ class User extends Authenticatable implements JWTSubject
         'email_verified_at' => 'datetime',
         'password' => 'hashed',
         'notify_whatsapp' => 'boolean',
+        'share_contact' => 'boolean',
     ];
 
     protected $attributes = [
         'role' => 'user',
+        // Padrão Sim também para o `User` ainda em memória (fábrica, cadastro, login Google); no banco, é o `DEFAULT`
+        // da coluna que cobre as contas que já existiam.
+        'share_contact' => true,
     ];
 
     /**

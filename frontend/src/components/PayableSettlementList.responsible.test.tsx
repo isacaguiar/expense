@@ -6,7 +6,7 @@ import type { SummaryBalance, SummarySettlement } from '../hooks/useGroupCycle';
 
 /**
  * Feature 20261109-responsavel-do-devedor (TASK-592, CA-15): em Pagamentos, quem paga por um
- * dependente vê o selo "Você paga por {nome}" e os botões de hoje nos acertos dele, e não nos de
+ * dependente vê o selo "Você pode pagar por {nome}" e os botões de hoje nos acertos dele, e não nos de
  * terceiros nem nos que ele recebe. Arquivo próprio: `PayableSettlementList.test.tsx` não é editado.
  */
 
@@ -55,10 +55,10 @@ const PAY_PIX = { name: 'Pagar com Pix' };
 const SEND = { name: 'Enviar comprovante' };
 
 describe('PayableSettlementList: acertos de quem o usuário paga', () => {
-  it('shows "Você paga por {nome}" and the debtor buttons on the settlement of someone the user pays for', () => {
+  it('shows "Você pode pagar por {nome}" and the debtor buttons on the settlement of someone the user pays for', () => {
     renderList();
 
-    expect(screen.getByText('Você paga por Bruno')).toBeInTheDocument();
+    expect(screen.getByText('Você pode pagar por Bruno')).toBeInTheDocument();
     expect(screen.getByRole('button', PAY_PIX)).toBeInTheDocument();
     expect(screen.getByRole('button', SEND)).toBeInTheDocument();
   });
@@ -66,7 +66,7 @@ describe('PayableSettlementList: acertos de quem o usuário paga', () => {
   it('offers "Reenviar comprovante" instead of "Enviar comprovante" once the settlement is confirmed', () => {
     renderList({ settlements: [settle(BRUNO, CARLA, CONFIRMED)] });
 
-    expect(screen.getByText('Você paga por Bruno')).toBeInTheDocument();
+    expect(screen.getByText('Você pode pagar por Bruno')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reenviar comprovante' })).toBeInTheDocument();
     expect(screen.queryByRole('button', SEND)).not.toBeInTheDocument();
   });
@@ -110,7 +110,7 @@ describe('PayableSettlementList: acertos de quem o usuário paga', () => {
   it('shows no badge and no button on the settlement of a third party', () => {
     renderList({ settlements: [settle(DIEGO, CARLA)] });
 
-    expect(screen.queryByText(/Você paga por/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Você pode pagar por/)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', PAY_PIX)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', SEND)).not.toBeInTheDocument();
     expect(screen.queryByText('Disponível após o fechamento do ciclo.')).not.toBeInTheDocument();
@@ -120,7 +120,7 @@ describe('PayableSettlementList: acertos de quem o usuário paga', () => {
     renderList({ settlements: [settle(BRUNO, ME)] });
 
     expect(screen.getByText('Deve pagar a você')).toBeInTheDocument();
-    expect(screen.queryByText(/Você paga por/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Você pode pagar por/)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', PAY_PIX)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', SEND)).not.toBeInTheDocument();
   });
@@ -131,8 +131,8 @@ describe('PayableSettlementList: acertos de quem o usuário paga', () => {
       payForUserIds: [BRUNO, ME]
     });
 
-    expect(screen.getAllByText(/Você paga por/)).toHaveLength(1);
-    expect(screen.getByText('Você paga por Bruno')).toBeInTheDocument();
+    expect(screen.getAllByText(/Você pode pagar por/)).toHaveLength(1);
+    expect(screen.getByText('Você pode pagar por Bruno')).toBeInTheDocument();
     // O próprio (Ana) e o dependente (Bruno) têm botões; o terceiro (Diego) não.
     expect(screen.getAllByRole('button', SEND)).toHaveLength(2);
     expect(screen.getAllByRole('button', PAY_PIX)).toHaveLength(2);
@@ -151,14 +151,14 @@ describe('PayableSettlementList: acertos de quem o usuário paga', () => {
       />
     );
 
-    expect(screen.queryByText(/Você paga por/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Você pode pagar por/)).not.toBeInTheDocument();
     expect(screen.getAllByRole('button', SEND)).toHaveLength(1);
   });
 
   it('shows nothing for the dependent while the current user is unknown', () => {
     renderList({ currentUserId: null });
 
-    expect(screen.queryByText(/Você paga por/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Você pode pagar por/)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', PAY_PIX)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', SEND)).not.toBeInTheDocument();
   });

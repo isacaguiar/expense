@@ -1,4 +1,5 @@
 import type { ExpenseType } from '../types/expense';
+import type { SpendingCategoryKey } from '../types/spending';
 import type { InstallmentQuota } from './installments';
 
 /**
@@ -123,6 +124,8 @@ export type ExpensePayload = {
   quotas: InstallmentQuota[];
   /** Descrição do pagamento: campo distinto da descrição da despesa. Só vai se não estiver vazia. */
   descricao_pagamento?: string;
+  /** Categoria sugerida da despesa (opcional): só vai quando escolhida. Feature 20261211-categoria-sugerida-da-despesa. */
+  suggested_category?: SpendingCategoryKey;
   /** Chave de idempotência do formulário; sempre enviada. */
   client_request_id: string;
 };
@@ -160,6 +163,10 @@ export function buildExpenseBody(payload: ExpensePayload, proof: File | null): E
 
   if (payload.descricao_pagamento !== undefined) {
     form.append('descricao_pagamento', payload.descricao_pagamento);
+  }
+
+  if (payload.suggested_category !== undefined) {
+    form.append('suggested_category', payload.suggested_category);
   }
 
   form.append('client_request_id', payload.client_request_id);

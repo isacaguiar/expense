@@ -9,6 +9,7 @@ use App\Models\Quota;
 use App\Models\User;
 use App\Services\CycleSummaryService;
 use Carbon\Carbon;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Event;
@@ -750,6 +751,36 @@ class ExpenseControllerStorePaymentTest extends TestCase
         $this->assertSame($before, $this->counts());
     }
 
+    public function test_a_query_failure_at_the_commit_logs_only_the_exception_class_and_not_the_sql(): void
+    {
+        ['group' => $group, 'creditor' => $creditor, 'debtor' => $debtor] = $this->scenario();
+        $before = $this->counts();
+
+        Event::listen('eloquent.creating: '.Quota::class, fn () => throw new QueryException(
+            'mysql',
+            'insert into ex_quotas (description) values (?)',
+            ['Joana Sigilosa'],
+            new \Exception('falha forçada'),
+        ));
+        Log::spy();
+
+        $response = $this->withToken($this->token($creditor))
+            ->postJson('/api/expenses', $this->body($group, $creditor, $creditor, $debtor));
+
+        $response->assertStatus(500)->assertJsonPath('error', 'Erro ao criar despesa');
+        $this->assertSame($before, $this->counts());
+
+        Log::shouldHaveReceived('error')->once()->withArgs(function ($message, $context) {
+            $this->assertSame('Erro ao criar despesa', $message);
+            $this->assertSame(['exception' => QueryException::class], $context);
+            $encoded = json_encode($context);
+            $this->assertStringNotContainsString('Joana Sigilosa', $encoded);
+            $this->assertStringNotContainsString('insert into', $encoded);
+
+            return true;
+        });
+    }
+
     public function test_a_failure_in_a_step_after_the_commit_keeps_the_expense_and_the_payment(): void
     {
         ['group' => $group, 'creditor' => $creditor, 'debtor' => $debtor] = $this->scenario();
@@ -764,6 +795,52 @@ class ExpenseControllerStorePaymentTest extends TestCase
         $quota = Quota::where('expense_id', $response->json('expense_id'))->firstOrFail();
         $this->assertTrue($quota->paid);
         $this->assertSame('Pago', $quota->payment_note);
+    }
+
+    /**
+     * `afterCommit` é privado e os passos reais já são engolidos pelo `guard` do `Notifier` antes de
+     * chegar nele (por HTTP o `catch` não é alcançável): o teste chama o método por reflexão.
+     */
+    private function runAfterCommit(callable $fn): void
+    {
+        $method = new \ReflectionMethod(\App\Http\Controllers\ExpenseController::class, 'afterCommit');
+        $method->setAccessible(true);
+        $method->invoke(new \App\Http\Controllers\ExpenseController, 'passo de teste', $fn);
+    }
+
+    public function test_after_commit_logs_the_exception_class_and_not_its_message(): void
+    {
+        Log::spy();
+
+        $this->runAfterCommit(fn () => throw new \RuntimeException('mensagem sigilosa de Joana'));
+
+        Log::shouldHaveReceived('warning')->once()->withArgs(function (string $message, array $context): bool {
+            return $message === 'store: falha no passo pós-commit (passo de teste)'
+                && array_keys($context) === ['exception']
+                && $context['exception'] === \RuntimeException::class
+                && ! str_contains(json_encode($context), 'sigilosa');
+        });
+    }
+
+    public function test_after_commit_does_not_leak_sql_bindings_into_the_log(): void
+    {
+        Log::spy();
+
+        // Credor inexistente: a FK de ex_notifications.user_id recusa o insert e a QueryException traz o SQL
+        // com os bindings (inclusive o nome reconhecível no JSON de `data`).
+        $this->runAfterCommit(fn () => Notification::create([
+            'user_id' => 99999999,
+            'type' => 'teste',
+            'data' => ['nome' => 'Joana Sigilosa'],
+        ]));
+
+        Log::shouldHaveReceived('warning')->once()->withArgs(function (string $message, array $context): bool {
+            $logged = json_encode($context);
+
+            return ($context['exception'] ?? null) === \Illuminate\Database\QueryException::class
+                && ! str_contains($logged, 'Joana Sigilosa')
+                && ! str_contains($logged, 'insert into');
+        });
     }
 
     // --- CA-12 e CA-14 também valem para a Parcelada -------------------------------------

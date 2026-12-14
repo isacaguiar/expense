@@ -20,14 +20,14 @@ Toca autenticação e dado sensível: `security-reviewer` antes do PR, e Triagem
 ### Decisões tomadas (D1 a D8, como recomendado)
 | # | Decisão | Adotado |
 |---|---|---|
-| D1 | Confirmar a ação em conta sem senha (Google) | **A:** digitar o e-mail da conta. Código por e-mail fica como evolução (item 163) |
+| D1 | Confirmar a ação em conta sem senha (Google) | **A:** digitar o e-mail da conta. Código por e-mail fica como evolução (item 190) |
 | D2 | Grupo criado pela pessoa que segue com outros membros | **A:** fica sem criador (`created_by` nulo), só a saída própria remove alguém |
 | D3 | Nome nos fechamentos já selados | **B** (trocar só o rótulo), **condicionada a uma sonda** (TASK-650); se quebrar o relatório, volta a A e a política diz isso |
 | D4 | Arquivos de comprovante que a pessoa enviou | **A:** manter, sem ligação com ela; a política diz que ficam (decisão jurídica do mantenedor) |
-| D5 | Página pública do site | **A:** página informativa e pedido por e-mail, atendido com o comando `account:delete --dry-run` do operador. Formulário público fica no item 163 |
-| D6 | O que os outros veem de conta desativada | **A:** nada muda (selo no item 162) |
-| D7 | Credor que desativa com parcelas a receber | **A:** o diálogo avisa e permite (confirmação por outro membro no item 162) |
-| D8 | Prazo da desativação | **A:** sem prazo (exclusão automática e agendador no item 161) |
+| D5 | Página pública do site | **A:** página informativa e pedido por e-mail, atendido com o comando `account:delete --dry-run` do operador. Formulário público fica no item 190 |
+| D6 | O que os outros veem de conta desativada | **A:** nada muda (selo no item 189) |
+| D7 | Credor que desativa com parcelas a receber | **A:** o diálogo avisa e permite (confirmação por outro membro no item 189) |
+| D8 | Prazo da desativação | **A:** sem prazo (exclusão automática e agendador no item 188) |
 
 Regras que valem a pena lembrar: o rótulo é único por conta (`Conta excluída #<id>`, para duas contas excluídas não se fundirem nos snapshots antigos); o nome some também das notificações dos outros (`Notifier` grava `actorName`, `debtorName` e `paidByName` como texto, sem id); um e-mail único de aviso ao desativar e ao excluir; teste de varredura de resíduos e uma convenção em `docs/sdd/06-context-backend.md`; a política de privacidade passa a dizer o que é apagado e o que fica, inclusive que, dentro do grupo, o contexto pode permitir deduzir quem era (para os membros é mais próximo de pseudonimização).
 
@@ -103,10 +103,17 @@ Este item continua "Aberto": só vira "Promovido para TASK-0xx" quando as tasks 
 
 ## Relação com outros itens
 - **074** (app Flutter): adiado em 2026-11-16. A exclusão é pré-requisito do release dele, mas **vale sozinha**, pela LGPD e pela promessa da política. Se for baixar a prioridade deste item de ALTA para MEDIA enquanto o app não volta, é decisão do mantenedor.
-- **Itens derivados, fora do escopo e já registrados:** 159 (exportar os dados da conta), 160 (gravar o id de quem agiu nas notificações), 161 (exclusão automática de conta desativada e agendador), 162 (selo de conta desativada e confirmação por outro membro), 163 (confirmação por e-mail e pedido público) e 164 (logs de login e logout gravam o e-mail).
+- **Itens derivados, fora do escopo e já registrados:** 186 (exportar os dados da conta), 187 (gravar o id de quem agiu nas notificações), 188 (exclusão automática de conta desativada e agendador), 189 (selo de conta desativada e confirmação por outro membro), 190 (confirmação por e-mail e pedido público) e 191 (logs de login e logout gravam o e-mail).
 - **Vizinhos:** 134 (login por senha de conta sem senha dá 500; a C1 evita o mesmo erro na conta anonimizada), 119 (o oráculo de existência do `forgotPassword`, `exists:` no `InvitationController.php:65`; a feature só garante que a conta desativada continua recebendo o e-mail de recuperação), 044 (expurgo geral do pré-cadastro; aqui só as linhas do e-mail da conta), 095 (`GroupController::destroy` apaga o grupo fisicamente a pedido de qualquer membro) e 103 (snapshot antigo identifica credor e devedor por nome, que é o risco da D3-B).
 
 ## Por que importa
 Sem isso a Google Play recusa a publicação do app, e a eliminação dos dados é uma obrigação de privacidade independente da loja. Enquanto o app não sai, o motivo que continua de pé é a LGPD: a política já promete a exclusão por e-mail e hoje não há como cumpri-la sem mexer no banco de produção à mão, o que não funciona (um `UPDATE` deixaria o login e os tokens vivos, e um `DELETE` é barrado pelas chaves estrangeiras).
 
 Tipo sugerido: backend (com frontend e site)
+
+## Requisitos e decisões registrados por outras features
+
+Vindos da feature `docs/feature/concluidas/202612/20261206-controle-de-gastos-pessoais/` (item 170, Meus gastos, plan v1.1, decisão D7). Nenhum deles foi decidido aqui ainda.
+
+- **Requisito (dados novos):** a exclusão deve chamar o `PersonalSpendingPurger::forUser($userId)`, serviço que a feature do item 170 entrega pronto e testado. Ele apaga fisicamente os lançamentos pessoais e as classificações privadas do usuário, e nada mais. Esses dados são privados: nos dados compartilhados, **nunca anonimizar os lançamentos pessoais para o grupo; apagar**. A primeira execução do serviço sobre dado real é deste item, e o hard delete é gate humano.
+- **Decisão pendente (trava por dívida):** a conta só pode ser excluída se não houver dívida em aberto? O sistema hoje não tem exclusão de conta. O mais próximo é a saída de grupo, que só bloqueia o credor com parcela alheia não paga e quem participa de despesa fixa ativa (`MemberExitBlockers`); quem apenas deve uma parcela pode sair. A trava da exclusão de conta é uma regra à parte, a decidir no specify deste item, e não faz parte do serviço de remoção do item 170.

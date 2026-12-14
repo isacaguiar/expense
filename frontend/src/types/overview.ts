@@ -10,6 +10,7 @@
  * docs/feature/concluidas/202610/20261010-painel-financeiro-pessoal/plan.md §1.1
  */
 import type { CycleStatus } from '../hooks/useGroupCycle';
+import type { PrepaymentStatus } from './prepayment';
 
 /** O ciclo em foco do grupo. `cycles_ago` é o que as ações devem mandar de volta. */
 export type OverviewCycle = {
@@ -32,13 +33,15 @@ export type OverviewTotals = {
 
 /**
  * O credor a quem o usuário paga. `email` e `pix` são nulos quando o credor
- * saiu do grupo (aí `name` vem "Desconhecido").
+ * saiu do grupo (aí `name` vem "Desconhecido"). `pix` também falta quando o credor
+ * escolheu esconder o contato: `has_pix` diz se há chave (use `hasPixKey`).
  */
 export type OverviewCreditor = {
   id: number;
   name: string;
   email: string | null;
   pix: string | null;
+  has_pix?: boolean;
   avatar_url: string | null;
 };
 
@@ -69,6 +72,12 @@ export type OverviewReceivable = {
 
 export type OverviewItemRole = 'debtor' | 'creditor';
 
+/** O adiantamento do próprio usuário numa despesa do ciclo (feature 20261129-adiantamento-de-parcela, plan §8). */
+export type OverviewPrepayment = {
+  status: PrepaymentStatus;
+  amount: number;
+};
+
 /** Despesa do ciclo em que o usuário participa ou que ele pagou. */
 export type OverviewItem = {
   expense_id: number;
@@ -77,6 +86,10 @@ export type OverviewItem = {
   value: number;
   /** A parte do usuário (valor por pessoa); 0 quando ele só pagou, sem participar. */
   my_share: number;
+  /** O adiantamento **aceito** do usuário na parcela, já descontado de `my_share` (0 sem adiantamento aceito). */
+  my_share_prepaid: number;
+  /** O adiantamento do próprio usuário em qualquer estado (`expired` é o pendente de ciclo que não decide mais), ou nulo. */
+  prepayment: OverviewPrepayment | null;
   paid: boolean;
   role: OverviewItemRole;
   /** `id` e `name` nulos só em snapshot antigo sem esses dados. */

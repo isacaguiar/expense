@@ -36,6 +36,20 @@ class Notifier
     private const LINK_NOTICE_WINDOW_MINUTES = 24 * 60;
 
     /**
+     * Janela em que o aviso do complemento não se repete para o mesmo autor, devedor, credor e ciclo: 1 h
+     * (feature 20261125-janela-anti-assedio-aviso-do-complemento, D3). Menor que a do vínculo porque o
+     * complemento é uma ação de trabalho, e 24 h esconderia do credor uma segunda justificativa do mesmo dia.
+     */
+    private const COMPLEMENT_NOTICE_WINDOW_MINUTES = 60;
+
+    /**
+     * Janela em que o aviso de envio de adiantamento não se repete para a mesma parcela e o mesmo devedor: 24 h,
+     * o padrão do vínculo e do convite (feature 20261129-adiantamento-de-parcela, plan §6). Um reenvio depois de
+     * uma recusa reinicia a janela.
+     */
+    private const PREPAYMENT_NOTICE_WINDOW_MINUTES = 1440;
+
+    /**
      * Uma despesa foi criada (`ExpenseController@store`) → avisa os pagadores
      * dela, menos quem a criou.
      */
@@ -389,6 +403,11 @@ class Notifier
      * 20261114-historico-de-comprovantes-e-justificativa, R10 e R12). **A justificativa não vai no
      * `data`**: ela só aparece no histórico, para quem é parte (D8).
      *
+     * Não se repete em 1 h (`COMPLEMENT_NOTICE_WINDOW_MINUTES`) para o mesmo autor, devedor, credor e ciclo
+     * (item 155, ponto 4): quem paga pelo devedor não enche o sino do credor e do devedor com avisos iguais.
+     * Só o **aviso** é contido: o complemento já foi gravado e o teto de 10 não muda. Os dois avisos (credor e
+     * devedor) saem juntos ou ficam juntos de fora. `$debtorId`, `$creditorId` e `$authorId` entram na chave.
+     *
      * @param  array<int, int>  $recipientIds
      */
     public static function settlementComplementAdded(
@@ -397,16 +416,97 @@ class Notifier
         ?string $authorName,
         ?string $debtorName,
         float|string $amount,
-        mixed $cycleStart
+        mixed $cycleStart,
+        int $debtorId,
+        int $creditorId,
+        int $authorId
     ): void {
-        self::guard('settlement_complement_added', function () use ($group, $recipientIds, $authorName, $debtorName, $amount, $cycleStart) {
-            self::fanOut($recipientIds, 'settlement_complement_added', $group->id, [
-                'actorName' => $authorName,
+        self::guard('settlement_complement_added', function () use ($group, $recipientIds, $authorName, $debtorName, $amount, $cycleStart, $debtorId, $creditorId, $authorId) {
+            self::oncePer(
+                self::complementNoticeKey($group, $cycleStart, $debtorId, $creditorId, $authorId),
+                self::COMPLEMENT_NOTICE_WINDOW_MINUTES,
+                fn () => self::fanOut($recipientIds, 'settlement_complement_added', $group->id, [
+                    'actorName' => $authorName,
+                    'debtorName' => $debtorName,
+                    'groupId' => $group->id,
+                    'groupName' => $group->name,
+                    'amount' => self::amount($amount),
+                    'cycleLabel' => self::cycleLabel($cycleStart),
+                ])
+            );
+        });
+    }
+
+    /**
+     * Alguém enviou o adiantamento da parte de `$debtorName` (`QuotaPrepaymentController@store`) → avisa o
+     * credor, que decide (feature 20261129-adiantamento-de-parcela, plan §6). `$senderName` é quem enviou
+     * (`actorName`; o próprio devedor ou quem paga por ele). Quem chama não avisa o credor quando foi ele
+     * mesmo quem enviou (R12 do item 143).
+     *
+     * Não se repete em 24 h (`PREPAYMENT_NOTICE_WINDOW_MINUTES`) para a mesma parcela e o mesmo devedor, para
+     * quem paga por ele não encher o sino do credor. `$resent` (reenvio depois de uma recusa) **reinicia** a
+     * janela: o credor recusou e precisa saber do novo comprovante. Só o **aviso** é contido: o adiantamento já
+     * foi gravado. A nota e o arquivo não vão no `data`.
+     */
+    public static function prepaymentSubmitted(
+        Group $group,
+        int $creditorId,
+        ?string $senderName,
+        ?string $debtorName,
+        float|string $amount,
+        mixed $cycleStart,
+        int $quotaId,
+        int $debtorId,
+        bool $resent = false
+    ): void {
+        self::guard('prepayment_submitted', function () use ($group, $creditorId, $senderName, $debtorName, $amount, $cycleStart, $quotaId, $debtorId, $resent) {
+            $key = "prepayment-submitted:{$quotaId}:{$debtorId}";
+
+            if ($resent) {
+                Cache::forget($key);
+            }
+
+            self::oncePer(
+                $key,
+                self::PREPAYMENT_NOTICE_WINDOW_MINUTES,
+                fn () => self::fanOut([$creditorId], 'prepayment_submitted', $group->id, [
+                    'actorName' => $senderName,
+                    'debtorName' => $debtorName,
+                    'groupId' => $group->id,
+                    'groupName' => $group->name,
+                    'amount' => self::amount($amount),
+                    'cycleLabel' => self::cycleLabel($cycleStart),
+                ])
+            );
+        });
+    }
+
+    /**
+     * O credor aceitou ou recusou o adiantamento (`QuotaPrepaymentController@accept` e `@refuse`) → avisa
+     * quem enviou e o devedor. `$creditorName` é o credor (`actorName`); `$accepted` diz a decisão
+     * (`data.decision`: `accepted` ou `refused`). Quem chama monta `$recipientIds` sem o autor da ação (R12).
+     * **O motivo da recusa não vai no `data`**: só aparece na tela, para quem é parte (como no acerto).
+     *
+     * @param  array<int, int>  $recipientIds
+     */
+    public static function prepaymentDecided(
+        Group $group,
+        array $recipientIds,
+        ?string $creditorName,
+        ?string $debtorName,
+        float|string $amount,
+        mixed $cycleStart,
+        bool $accepted
+    ): void {
+        self::guard('prepayment_decided', function () use ($group, $recipientIds, $creditorName, $debtorName, $amount, $cycleStart, $accepted) {
+            self::fanOut($recipientIds, 'prepayment_decided', $group->id, [
+                'actorName' => $creditorName,
                 'debtorName' => $debtorName,
                 'groupId' => $group->id,
                 'groupName' => $group->name,
                 'amount' => self::amount($amount),
                 'cycleLabel' => self::cycleLabel($cycleStart),
+                'decision' => $accepted ? 'accepted' : 'refused',
             ]);
         });
     }
@@ -436,6 +536,18 @@ class Notifier
     private static function linkNoticeKey(Group $group, int $debtorId, int $responsibleId, string $type): string
     {
         return "payment-responsible:{$group->id}:{$debtorId}:{$responsibleId}:{$type}";
+    }
+
+    /**
+     * A chave da janela do aviso do complemento: um por (grupo, ciclo, devedor, credor, autor). O autor
+     * entra para que um segundo responsável legítimo não seja calado pelo primeiro; o ciclo, para que o
+     * ciclo seguinte do mesmo par não fique mudo. O prefixo próprio não colide com o dos avisos de vínculo.
+     */
+    private static function complementNoticeKey(Group $group, mixed $cycleStart, int $debtorId, int $creditorId, int $authorId): string
+    {
+        $cycle = Carbon::parse($cycleStart)->toDateString();
+
+        return "settlement-complement:{$group->id}:{$cycle}:{$debtorId}:{$creditorId}:{$authorId}";
     }
 
     /**
@@ -472,6 +584,10 @@ class Notifier
      * best-effort e não pode quebrar a ação que a disparou. Devolve `false` quando
      * capturou uma exceção, para quem precisa saber se o aviso saiu; os demais métodos
      * ignoram o retorno.
+     *
+     * O log leva só o tipo do aviso e a classe da exceção, nunca a mensagem: numa `QueryException` ela traz o
+     * SQL com os bindings (nomes de usuário e do grupo). Feature 20261124-notifier-nao-loga-sql-com-bindings,
+     * TASK-676, D1-A.
      */
     private static function guard(string $type, callable $fn): bool
     {
@@ -482,7 +598,7 @@ class Notifier
         } catch (\Throwable $e) {
             Log::warning('Notifier: falha ao gravar notificação', [
                 'type' => $type,
-                'error' => $e->getMessage(),
+                'exception' => $e::class,
             ]);
 
             return false;

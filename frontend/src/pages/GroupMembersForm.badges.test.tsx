@@ -7,7 +7,7 @@ import GroupMembersForm from './GroupMembersForm';
 
 /**
  * Feature 20261112-ajustes-de-texto-participantes-e-pagamentos (TASK-610, CA-1 e CA-2): o selo "Paga por
- * {nome}" só existe nas linhas dos OUTROS membros. Na linha do usuário logado o texto "Você paga por: …"
+ * {nome}" só existe nas linhas dos OUTROS membros. Na linha do usuário logado o texto "Você pode pagar por: …"
  * já diz quem ele paga, e os selos repetiam isso. Arquivo próprio, com o mesmo harness de
  * `GroupMembersForm.responsible.test.tsx`.
  *
@@ -72,14 +72,14 @@ describe('GroupMembersForm: selos "Paga por {nome}" só nas linhas dos outros me
     vi.mocked(axios.delete).mockReset();
   });
 
-  it('on the own row shows "Você paga por: …" and no badge, even with dependents', async () => {
+  it('on the own row shows "Você pode pagar por: …" and no badge, even with dependents', async () => {
     mockApi([person(1, 'Ana'), person(2, 'Bruno', [ANA_PAYER]), person(3, 'Carla', [ANA_PAYER])]);
     renderForm();
 
     await screen.findByText('bruno@example.com');
 
     const ana = within(rowOf('ana@example.com'));
-    expect(ana.getByText('Você paga por: Bruno, Carla')).toBeInTheDocument();
+    expect(ana.getByText('Você pode pagar por: Bruno, Carla')).toBeInTheDocument();
     expect(ana.queryByText(BADGE)).not.toBeInTheDocument();
     // Ninguém mais paga por ninguém: a tela inteira fica sem selo.
     expect(screen.queryByText(BADGE)).not.toBeInTheDocument();
@@ -95,8 +95,8 @@ describe('GroupMembersForm: selos "Paga por {nome}" só nas linhas dos outros me
     expect(bruno.getByText('Paga por Carla')).toBeInTheDocument();
     expect(bruno.getByText('Paga por Davi')).toBeInTheDocument();
     expect(within(rowOf('ana@example.com')).queryByText(BADGE)).not.toBeInTheDocument();
-    // O texto "Você paga por" é só da linha própria, que aqui não paga por ninguém.
-    expect(screen.queryByText(/Você paga por/)).not.toBeInTheDocument();
+    // O texto "Você pode pagar por" é só da linha própria, que aqui não paga por ninguém.
+    expect(screen.queryByText(/Você pode pagar por/)).not.toBeInTheDocument();
   });
 
   it('applies each rule to its own row when the user and another member both pay for someone', async () => {
@@ -107,12 +107,12 @@ describe('GroupMembersForm: selos "Paga por {nome}" só nas linhas dos outros me
     await screen.findByText('bruno@example.com');
 
     const ana = within(rowOf('ana@example.com'));
-    expect(ana.getByText('Você paga por: Bruno')).toBeInTheDocument();
+    expect(ana.getByText('Você pode pagar por: Bruno')).toBeInTheDocument();
     expect(ana.queryByText(BADGE)).not.toBeInTheDocument();
 
     const bruno = within(rowOf('bruno@example.com'));
     expect(bruno.getByText('Paga por Carla')).toBeInTheDocument();
-    expect(bruno.queryByText(/Você paga por/)).not.toBeInTheDocument();
+    expect(bruno.queryByText(/Você pode pagar por/)).not.toBeInTheDocument();
 
     expect(within(rowOf('carla@example.com')).queryByText(BADGE)).not.toBeInTheDocument();
     expect(screen.getAllByText(BADGE)).toHaveLength(1);

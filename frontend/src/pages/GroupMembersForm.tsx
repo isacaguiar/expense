@@ -296,10 +296,10 @@ const GroupMembersForm: React.FC = () => {
         )}
         {dependents.length > 0 && user.id === currentUserId && (
           <Typography variant="body2" color="text.secondary" component="span" display="block">
-            {`Você paga por: ${dependents.map(dependent => dependent.name).join(', ')}`}
+            {`Você pode pagar por: ${dependents.map(dependent => dependent.name).join(', ')}`}
           </Typography>
         )}
-        {/* Os selos só vão nas linhas dos outros: na própria linha o texto "Você paga por" acima já diz (feature
+        {/* Os selos só vão nas linhas dos outros: na própria linha o texto "Você pode pagar por" acima já diz (feature
             20261112-ajustes-de-texto-participantes-e-pagamentos). */}
         {dependents.length > 0 && user.id !== currentUserId && (
           <Box component="span" sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 0.5 }}>

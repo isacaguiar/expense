@@ -185,6 +185,44 @@ describe('ExpenseManager - listagem em cards', () => {
     );
   });
 
+  it('opens the proof in a viewer dialog from the row button and from the detail link, with no new tab (TASK-658)', async () => {
+    const user = userEvent.setup();
+    const url = '/api/groups/1/proofs/quota/9?signature=stub';
+
+    mockGetResponses([
+      { id: 9, description: 'Aluguel', value: 1200, date: '2026-08-01', payerName: 'Isac', isFixed: true, paid: true, paymentProofUrl: url },
+    ]);
+
+    render(
+      <MemoryRouter>
+        <ExpenseManager />
+      </MemoryRouter>
+    );
+
+    await screen.findByText('Aluguel');
+
+    // Botão da linha: sem `target`, clique abre o visualizador com a URL e o foco volta ao botão.
+    const rowButton = screen.getByRole('link', { name: 'Ver comprovante' });
+    expect(rowButton).not.toHaveAttribute('target');
+    await user.click(rowButton);
+    expect(screen.getByRole('img', { name: 'Comprovante de pagamento' })).toHaveAttribute('src', url);
+    await user.click(screen.getByRole('button', { name: 'Fechar' }));
+    await waitFor(() => expect(screen.queryByRole('img', { name: 'Comprovante de pagamento' })).not.toBeInTheDocument());
+    expect(rowButton).toHaveFocus();
+
+    // Link do detalhe: abre o visualizador por cima do detalhe, que continua aberto por baixo.
+    const aluguelRow = screen.getByRole('link', { name: 'Aluguel' }).closest('tr') as HTMLElement;
+    await user.click(within(aluguelRow).getByRole('button', { name: 'Ver detalhes' }));
+    const detail = await screen.findByRole('dialog');
+    const detailLink = within(detail).getByRole('link', { name: 'Ver comprovante' });
+    expect(detailLink).not.toHaveAttribute('target');
+    await user.click(detailLink);
+    expect(screen.getByRole('img', { name: 'Comprovante de pagamento' })).toHaveAttribute('src', url);
+    await user.click(screen.getByRole('button', { name: 'Fechar' }));
+    await waitFor(() => expect(screen.queryByRole('img', { name: 'Comprovante de pagamento' })).not.toBeInTheDocument());
+    expect(screen.getByText('Detalhes da despesa')).toBeInTheDocument();
+  });
+
   describe('descrição do pagamento no modal de detalhes', () => {
     const renderManager = () =>
       render(
@@ -2510,12 +2548,15 @@ describe('ExpenseManager - aviso de fechamento depois de pagar em ciclo fechado'
       </MemoryRouter>
     );
 
-    expect(await screen.findByText(/falta acertar: Ana, Bruno\./)).toBeInTheDocument();
+    expect(await screen.findByText('Ana ainda não pagou o acerto a Carla.')).toBeInTheDocument();
+    expect(screen.getByText('Bruno ainda não pagou o acerto a Carla.')).toBeInTheDocument();
 
     await payThroughDialog(user);
 
-    await waitFor(() => expect(screen.getByText(/falta acertar: Bruno\./)).toBeInTheDocument());
-    expect(screen.queryByText(/falta acertar: Ana/)).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByText('Ana ainda não pagou o acerto a Carla.')).not.toBeInTheDocument()
+    );
+    expect(screen.getByText('Bruno ainda não pagou o acerto a Carla.')).toBeInTheDocument();
 
     // O pagamento e o refetch miram a competência navegada (cycles_ago 1), não a vigente.
     expect((vi.mocked(axios.post).mock.calls[0][1] as { cycles_ago: number }).cycles_ago).toBe(1);
@@ -2562,7 +2603,13 @@ describe('ExpenseManager - ordem e data das despesas', () => {
     { id: 28, description: 'Internet', value: 120, date: '2026-10-03', payerName: 'Isac', paid: true, isFixed: true },
   ];
   const cycle = { start: '2026-09-06', end: '2026-10-05' };
-  const NAMES = /^(Sofá 3\/6|Mercado|Luz|Internet)$/;
+  const NAMES = /^(Sofá 3\/6|Mercado|Luz|Internet|Aberta antiga|Paga recente)$/;
+  // Massa do item 160 com a busca: a em aberto é mais antiga que a paga, e uma terceira sai pelo filtro.
+  const comBusca: SummaryExpenseFixture[] = [
+    { id: 61, description: 'Aberta antiga', value: 80, date: '2026-09-20', payerName: 'Isac', paid: false },
+    { id: 62, description: 'Paga recente', value: 60, date: '2026-10-03', payerName: 'Isac', paid: true },
+    { id: 63, description: 'Luz', value: 40, date: '2026-10-04', payerName: 'Isac', paid: false },
+  ];
 
   const renderManager = () =>
     render(
@@ -2579,18 +2626,18 @@ describe('ExpenseManager - ordem e data das despesas', () => {
   });
 
   describe('tabela (desktop)', () => {
-    it('ordena por data da ocorrência decrescente, desempata pelo id e não prioriza pendentes', async () => {
+    it('ordena por data da ocorrência decrescente, desempata pelo id e põe as em aberto antes das pagas (item 160)', async () => {
       mockGetResponses(doBackend, cycle);
       renderManager();
 
       await screen.findByText('Mercado');
 
-      expect(shownOrder()).toEqual(['Mercado', 'Internet', 'Sofá 3/6', 'Luz']);
-      // Pendente e paga intercaladas: o status não decide a posição.
+      expect(shownOrder()).toEqual(['Mercado', 'Sofá 3/6', 'Internet', 'Luz']);
+      // Em aberto primeiro; dentro de cada grupo, a data mais recente antes.
       expect(screen.getAllByText(/^(Paga|Pendente)$/).map(chip => chip.textContent)).toEqual([
         'Pendente',
-        'Paga',
         'Pendente',
+        'Paga',
         'Paga',
       ]);
     });
@@ -2601,7 +2648,7 @@ describe('ExpenseManager - ordem e data das despesas', () => {
 
       await screen.findByText('Mercado');
 
-      expect(shownOrder()).toEqual(['Mercado', 'Internet', 'Sofá 3/6', 'Luz']);
+      expect(shownOrder()).toEqual(['Mercado', 'Sofá 3/6', 'Internet', 'Luz']);
     });
 
     it('não altera a lista recebida da API (o resumo é estado do hook)', async () => {
@@ -2618,7 +2665,7 @@ describe('ExpenseManager - ordem e data das despesas', () => {
 
       await screen.findByText('Mercado');
 
-      expect(shownOrder()).toEqual(['Mercado', 'Internet', 'Sofá 3/6', 'Luz']);
+      expect(shownOrder()).toEqual(['Mercado', 'Sofá 3/6', 'Internet', 'Luz']);
     });
 
     it('mantém a ordem com um filtro ativo', async () => {
@@ -2630,6 +2677,18 @@ describe('ExpenseManager - ordem e data das despesas', () => {
       await user.click(within(screen.getByRole('group', { name: 'Status' })).getByRole('button', { name: 'Pendentes' }));
 
       expect(shownOrder()).toEqual(['Mercado', 'Sofá 3/6']);
+    });
+
+    it('mantém em aberto primeiro com um filtro que deixa pagas e em aberto juntas (item 160)', async () => {
+      const user = userEvent.setup();
+      mockGetResponses(comBusca, cycle);
+      renderManager();
+
+      await screen.findByText('Paga recente');
+      // A busca "a" deixa a em aberto antiga e a paga recente; por data pura a paga viria antes.
+      await user.type(screen.getByLabelText('Buscar despesa'), 'a');
+
+      expect(shownOrder()).toEqual(['Aberta antiga', 'Paga recente']);
     });
 
     it('tem a coluna "Data" como primeira, com o dia e o mês de cada despesa', async () => {
@@ -2710,7 +2769,18 @@ describe('ExpenseManager - ordem e data das despesas', () => {
       await screen.findByText('Mercado');
 
       expect(screen.queryByRole('table')).not.toBeInTheDocument();
-      expect(shownOrder()).toEqual(['Mercado', 'Internet', 'Sofá 3/6', 'Luz']);
+      expect(shownOrder()).toEqual(['Mercado', 'Sofá 3/6', 'Internet', 'Luz']);
+    });
+
+    it('mantém em aberto primeiro nos cards com um filtro que deixa pagas e em aberto juntas (item 160)', async () => {
+      const user = userEvent.setup();
+      mockGetResponses(comBusca, cycle);
+      renderManager();
+
+      await screen.findByText('Paga recente');
+      await user.type(screen.getByLabelText('Buscar despesa'), 'a');
+
+      expect(shownOrder()).toEqual(['Aberta antiga', 'Paga recente']);
     });
 
     it('mostra a linha "Data:" em cada card', async () => {

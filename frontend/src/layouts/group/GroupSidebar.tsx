@@ -1,4 +1,5 @@
 import React from 'react';
+import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalanceWalletOutlined';
 import DashboardOutlinedIcon from '@mui/icons-material/DashboardOutlined';
 import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined';
 import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
@@ -29,6 +30,8 @@ export function groupNavItems(groupId: string, navigate: NavigateFunction): Grou
   return [
     // Visão entre grupos: o mesmo `/painel` de fora de um grupo, alcançável daqui.
     { label: 'Painel', icon: DashboardOutlinedIcon, to: '/painel' },
+    // Gastos pessoais do mês, entre grupos: o mesmo `/meus-gastos` de fora de um grupo.
+    { label: 'Meus gastos', icon: AccountBalanceWalletOutlinedIcon, to: '/meus-gastos' },
     { label: 'Home', icon: HomeOutlinedIcon, to: `/groups/${groupId}/summary` },
     { label: 'Despesas', icon: ReceiptLongOutlinedIcon, to: `/groups/${groupId}/expenses` },
     { label: 'Pagamentos', icon: PaymentsOutlinedIcon, to: `/groups/${groupId}/payments` },

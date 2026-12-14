@@ -121,8 +121,8 @@ describe('Payments: pagar por quem o usuário paga', () => {
     ]);
     renderPayments();
 
-    expect(await screen.findByText('Você paga por João')).toBeInTheDocument();
-    expect(screen.queryByText('Você paga por Pedro')).not.toBeInTheDocument();
+    expect(await screen.findByText('Você pode pagar por João')).toBeInTheDocument();
+    expect(screen.queryByText('Você pode pagar por Pedro')).not.toBeInTheDocument();
     expect(screen.getAllByRole('button', SEND)).toHaveLength(1);
     expect(screen.getAllByRole('button', { name: 'Pagar com Pix' })).toHaveLength(1);
   });
@@ -163,7 +163,7 @@ describe('Payments: pagar por quem o usuário paga', () => {
     renderPayments();
 
     expect(await screen.findByText('Deve pagar a você')).toBeInTheDocument();
-    expect(screen.queryByText(/Você paga por/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Você pode pagar por/)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', SEND)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Pagar com Pix' })).not.toBeInTheDocument();
   });
@@ -176,7 +176,7 @@ describe('Payments: pagar por quem o usuário paga', () => {
     renderPayments();
 
     await screen.findAllByTestId('settlement-card');
-    expect(screen.queryByText(/Você paga por/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Você pode pagar por/)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', SEND)).not.toBeInTheDocument();
   });
 
@@ -188,7 +188,7 @@ describe('Payments: pagar por quem o usuário paga', () => {
     renderPayments();
 
     await screen.findAllByTestId('settlement-card');
-    expect(screen.queryByText(/Você paga por/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Você pode pagar por/)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', SEND)).not.toBeInTheDocument();
   });
 
@@ -200,7 +200,7 @@ describe('Payments: pagar por quem o usuário paga', () => {
     ]);
     renderPayments();
 
-    await screen.findByText('Você paga por João');
+    await screen.findByText('Você pode pagar por João');
     const lines = settlementLines();
 
     expect(lines).toEqual([

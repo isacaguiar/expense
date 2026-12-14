@@ -25,6 +25,7 @@ class Expense extends Model
         'fixed_recurrence_ends_at',
         'client_request_id',
         'request_fingerprint',
+        'suggested_category',
     ];
 
     /**

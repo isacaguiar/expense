@@ -164,4 +164,36 @@ class ExpenseRequestFingerprintTest extends TestCase
     {
         $this->assertNotSame($this->hash($this->body(), null), $this->hash($this->body(), str_repeat('a', 64)));
     }
+
+    // --- TASK-769: categoria sugerida (feature 20261211-categoria-sugerida-da-despesa) --------
+
+    public function test_a_different_suggested_category_changes_the_hash(): void
+    {
+        $this->assertNotSame(
+            $this->hash($this->body(['suggested_category' => 'food'])),
+            $this->hash($this->body(['suggested_category' => 'leisure']))
+        );
+        $this->assertNotSame(
+            $this->hash($this->body()),
+            $this->hash($this->body(['suggested_category' => 'food']))
+        );
+    }
+
+    public function test_without_a_suggested_category_the_hash_is_the_one_from_before_the_feature(): void
+    {
+        $base = $this->hash($this->body());
+
+        $this->assertSame($base, $this->hash($this->body(['suggested_category' => null])));
+        $this->assertSame($base, $this->hash($this->body(['suggested_category' => ''])));
+        // Hash gravado antes da feature para este mesmo corpo (calculado com o código anterior).
+        $this->assertSame('7025ea9dc874f2cfe7cb3246c3d1a33c478decf24021306958838a9dc438aaab', $base);
+    }
+
+    public function test_the_suggested_category_is_trimmed(): void
+    {
+        $this->assertSame(
+            $this->hash($this->body(['suggested_category' => 'food'])),
+            $this->hash($this->body(['suggested_category' => ' food ']))
+        );
+    }
 }

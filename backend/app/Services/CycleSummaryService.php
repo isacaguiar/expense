@@ -6,6 +6,7 @@ use App\Models\Expense;
 use App\Models\Group;
 use App\Models\GroupCycleSnapshot;
 use App\Models\Quota;
+use App\Models\QuotaPrepayment;
 use App\Models\SettlementConfirmation;
 use App\Models\User;
 use App\Support\BillingCycle;
@@ -39,7 +40,7 @@ class CycleSummaryService
      * regra de corte de recorrência de indexByGroup, adaptada de mês único para
      * intervalo de datas, que pode atravessar dois meses calendário).
      *
-     * @return \Illuminate\Support\Collection<int, array{expense: Expense, date: Carbon, value: float, paid: bool, bornPaid: bool, paymentProofUrl: ?string, paymentNote: ?string}>
+     * @return \Illuminate\Support\Collection<int, array{expense: Expense, date: Carbon, value: float, paid: bool, bornPaid: bool, paymentProofUrl: ?string, paymentNote: ?string, quotaId: ?int}>
      */
     public function entries($groupId, Carbon $start, Carbon $end): Collection
     {
@@ -70,6 +71,8 @@ class CycleSummaryService
                 'quotaNumber' => $quota->number ?? null,
                 'paymentProofUrl' => $quota->payment_proof_url ?? null,
                 'paymentNote' => $quota->payment_note ?? null,
+                // Aditivo (feature 20261129-adiantamento-de-parcela): a parcela do ciclo, âncora do adiantamento.
+                'quotaId' => $quota->id ?? null,
             ]);
         }
 
@@ -97,6 +100,7 @@ class CycleSummaryService
                 'quotaNumber' => $quota->number,
                 'paymentProofUrl' => $quota->payment_proof_url,
                 'paymentNote' => $quota->payment_note,
+                'quotaId' => $quota->id,
             ]);
         }
 
@@ -141,6 +145,8 @@ class CycleSummaryService
                         'quotaNumber' => $quota->number ?? null,
                         'paymentProofUrl' => $quota->payment_proof_url ?? null,
                         'paymentNote' => $quota->payment_note ?? null,
+                        // Nulo na ocorrência ainda projetada: sem `Quota` não há adiantamento.
+                        'quotaId' => $quota->id ?? null,
                     ]);
                 }
 
@@ -167,11 +173,16 @@ class CycleSummaryService
         $memberIds = $group->members->pluck('id');
         $avatarOf = fn (?User $user) => $user !== null && $memberIds->contains($user->id) ? $user->avatar_url : null;
 
+        // Adiantamentos **aceitos** das parcelas do ciclo (feature 20261129-adiantamento-de-parcela, plan §3),
+        // numa consulta só: `[quotaId => [userId => amount]]`. Pendente, recusado, retirado e expirado nunca
+        // entram aqui, nem no snapshot.
+        $prepaidByQuota = $this->acceptedPrepayments($entries);
+
         $expenses = $entries
-            ->map(function (array $entry) use ($avatarOf) {
+            ->map(function (array $entry) use ($avatarOf, $prepaidByQuota) {
                 $participantsCount = max($entry['expense']->payers->count(), 1);
 
-                return [
+                $row = [
                     'id' => $entry['expense']->id,
                     'description' => $entry['expense']->description,
                     'date' => $entry['date']->toDateString(),
@@ -213,6 +224,18 @@ class CycleSummaryService
                     'userPayerId' => $entry['expense']->user_payer_id,
                     'userCreatorId' => $entry['expense']->user_creator_id,
                 ];
+
+                // Aditivo (Constitution §4.1): só existe quando há adiantamento aceito, então o resumo sem ele
+                // e os snapshots antigos saem idênticos. O aceito é definitivo, por isso pode ir ao snapshot.
+                $prepaid = $prepaidByQuota[$entry['quotaId']] ?? [];
+                if ($prepaid !== []) {
+                    $row['prepaid'] = collect($prepaid)
+                        ->map(fn (float $amount, int $userId) => ['userId' => $userId, 'amount' => $amount])
+                        ->values()
+                        ->all();
+                }
+
+                return $row;
             })
             // Não pago primeiro (o que falta quitar fica em alerta no topo),
             // cronológico dentro de cada bloco. `paid` é bool → `false` < `true`.
@@ -259,6 +282,7 @@ class CycleSummaryService
             $participantsCount = max($participants->count(), 1);
             $valuePerPerson = $entry['value'] / $participantsCount;
             $payerId = $expense->user_payer_id;
+            $prepaid = $prepaidByQuota[$entry['quotaId']] ?? [];
 
             foreach ($participants as $participant) {
                 if ($participant->id === $payerId) {
@@ -270,15 +294,20 @@ class CycleSummaryService
                 $this->ensureBalanceEntry($balances, $participant);
                 $this->ensureBalanceEntry($balances, $expense->payer);
 
+                // O adiantamento aceito já quitou parte da parte dele (plan §3): sai da dívida o valor
+                // registrado, arredondado a 2 casas; o resíduo de até R$ 0,01 cai no `round($net, 2)` abaixo.
+                // O divisor dos demais e `totals` não mudam.
+                $share = $valuePerPerson - ($prepaid[$participant->id] ?? 0);
+
                 if (isset($balances[$participant->id])) {
-                    $balances[$participant->id]['balance'] -= $valuePerPerson;
+                    $balances[$participant->id]['balance'] -= $share;
                 }
 
                 if (isset($balances[$payerId])) {
-                    $balances[$payerId]['balance'] += $valuePerPerson;
+                    $balances[$payerId]['balance'] += $share;
                 }
 
-                $owed[$payerId][$participant->id] = ($owed[$payerId][$participant->id] ?? 0) + $valuePerPerson;
+                $owed[$payerId][$participant->id] = ($owed[$payerId][$participant->id] ?? 0) + $share;
             }
         }
 
@@ -326,6 +355,28 @@ class CycleSummaryService
         }
 
         return ['totals' => $totals, 'expenses' => $expenses, 'balances' => $balances, 'settlements' => $settlements];
+    }
+
+    /**
+     * Os adiantamentos aceitos das parcelas de `$entries`, numa consulta: `[quotaId => [userId => amount]]`.
+     *
+     * @param  Collection<int, array<string, mixed>>  $entries
+     * @return array<int, array<int, float>>
+     */
+    private function acceptedPrepayments(Collection $entries): array
+    {
+        $quotaIds = $entries->pluck('quotaId')->filter()->unique()->values();
+
+        if ($quotaIds->isEmpty()) {
+            return [];
+        }
+
+        $byQuota = [];
+        foreach (QuotaPrepayment::accepted()->whereIn('quota_id', $quotaIds)->get() as $prepayment) {
+            $byQuota[(int) $prepayment->quota_id][(int) $prepayment->user_id] = (float) $prepayment->amount;
+        }
+
+        return $byQuota;
     }
 
     /**

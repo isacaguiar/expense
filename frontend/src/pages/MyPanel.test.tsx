@@ -24,6 +24,8 @@ const creditorItem = (overrides: Partial<OverviewItem> = {}): OverviewItem => ({
   date: '2026-09-05',
   value: 100,
   my_share: 50,
+  my_share_prepaid: 0,
+  prepayment: null,
   paid: false,
   role: 'creditor',
   creditor: { id: 7, name: 'Isac' },

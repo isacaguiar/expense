@@ -336,6 +336,97 @@ describe('ExpenseView', () => {
     });
   });
 
+  describe('categoria sugerida na edição (feature 20261211-categoria-sugerida-da-despesa)', () => {
+    const categoryField = () => screen.getByRole('combobox', { name: /categoria \(sugerida\)/i });
+
+    async function openEditing(expense: unknown) {
+      const user = userEvent.setup();
+      vi.mocked(axios.put).mockResolvedValue({ data: {} });
+      mockGetResponses({ expense });
+      render(
+        <MemoryRouter>
+          <ExpenseView />
+        </MemoryRouter>
+      );
+      await screen.findByText('Aluguel');
+      await user.click(screen.getByRole('button', { name: 'Editar' }));
+      await screen.findByText('Editar despesa');
+      return user;
+    }
+
+    const savedPayload = async () => {
+      await waitFor(() => expect(axios.put).toHaveBeenCalled());
+      return vi.mocked(axios.put).mock.calls[0][1] as Record<string, unknown>;
+    };
+
+    it('opens with the current suggestion and sends it back unchanged', async () => {
+      const user = await openEditing({ ...expenseDetail, suggested_category: 'housing' });
+
+      expect(categoryField()).toHaveTextContent('Moradia');
+      await user.click(screen.getByRole('button', { name: 'Salvar' }));
+
+      expect((await savedPayload()).suggested_category).toBe('housing');
+    });
+
+    it('changes the suggestion and sends the new key', async () => {
+      const user = await openEditing({ ...expenseDetail, suggested_category: 'housing' });
+
+      await user.click(categoryField());
+      await user.click(await screen.findByRole('option', { name: 'Lazer' }));
+      await user.click(screen.getByRole('button', { name: 'Salvar' }));
+
+      expect((await savedPayload()).suggested_category).toBe('leisure');
+    });
+
+    it('clears the suggestion with "Sem sugestão" and sends null', async () => {
+      const user = await openEditing({ ...expenseDetail, suggested_category: 'housing' });
+
+      await user.click(categoryField());
+      await user.click(await screen.findByRole('option', { name: 'Sem sugestão' }));
+      await user.click(screen.getByRole('button', { name: 'Salvar' }));
+
+      expect((await savedPayload()).suggested_category).toBeNull();
+    });
+
+    it('opens on "Sem sugestão" when the expense has none or an unknown key, and sends null', async () => {
+      for (const suggested of [undefined, null, 'categoria-removida']) {
+        vi.mocked(axios.put).mockReset();
+        vi.mocked(axios.put).mockResolvedValue({ data: {} });
+        const { unmount } = (() => {
+          mockGetResponses({ expense: { ...expenseDetail, suggested_category: suggested } });
+          return render(
+            <MemoryRouter>
+              <ExpenseView />
+            </MemoryRouter>
+          );
+        })();
+        const user = userEvent.setup();
+        await screen.findByText('Aluguel');
+        await user.click(screen.getByRole('button', { name: 'Editar' }));
+        await screen.findByText('Editar despesa');
+
+        expect(categoryField()).toHaveTextContent('Sem sugestão');
+        await user.click(screen.getByRole('button', { name: 'Salvar' }));
+        expect((await savedPayload()).suggested_category).toBeNull();
+        unmount();
+      }
+    });
+
+    it('shows the server refusal (closed competence) and keeps editing', async () => {
+      const user = await openEditing({ ...expenseDetail, suggested_category: 'housing' });
+      vi.mocked(axios.put).mockRejectedValue({
+        response: { data: { error: 'Não é possível alterar dados de uma competência já fechada.' } },
+      });
+
+      await user.click(categoryField());
+      await user.click(await screen.findByRole('option', { name: 'Lazer' }));
+      await user.click(screen.getByRole('button', { name: 'Salvar' }));
+
+      expect(await screen.findByText('Não é possível alterar dados de uma competência já fechada.')).toBeInTheDocument();
+      expect(screen.getByText('Editar despesa')).toBeInTheDocument();
+    });
+  });
+
   it('enters edit mode with the current values pre-filled and saves via PUT', async () => {
     const user = userEvent.setup();
     vi.mocked(axios.put).mockResolvedValue({ data: {} });
@@ -475,6 +566,40 @@ describe('ExpenseView', () => {
 
     const link = await screen.findByRole('link', { name: 'Ver comprovante' });
     expect(link).toHaveAttribute('href', '/api/groups/1/proofs/quota/8?signature=stub');
+  });
+
+  it('opens the latest proof in a viewer dialog on click (not on ctrl+click), with no new tab (TASK-659)', async () => {
+    const user = userEvent.setup();
+    mockGetResponses({
+      expense: {
+        ...expenseDetail,
+        quotas: [{ date_expected: '2026-08-01', paid: true, payment_proof_url: '/api/groups/1/proofs/quota/8?signature=stub' }],
+      },
+    });
+
+    render(
+      <MemoryRouter>
+        <ExpenseView />
+      </MemoryRouter>
+    );
+
+    const link = await screen.findByRole('link', { name: 'Ver comprovante' });
+    expect(link).not.toHaveAttribute('target');
+
+    await user.keyboard('{Control>}');
+    await user.click(link);
+    await user.keyboard('{/Control}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    await user.click(link);
+    expect(screen.getByRole('img', { name: 'Comprovante de pagamento' })).toHaveAttribute(
+      'src',
+      '/api/groups/1/proofs/quota/8?signature=stub'
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Fechar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(link).toHaveFocus();
   });
 
   it('does not show "Ver comprovante" when no quota is paid with a proof', async () => {

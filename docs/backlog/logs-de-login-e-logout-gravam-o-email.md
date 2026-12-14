@@ -1,6 +1,6 @@
 # Os logs de login e logout gravam o e-mail da pessoa
 
-ID: 164
+ID: 191
 Origem: feature `docs/feature/20261116-exclusao-de-conta/` (specify §2.6 e §2.9, RK6, conversa de 2026-11-16); `backend/app/Http/Controllers/AuthController.php`
 Criado em: 2026-11-16
 Prioridade: BAIXA

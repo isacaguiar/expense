@@ -27,6 +27,13 @@ interface PixPaymentDialogProps {
   targetName: string;
   targetAvatarUrl?: string | null;
   amount: number;
+  /**
+   * Passo seguinte opcional (o adiantamento de parcela: depois do Pix, enviar o comprovante). Sem `onContinue`
+   * o diálogo é o de sempre. O botão aparece mesmo se o Pix falhar, porque quem pagou por outro meio ainda
+   * precisa enviar o comprovante.
+   */
+  continueLabel?: string;
+  onContinue?: () => void;
 }
 
 const formatMoney = (value: number): string =>
@@ -44,7 +51,9 @@ const PixPaymentDialog: React.FC<PixPaymentDialogProps> = ({
   targetEmail,
   targetName,
   targetAvatarUrl,
-  amount
+  amount,
+  continueLabel = 'Já paguei, enviar comprovante',
+  onContinue
 }) => {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -143,6 +152,12 @@ const PixPaymentDialog: React.FC<PixPaymentDialogProps> = ({
             </Button>
           </>
         ) : null}
+
+        {onContinue && (
+          <Button variant="outlined" fullWidth onClick={onContinue}>
+            {continueLabel}
+          </Button>
+        )}
       </DialogContent>
     </Dialog>
   );

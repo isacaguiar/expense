@@ -38,6 +38,19 @@ export function notificationText(type: string, data: NotificationData): string {
       return `${str(data.actorName)} adicionou uma justificativa e um comprovante ao acerto de ${str(data.debtorName)} de ${brl(data.amount)}`;
     case 'settlement_accepted':
       return `${str(data.actorName)} aceitou o comprovante de ${brl(data.amount)}`;
+    case 'prepayment_submitted': {
+      // O comprovante, a descrição e o motivo nunca vão no aviso: o texto só diz quem enviou, por quem e quanto.
+      const sender = str(data.actorName);
+      const debtor = str(data.debtorName);
+      const amount = brl(data.amount);
+      return debtor && debtor !== sender
+        ? `${sender} enviou o adiantamento de ${amount} da parte de ${debtor}. Aguarda o seu aceite.`
+        : `${sender} enviou o adiantamento de ${amount} da própria parte. Aguarda o seu aceite.`;
+    }
+    case 'prepayment_decided': {
+      const verb = data.decision === 'accepted' ? 'aceitou' : 'recusou';
+      return `${str(data.actorName)} ${verb} o adiantamento de ${brl(data.amount)} da parte de ${str(data.debtorName)}`;
+    }
     case 'cycle_settled':
       return `O ciclo de ${str(data.cycleLabel)} de "${str(data.groupName)}" foi quitado`;
     case 'cycle_closed':
