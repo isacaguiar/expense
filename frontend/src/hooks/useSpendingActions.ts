@@ -23,7 +23,8 @@ type UseSpendingActionsResult = {
   /** Cada ação devolve o resultado, ou `null`/`false` em falha, com a mensagem em `error`. */
   createPersonal: (input: PersonalExpenseInput) => Promise<SpendingItem | null>;
   updatePersonal: (id: number, input: PersonalExpenseInput) => Promise<SpendingItem | null>;
-  deletePersonal: (id: number) => Promise<boolean>;
+  /** `month` (`AAAA-MM`) é o mês da tela: a Fixa é encerrada a partir dele; nos outros tipos o servidor o ignora. */
+  deletePersonal: (id: number, month: string) => Promise<boolean>;
   classify: (
     expenseId: number,
     category: ClassificationChoice
@@ -101,9 +102,12 @@ export function useSpendingActions(): UseSpendingActionsResult {
   );
 
   const deletePersonal = useCallback(
-    async (id: number) => {
+    async (id: number, month: string) => {
       const done = await run(async () => {
-        await axios.delete(`${API_BASE_URL}/api/me/personal-expenses/${id}`, { headers: headers() });
+        await axios.delete(`${API_BASE_URL}/api/me/personal-expenses/${id}`, {
+          headers: headers(),
+          params: { month }
+        });
         return true;
       }, 'Não foi possível excluir o lançamento.');
       return done === true;

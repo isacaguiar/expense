@@ -9,6 +9,7 @@ use App\Models\GroupCycleSnapshot;
 use App\Models\PersonalExpense;
 use App\Models\Quota;
 use App\Models\User;
+use App\Support\InstallmentSchedule;
 use App\Support\SpendingCategory;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -39,6 +40,13 @@ class PersonalSpendingService
 
     /** Teto de itens por página: o cliente não escolhe mais que isso. */
     public const MAX_PER_PAGE = 100;
+
+    /** Rótulos do tipo, os mesmos nomes do grupo ("À Vista", "Parcelada", "Fixa"). */
+    private const TYPE_LABELS = [
+        'IN_CASH' => 'À Vista',
+        'IN_INSTALLMENTS' => 'Parcelada',
+        'FIXED' => 'Fixa',
+    ];
 
     /**
      * As ocorrências de despesa de grupo, no intervalo `[$start, $end]`, de que o usuário participa do
@@ -184,38 +192,168 @@ class PersonalSpendingService
             'suggested_category' => $this->validCategory($suggestions->get($item['expense_id'])),
             'origin' => ['type' => 'group', 'group_id' => $item['group_id'], 'name' => $item['group_name']],
             'installment' => $item['installment'],
+            'expense_type' => $this->validType($item['expense_type'] ?? null),
+            'personal' => null,
         ]);
 
-        $personal = PersonalExpense::where('user_id', $user->id)
-            ->where('deleted', false)
-            ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
-            ->get()
-            ->map(fn (PersonalExpense $expense) => $this->personalItem($expense));
+        return $shared->concat($this->personalOccurrences($user, $start, $end))->values();
+    }
 
-        return $shared->concat($personal)->values();
+    /**
+     * As ocorrências dos lançamentos privados do usuário no intervalo (feature
+     * 20261213-meus-gastos-tipo-de-despesa, plan §3). Uma consulta só; a expansão é em PHP.
+     *
+     * - À Vista: uma ocorrência, em `date`.
+     * - Parcelada: `InstallmentSchedule::build(amount, installments, date)` (o rateio do grupo, com o resto na
+     *   última parcela); entram as parcelas cujo vencimento cai no intervalo. `amount` é o total.
+     * - Fixa: uma por mês, a partir do mês de `date`, no mesmo dia (ou no último dia do mês, se ele não
+     *   existir), enquanto `recurrence_ends_at` for nulo ou posterior à ocorrência (a regra de `liveIn`).
+     *
+     * A consulta já corta o que não pode tocar o intervalo; a Parcelada, de até
+     * `InstallmentSchedule::MAX_INSTALLMENTS` parcelas, só olha para trás esse tanto de meses.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function personalOccurrences(User $user, Carbon $start, Carbon $end): Collection
+    {
+        $from = $start->toDateString();
+        $to = $end->toDateString();
+
+        $rows = PersonalExpense::where('user_id', $user->id)
+            ->where('deleted', false)
+            ->where(function ($query) use ($start, $from, $to) {
+                $query->where(fn ($cash) => $cash->where('expense_type', 'IN_CASH')->whereBetween('date', [$from, $to]))
+                    ->orWhere(fn ($fixed) => $fixed->where('expense_type', 'FIXED')
+                        ->where('date', '<=', $to)
+                        ->where(fn ($ends) => $ends->whereNull('recurrence_ends_at')->orWhere('recurrence_ends_at', '>', $from)))
+                    ->orWhere(fn ($installments) => $installments->where('expense_type', 'IN_INSTALLMENTS')
+                        ->where('date', '<=', $to)
+                        ->where('date', '>=', $start->copy()->subMonths(InstallmentSchedule::MAX_INSTALLMENTS - 1)->toDateString()));
+            })
+            ->get();
+
+        $items = collect();
+
+        foreach ($rows as $expense) {
+            foreach ($this->occurrencesOf($expense, $start, $end) as [$date, $cents, $installment]) {
+                $items->push($this->personalItem($expense, $date, $cents, $installment));
+            }
+        }
+
+        return $items;
+    }
+
+    /**
+     * @return array<int, array{0: string, 1: int, 2: array{number: int, total: int}|null}> data, centavos, parcela
+     */
+    private function occurrencesOf(PersonalExpense $expense, Carbon $start, Carbon $end): array
+    {
+        $first = $expense->date->copy()->startOfDay();
+
+        if ($expense->expense_type === 'IN_INSTALLMENTS') {
+            $found = [];
+
+            foreach (InstallmentSchedule::build($expense->amount, (int) $expense->installments, $first->toDateString()) as $quota) {
+                if ($quota['date_expected'] >= $start->toDateString() && $quota['date_expected'] <= $end->toDateString()) {
+                    $found[] = [
+                        $quota['date_expected'],
+                        (int) round($quota['value_quota'] * 100),
+                        ['number' => $quota['number'], 'total' => (int) $expense->installments],
+                    ];
+                }
+            }
+
+            return $found;
+        }
+
+        $cents = (int) round(((float) $expense->amount) * 100);
+
+        if ($expense->expense_type === 'FIXED') {
+            $found = [];
+            $cursor = $start->copy()->startOfMonth();
+
+            while ($cursor->lte($end)) {
+                $occurrence = $cursor->copy()->day(min($first->day, $cursor->daysInMonth))->startOfDay();
+
+                if ($occurrence->between($start, $end)
+                    && $occurrence->gte($first)
+                    && ($expense->recurrence_ends_at === null || $expense->recurrence_ends_at->gt($occurrence))) {
+                    $found[] = [$occurrence->toDateString(), $cents, null];
+                }
+
+                $cursor->addMonth();
+            }
+
+            return $found;
+        }
+
+        return $first->between($start, $end) ? [[$first->toDateString(), $cents, null]] : [];
     }
 
     /**
      * O lançamento privado no formato de item da visão (o mesmo de `items()`), para as rotas de criar e
      * editar devolverem exatamente o que a lista mostra.
      *
+     * Sem argumentos, é a **primeira** ocorrência (a que o cadastro e a edição devolvem): a data gravada e, na
+     * Parcelada, a parcela 1. `personal` carrega o que o diálogo precisa para editar (a data e o valor
+     * gravados, não os da ocorrência) e as duas travas, calculadas com o relógio do servidor.
+     *
+     * @param  array{number: int, total: int}|null  $installment
      * @return array<string, mixed>
      */
-    public function personalItem(PersonalExpense $expense): array
+    public function personalItem(PersonalExpense $expense, ?string $date = null, ?int $cents = null, ?array $installment = null): array
     {
+        $type = (string) $expense->expense_type;
+        $startDate = $expense->date->toDateString();
+
+        if ($date === null) {
+            $date = $startDate;
+            $cents = (int) round(((float) $expense->amount) * 100);
+
+            if ($type === 'IN_INSTALLMENTS') {
+                $first = InstallmentSchedule::build($expense->amount, (int) $expense->installments, $startDate)[0];
+                $cents = (int) round($first['value_quota'] * 100);
+                $installment = ['number' => 1, 'total' => (int) $expense->installments];
+            }
+        }
+
+        // Parcelada já iniciada: o mês atual passou do mês da 1ª parcela. Não exclui e só edita texto e categoria.
+        $started = $type === 'IN_INSTALLMENTS'
+            && Carbon::now()->startOfMonth()->gt($expense->date->copy()->startOfMonth());
+
         return [
-            'key' => 'p:'.$expense->id,
+            'key' => $type === 'IN_CASH' ? 'p:'.$expense->id : 'p:'.$expense->id.':'.$date,
             'kind' => 'personal',
             'expense_id' => null,
             'personal_id' => (int) $expense->id,
             'description' => $expense->description,
-            'date' => $expense->date->toDateString(),
-            'amount_cents' => (int) round(((float) $expense->amount) * 100),
+            'date' => $date,
+            'amount_cents' => $cents,
             'category' => $this->validCategory($expense->category),
             'suggested_category' => null,
             'origin' => ['type' => 'personal', 'group_id' => null, 'name' => 'Pessoal'],
-            'installment' => null,
+            'installment' => $installment,
+            'expense_type' => $this->validType($type),
+            'personal' => [
+                'start_date' => $startDate,
+                'total_amount' => round((float) $expense->amount, 2),
+                'installments' => (int) $expense->installments,
+                'recurrence_ends_at' => $expense->recurrence_ends_at?->toDateString(),
+                'can_delete' => ! $started,
+                'edit_locked' => $started,
+            ],
         ];
+    }
+
+    private function validType(?string $type): ?string
+    {
+        return isset(self::TYPE_LABELS[$type]) ? $type : null;
+    }
+
+    /** Rótulo do tipo ("À Vista", "Parcelada", "Fixa"); `null` para tipo desconhecido (snapshot antigo). */
+    public static function typeLabel(?string $type): ?string
+    {
+        return self::TYPE_LABELS[$type] ?? null;
     }
 
     /**

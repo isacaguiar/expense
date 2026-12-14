@@ -76,13 +76,40 @@ describe('useSpendingActions', () => {
 
     let done = false;
     await act(async () => {
-      done = await result.current.deletePersonal(7);
+      done = await result.current.deletePersonal(7, '2026-12');
     });
 
     expect(done).toBe(true);
     const [url, config] = vi.mocked(axios.delete).mock.calls[0];
     expect(url).toMatch(/\/api\/me\/personal-expenses\/7$/);
-    expect(config).toEqual(headers);
+    // O mês da tela vai na query (`?month=2026-12`), não no corpo nem na URL montada à mão.
+    expect(config).toEqual({ ...headers, params: { month: '2026-12' } });
+  });
+
+  it('sends the month of the screen to end a fixed expense from there', async () => {
+    vi.mocked(axios.delete).mockResolvedValue({ data: { message: 'ok' } });
+    const { result } = renderHook(() => useSpendingActions());
+
+    await act(async () => {
+      await result.current.deletePersonal(9, '2026-10');
+    });
+
+    expect(vi.mocked(axios.delete).mock.calls[0][1]).toEqual({ ...headers, params: { month: '2026-10' } });
+  });
+
+  it('shows the server message when the delete is refused (422)', async () => {
+    vi.mocked(axios.delete).mockRejectedValueOnce({
+      response: { status: 422, data: { message: 'x', errors: { expense_type: ['Esta despesa parcelada já começou e não pode ser excluída.'] } } }
+    });
+    const { result } = renderHook(() => useSpendingActions());
+
+    let done = true;
+    await act(async () => {
+      done = await result.current.deletePersonal(7, '2026-12');
+    });
+
+    expect(done).toBe(false);
+    expect(result.current.error).toBe('Esta despesa parcelada já começou e não pode ser excluída.');
   });
 
   it('classifies with PUT /api/me/spending/classifications/{expenseId}, and null removes it', async () => {
@@ -158,7 +185,7 @@ describe('useSpendingActions', () => {
 
     let done = true;
     await act(async () => {
-      done = await result.current.deletePersonal(7);
+      done = await result.current.deletePersonal(7, '2026-12');
     });
     expect(done).toBe(false);
     expect(result.current.error).toBe('Não foi possível excluir o lançamento.');

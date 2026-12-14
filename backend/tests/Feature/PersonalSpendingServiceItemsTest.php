@@ -249,4 +249,156 @@ class PersonalSpendingServiceItemsTest extends TestCase
         $this->assertCount(1, $items);
         $this->assertSame('personal', $items[0]['kind']);
     }
+
+    // --- Tipo do lançamento individual (feature 20261213-meus-gastos-tipo-de-despesa, plan §3) ---
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function personalIn(string $month): array
+    {
+        $start = Carbon::parse($month.'-01');
+
+        return collect($this->items($this->bruno, $start->toDateString(), $start->copy()->endOfMonth()->toDateString()))
+            ->where('kind', 'personal')
+            ->values()
+            ->all();
+    }
+
+    public function test_a_cash_expense_shows_only_in_its_month_with_the_old_key(): void
+    {
+        $cash = PersonalExpense::factory()->create(['user_id' => $this->bruno->id, 'date' => '2026-11-20', 'amount' => 40]);
+
+        $this->assertSame([], $this->personalIn('2026-10'));
+        $this->assertSame([], $this->personalIn('2026-12'));
+
+        $item = $this->personalIn('2026-11')[0];
+        $this->assertSame('p:'.$cash->id, $item['key']);
+        $this->assertSame('IN_CASH', $item['expense_type']);
+        $this->assertSame(4000, $item['amount_cents']);
+        $this->assertNull($item['installment']);
+    }
+
+    public function test_an_installment_expense_spreads_the_total_with_the_remainder_on_the_last_installment(): void
+    {
+        // R$ 100,00 em 3: 33,33 + 33,33 + 33,34, a mesma conta do grupo; 31/01 vira 28/02 e volta a 31/03.
+        $expense = PersonalExpense::factory()->installments(3)->create(['user_id' => $this->bruno->id, 'date' => '2026-01-31', 'amount' => 100]);
+
+        $this->assertSame([], $this->personalIn('2025-12'));
+        $this->assertSame([], $this->personalIn('2026-04'));
+
+        $expected = ['2026-01' => ['2026-01-31', 3333, 1], '2026-02' => ['2026-02-28', 3333, 2], '2026-03' => ['2026-03-31', 3334, 3]];
+
+        foreach ($expected as $month => [$date, $cents, $number]) {
+            $items = $this->personalIn($month);
+
+            $this->assertCount(1, $items, $month);
+            $this->assertSame($date, $items[0]['date']);
+            $this->assertSame($cents, $items[0]['amount_cents']);
+            $this->assertSame(['number' => $number, 'total' => 3], $items[0]['installment']);
+            $this->assertSame('p:'.$expense->id.':'.$date, $items[0]['key']);
+            $this->assertSame('IN_INSTALLMENTS', $items[0]['expense_type']);
+        }
+    }
+
+    public function test_an_installment_expense_matches_the_group_schedule(): void
+    {
+        $expense = PersonalExpense::factory()->installments(7)->create(['user_id' => $this->bruno->id, 'date' => '2026-05-15', 'amount' => 1000.01]);
+        $schedule = \App\Support\InstallmentSchedule::build(1000.01, 7, '2026-05-15');
+
+        foreach ($schedule as $quota) {
+            $items = $this->personalIn(substr($quota['date_expected'], 0, 7));
+
+            $this->assertSame($quota['date_expected'], $items[0]['date']);
+            $this->assertSame((int) round($quota['value_quota'] * 100), $items[0]['amount_cents']);
+        }
+
+        $this->assertSame([], $this->personalIn('2027-01'));
+    }
+
+    public function test_a_fixed_expense_repeats_every_month_from_its_start_on_the_same_day(): void
+    {
+        PersonalExpense::factory()->fixed()->create(['user_id' => $this->bruno->id, 'date' => '2026-01-31', 'amount' => 80]);
+
+        $this->assertSame([], $this->personalIn('2025-12'));
+        $this->assertSame('2026-01-31', $this->personalIn('2026-01')[0]['date']);
+        $this->assertSame('2026-02-28', $this->personalIn('2026-02')[0]['date']);
+        $this->assertSame('2026-03-31', $this->personalIn('2026-03')[0]['date']);
+        $this->assertSame('2026-12-31', $this->personalIn('2026-12')[0]['date']);
+        $this->assertSame(8000, $this->personalIn('2026-12')[0]['amount_cents']);
+        $this->assertSame('FIXED', $this->personalIn('2026-12')[0]['expense_type']);
+    }
+
+    public function test_an_ended_fixed_expense_stops_from_the_end_month_on(): void
+    {
+        PersonalExpense::factory()->fixed()->create(['user_id' => $this->bruno->id, 'date' => '2026-01-10', 'amount' => 80, 'recurrence_ends_at' => '2026-04-01']);
+
+        $this->assertCount(1, $this->personalIn('2026-03'));
+        $this->assertSame([], $this->personalIn('2026-04'));
+        $this->assertSame([], $this->personalIn('2026-05'));
+    }
+
+    public function test_deleted_and_foreign_typed_expenses_do_not_come(): void
+    {
+        PersonalExpense::factory()->fixed()->create(['user_id' => $this->bruno->id, 'date' => '2026-01-10', 'deleted' => true]);
+        PersonalExpense::factory()->installments(4)->create(['user_id' => $this->bruno->id, 'date' => '2026-12-10', 'deleted' => true]);
+        PersonalExpense::factory()->fixed()->create(['user_id' => $this->ana->id, 'date' => '2026-01-10']);
+
+        $this->assertSame([], $this->personalIn('2026-12'));
+    }
+
+    public function test_totals_add_every_occurrence_of_the_month(): void
+    {
+        PersonalExpense::factory()->create(['user_id' => $this->bruno->id, 'date' => '2026-12-02', 'amount' => 10]);
+        PersonalExpense::factory()->fixed()->create(['user_id' => $this->bruno->id, 'date' => '2026-06-05', 'amount' => 20]);
+        PersonalExpense::factory()->installments(2)->create(['user_id' => $this->bruno->id, 'date' => '2026-11-20', 'amount' => 90]);
+
+        $view = app(PersonalSpendingService::class)->view($this->bruno, Carbon::parse('2026-12-01'), Carbon::parse('2026-12-31'));
+
+        $this->assertSame(1000 + 2000 + 4500, $view['total_cents']);
+        $this->assertSame(3, $view['total_items']);
+    }
+
+    public function test_the_item_carries_the_type_and_the_personal_block(): void
+    {
+        Carbon::setTestNow('2026-12-15');
+
+        try {
+            $started = PersonalExpense::factory()->installments(3)->create(['user_id' => $this->bruno->id, 'date' => '2026-11-10', 'amount' => 90]);
+            $firstMonth = PersonalExpense::factory()->installments(3)->create(['user_id' => $this->bruno->id, 'date' => '2026-12-10', 'amount' => 90]);
+            $fixed = PersonalExpense::factory()->fixed()->create(['user_id' => $this->bruno->id, 'date' => '2026-06-05', 'amount' => 20]);
+            $this->expense($this->group, 200, '2026-12-10');
+
+            $items = collect($this->items($this->bruno, '2026-12-01', '2026-12-31'));
+
+            $locked = $items->firstWhere('personal_id', $started->id)['personal'];
+            $this->assertSame(['start_date' => '2026-11-10', 'total_amount' => 90.0, 'installments' => 3, 'recurrence_ends_at' => null, 'can_delete' => false, 'edit_locked' => true], $locked);
+
+            $open = $items->firstWhere('personal_id', $firstMonth->id)['personal'];
+            $this->assertTrue($open['can_delete']);
+            $this->assertFalse($open['edit_locked']);
+
+            $fixedPersonal = $items->firstWhere('personal_id', $fixed->id)['personal'];
+            $this->assertSame('2026-06-05', $fixedPersonal['start_date']);
+            $this->assertTrue($fixedPersonal['can_delete']);
+            $this->assertFalse($fixedPersonal['edit_locked']);
+
+            $shared = $items->firstWhere('kind', 'shared');
+            $this->assertSame('IN_CASH', $shared['expense_type']);
+            $this->assertNull($shared['personal']);
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
+    public function test_a_shared_item_takes_the_group_expense_type(): void
+    {
+        $installments = $this->expense($this->group, 300, '2026-12-10', 'IN_INSTALLMENTS', 3);
+        $installments->quotas()->create(['date_expected' => '2026-12-10', 'number' => 1, 'paid' => false, 'value_quota' => 100]);
+        $this->expense($this->group, 100, '2026-12-11', 'FIXED');
+
+        $types = collect($this->items($this->bruno, '2026-12-01', '2026-12-31'))->pluck('expense_type')->sort()->values()->all();
+
+        $this->assertSame(['FIXED', 'IN_INSTALLMENTS'], $types);
+    }
 }

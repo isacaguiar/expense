@@ -468,6 +468,8 @@ describe('MySpending (TASK-722)', () => {
             date: '2026-12-02',
             amount: 40,
             installment: { number: 2, total: 3 },
+            expense_type: 'IN_INSTALLMENTS',
+            expense_type_label: 'Parcelada',
             origin: { type: 'group', group_id: 1, name: 'Casa' }
           })
         ],
@@ -497,7 +499,7 @@ describe('MySpending (TASK-722)', () => {
     expect(rows[1]).toHaveTextContent('R$ 40,00');
     expect(rows[1]).toHaveTextContent('Casa');
     expect(rows[1]).toHaveTextContent('Categoria não informada');
-    expect(rows[1]).toHaveTextContent('parcela 2/3');
+    expect(rows[1]).toHaveTextContent('Parcelada 2/3');
   });
 
   it('shows a dash for the last day while more pages exist, and the subtotal once everything is loaded', async () => {
@@ -639,7 +641,7 @@ describe('MySpending (TASK-722)', () => {
     await waitFor(() => expect(axios.post).toHaveBeenCalledTimes(1));
     const [url, body] = vi.mocked(axios.post).mock.calls[0];
     expect(url).toMatch(/\/api\/me\/personal-expenses$/);
-    expect(body).toEqual({ description: 'Mercado', date: '2026-12-10', amount: 12.5, category: null });
+    expect(body).toEqual({ description: 'Mercado', date: '2026-12-10', amount: 12.5, category: null, expense_type: 'IN_CASH' });
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(axios.get).toHaveBeenCalledTimes(2);
   });
@@ -767,7 +769,7 @@ describe('MySpending (TASK-722)', () => {
     await waitFor(() => expect(axios.put).toHaveBeenCalledTimes(1));
     const [url, body] = vi.mocked(axios.put).mock.calls[0];
     expect(url).toMatch(/\/api\/me\/personal-expenses\/7$/);
-    expect(body).toEqual({ description: 'Padaria', date: '2026-11-05', amount: 60, category: 'food' });
+    expect(body).toEqual({ description: 'Padaria', date: '2026-11-05', amount: 60, category: 'food', expense_type: 'IN_CASH' });
     await waitFor(() => expect(lastParams()).toEqual({ month: '2026-11', page: 1 }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
@@ -805,6 +807,160 @@ describe('MySpending (TASK-722)', () => {
 
     expect(within(dialog).getByRole('button', { name: 'Salvar' })).toBeInTheDocument();
     expect(axios.delete).not.toHaveBeenCalled();
+  });
+
+  // --- tipo da despesa e exclusão por mês (feature 20261213-meus-gastos-tipo-de-despesa, TASK-819) ---
+
+  const typedMonth = (item: ReturnType<typeof personalItemFixture>) =>
+    mySpendingFixture({ items: [item], total_items: 1, total: item.amount });
+
+  const fixedItem = (overrides = {}) =>
+    personalItemFixture({
+      key: 'p:9:2026-11-08',
+      personal_id: 9,
+      description: 'Aluguel',
+      amount: 1500,
+      date: '2026-11-08',
+      expense_type: 'FIXED',
+      expense_type_label: 'Fixa',
+      personal: { start_date: '2026-08-08', total_amount: 1500, installments: 1, recurrence_ends_at: null, can_delete: true, edit_locked: false },
+      ...overrides
+    });
+
+  const chooseType = async (user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement, label: string) => {
+    await user.click(within(dialog).getByRole('combobox', { name: 'Tipo' }));
+    await user.click(await screen.findByRole('option', { name: label }));
+  };
+
+  it('creates an installment expense: sends the type and the number of installments, then reloads the month', async () => {
+    const user = userEvent.setup();
+    vi.mocked(axios.post).mockResolvedValue(personalSaved({ date: '2026-12-10', expense_type: 'IN_INSTALLMENTS' }));
+    renderAt('/meus-gastos');
+    await screen.findByTestId('spending-total');
+
+    await user.click(screen.getByRole('button', { name: 'Adicionar despesa' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Adicionar despesa' });
+    await chooseType(user, dialog, 'Parcelada');
+    fireEvent.change(screen.getByLabelText(/^Parcelas/), { target: { value: '6' } });
+    fillForm({ description: 'Geladeira', amount: '3000', date: '2026-12-10' });
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+
+    await waitFor(() => expect(axios.post).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(axios.post).mock.calls[0][1]).toEqual({
+      description: 'Geladeira',
+      date: '2026-12-10',
+      amount: 3000,
+      category: null,
+      expense_type: 'IN_INSTALLMENTS',
+      installments: 6
+    });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(axios.get).toHaveBeenCalledTimes(2);
+  });
+
+  it('creates a fixed expense without installments', async () => {
+    const user = userEvent.setup();
+    vi.mocked(axios.post).mockResolvedValue(personalSaved({ date: '2026-12-05', expense_type: 'FIXED' }));
+    renderAt('/meus-gastos');
+    await screen.findByTestId('spending-total');
+
+    await user.click(screen.getByRole('button', { name: 'Adicionar despesa' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Adicionar despesa' });
+    await chooseType(user, dialog, 'Fixa');
+    fillForm({ description: 'Internet', amount: '99,90', date: '2026-12-05' });
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+
+    await waitFor(() => expect(axios.post).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(axios.post).mock.calls[0][1]).toEqual({
+      description: 'Internet',
+      date: '2026-12-05',
+      amount: 99.9,
+      category: null,
+      expense_type: 'FIXED'
+    });
+  });
+
+  it('ends a fixed expense from the month on the screen and the same month is reloaded', async () => {
+    const user = userEvent.setup();
+    vi.mocked(axios.get).mockResolvedValue({ data: typedMonth(fixedItem()) });
+    vi.mocked(axios.delete).mockResolvedValue({ data: { message: 'Despesa fixa encerrada a partir de 11/2026.' } });
+    renderAt('/meus-gastos?mes=2026-11');
+    await screen.findByTestId('spending-total');
+    expect(screen.getByText(/Fixa/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Editar Aluguel' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Excluir' }));
+    expect(within(dialog).getByText(/deixa de aparecer de novembro de 2026 em diante/)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Confirmar exclusão' }));
+
+    await waitFor(() => expect(axios.delete).toHaveBeenCalledTimes(1));
+    const [url, config] = vi.mocked(axios.delete).mock.calls[0];
+    expect(url).toMatch(/\/api\/me\/personal-expenses\/9$/);
+    expect(config).toMatchObject({ params: { month: '2026-11' } });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(lastParams()).toEqual({ month: '2026-11', page: 1 });
+    expect(axios.get).toHaveBeenCalledTimes(2);
+  });
+
+  it('always sends the month of the screen when deleting, also for a cash expense', async () => {
+    const user = userEvent.setup();
+    vi.mocked(axios.delete).mockResolvedValue({ data: { message: 'ok' } });
+    renderAt('/meus-gastos');
+    await screen.findByTestId('spending-total');
+
+    await user.click(screen.getByRole('button', { name: 'Editar Padaria' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Excluir' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Confirmar exclusão' }));
+
+    await waitFor(() => expect(axios.delete).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(axios.delete).mock.calls[0][1]).toMatchObject({ params: { month: '2026-12' } });
+  });
+
+  it('keeps the dialog open and shows the server message when a delete is refused', async () => {
+    const user = userEvent.setup();
+    vi.mocked(axios.get).mockResolvedValue({ data: typedMonth(fixedItem()) });
+    vi.mocked(axios.delete).mockRejectedValue({
+      response: { status: 422, data: { message: 'x', errors: { month: ['Esse mês está fora do período desta despesa fixa.'] } } }
+    });
+    renderAt('/meus-gastos?mes=2026-11');
+    await screen.findByTestId('spending-total');
+
+    await user.click(screen.getByRole('button', { name: 'Editar Aluguel' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Excluir' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Confirmar exclusão' }));
+
+    expect(await within(dialog).findByText('Esse mês está fora do período desta despesa fixa.')).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(axios.get).toHaveBeenCalledTimes(1);
+  });
+
+  it('a started installment opens locked and with no "Excluir"', async () => {
+    const user = userEvent.setup();
+    const started = personalItemFixture({
+      key: 'p:11:2026-12-05',
+      personal_id: 11,
+      description: 'Sofá',
+      amount: 500,
+      date: '2026-12-05',
+      installment: { number: 3, total: 6 },
+      expense_type: 'IN_INSTALLMENTS',
+      expense_type_label: 'Parcelada',
+      personal: { start_date: '2026-10-05', total_amount: 3000, installments: 6, recurrence_ends_at: null, can_delete: false, edit_locked: true }
+    });
+    vi.mocked(axios.get).mockResolvedValue({ data: typedMonth(started) });
+    renderAt('/meus-gastos');
+    await screen.findByTestId('spending-total');
+    expect(screen.getByText(/Parcelada 3\/6/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Editar Sofá' }));
+    const dialog = await screen.findByRole('dialog');
+
+    expect(within(dialog).queryByRole('button', { name: 'Excluir' })).not.toBeInTheDocument();
+    expect(within(dialog).getByLabelText(/^Valor total/)).toBeDisabled();
+    expect(within(dialog).getByLabelText(/^Valor total/)).toHaveValue('3000,00');
   });
 
   it('only personal expenses have an edit button; a group share does not', async () => {
