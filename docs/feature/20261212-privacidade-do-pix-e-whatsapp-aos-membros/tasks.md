@@ -26,7 +26,7 @@ Faixa 790 a 809. Conferido em 2026-12-12, em todas as refs (locais e remotas): o
 | TASK-805 | Mostrar e enviar a opção "Contato nos grupos" no perfil | frontend | plan.md §7 | nenhum | Concluída |
 | TASK-806 | Atualizar `01-specify.md` e os contextos `05`, `06` e `07` | doc | plan.md §9 | nenhum | Concluída |
 | TASK-807 | Registrar no backlog o que ficou fora (nota no 174; minimizar o que a lista de membros devolve) | doc | plan.md §9 | nenhum | Concluída |
-| TASK-808 | Fechar a feature: suítes cheias, revisão de prontidão, validação local dele | infra | plan.md §11 | antes do merge | Pendente |
+| TASK-808 | Fechar a feature: suítes cheias, revisão de prontidão, validação local dele | infra | plan.md §11 | antes do merge | Em andamento (parte técnica concluída; falta a validação dele) |
 | TASK-809 | Fechar o item 175 do backlog (`concluidos/`, Resolução com o PR, índice) | doc | plan.md §9 | nenhum | Pendente |
 
 ## Dependências
