@@ -1,6 +1,6 @@
 # Meus gastos: tipo de despesa (À Vista, Parcelada, Fixa) e exclusão por mês
 
-ID: 181
+ID: 183
 Origem: pedido do usuário em 2026-12-13, depois de "Meus gastos" (item 170, v1.13.0) e da categoria sugerida (item 171, v1.14.0): o lançamento individual não permitia informar o tipo de despesa que o grupo já tem.
 Criado em: 2026-12-13
 Prioridade: MEDIA
