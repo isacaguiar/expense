@@ -41,7 +41,7 @@ Route::post('/pre-register', [PreRegisterController::class, 'store'])->middlewar
 Route::post('/pre-register/verify', [PreRegisterController::class, 'verify'])->middleware('throttle:10,1');
 Route::post('/pre-register/resend', [PreRegisterController::class, 'resend'])->middleware('throttle:5,1');
 
-Route::middleware('jwt.auth')->group(function () {
+Route::middleware(['jwt.auth', 'account.active'])->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::get('/me/overview', [OverviewController::class, 'show'])->middleware('throttle:overview');
     Route::get('/me/spending', [SpendingController::class, 'index'])->middleware('throttle:spending');

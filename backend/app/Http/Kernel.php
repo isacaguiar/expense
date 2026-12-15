@@ -68,5 +68,7 @@ class Kernel extends HttpKernel
 
         'jwt.auth' => \Tymon\JWTAuth\Http\Middleware\Authenticate::class,
         'jwt.refresh' => \Tymon\JWTAuth\Http\Middleware\RefreshToken::class,
+        // Depois do `jwt.auth`: conta desativada, excluída ou token anterior à reativação (feature 20261116-exclusao-de-conta).
+        'account.active' => \App\Http\Middleware\EnsureAccountIsActive::class,
     ];
 }
