@@ -22,7 +22,7 @@ Toca autenticação e dado sensível: `security-reviewer` antes do PR, e Triagem
 |---|---|---|
 | D1 | Confirmar a ação em conta sem senha (Google) | **A:** digitar o e-mail da conta. Código por e-mail fica como evolução (item 190) |
 | D2 | Grupo criado pela pessoa que segue com outros membros | **A:** fica sem criador (`created_by` nulo), só a saída própria remove alguém |
-| D3 | Nome nos fechamentos já selados | **B** (trocar só o rótulo), **condicionada a uma sonda** (TASK-650); se quebrar o relatório, volta a A e a política diz isso |
+| D3 | Nome nos fechamentos já selados | **B** (trocar só o rótulo), **condicionada a uma sonda** (TASK-860); se quebrar o relatório, volta a A e a política diz isso |
 | D4 | Arquivos de comprovante que a pessoa enviou | **A:** manter, sem ligação com ela; a política diz que ficam (decisão jurídica do mantenedor) |
 | D5 | Página pública do site | **A:** página informativa e pedido por e-mail, atendido com o comando `account:delete --dry-run` do operador. Formulário público fica no item 190 |
 | D6 | O que os outros veem de conta desativada | **A:** nada muda (selo no item 189) |
@@ -52,14 +52,14 @@ Regras que valem a pena lembrar: o rótulo é único por conta (`Conta excluída
 Este item continua "Aberto": só vira "Promovido para TASK-0xx" quando as tasks forem aprovadas.
 
 ## Como retomar
-1. Conferir o maior `TASK-0xx` de **todo** o projeto (`docs/` e `git log --all`). As tasks propostas usam **TASK-647 a TASK-679, provisórios**; renumerar em `tasks.md` se outra feature já os usou.
+1. Conferir o maior `TASK-0xx` de **todo** o projeto (`docs/` e `git log --all`). As tasks propostas usam **TASK-857 a TASK-891, provisórios**; renumerar em `tasks.md` se outra feature já os usou.
 2. Reler `specify.md` e `plan.md` v1.1; pedir a aprovação do plan v1.1 e das tasks (o `/promover-backlog 072` retoma nesta etapa, porque a pasta da feature já existe).
-3. Marcar este item como "Promovido para TASK-647" (ou o ID novo) no README e aqui.
-4. Executar a partir da TASK-647, **uma task por vez, parando após cada uma**, teste primeiro (RED executado), commit local, nada empurrado sem aval. A primeira task de backend monta a stack de teste isolada (contêiner MySQL na 3307, `.env.testing`); a última a desmonta.
-5. Antes do PR: `security-reviewer` (TASK-668), `pr-readiness-checker`, validação local do mantenedor e um PR único contra `dev`.
+3. Marcar este item como "Promovido para TASK-857" (ou o ID novo) no README e aqui.
+4. Executar a partir da TASK-857, **uma task por vez, parando após cada uma**, teste primeiro (RED executado), commit local, nada empurrado sem aval. A primeira task de backend monta a stack de teste isolada (contêiner MySQL na 3307, `.env.testing`); a última a desmonta.
+5. Antes do PR: `security-reviewer` (TASK-880), `pr-readiness-checker`, validação local do mantenedor e um PR único contra `dev`.
 
 ## Ações do mantenedor antes de começar
-- **Conferir em produção o `LOG_CHANNEL`** (o `daily` guarda 14 dias, `backend/config/logging.php:72`, mas o canal efetivo não foi visto) **e o prazo dos backups do cPanel**: sem isso a TASK-676 (texto da política) não pode ser escrita.
+- **Conferir em produção o `LOG_CHANNEL`** (o `daily` guarda 14 dias, `backend/config/logging.php:72`, mas o canal efetivo não foi visto) **e o prazo dos backups do cPanel**: sem isso a TASK-888 (texto da política) não pode ser escrita.
 - **Migration em produção:** uma migration aditiva em `ex_users` (`deactivated_at`, `anonymized_at`, `sessions_valid_after`); é gate humano no deploy.
 - **Aval de hard delete** já dado para o que está no plan §12: `DELETE` físico só de notificações dela, convites **pendentes** dela como convidada, linhas de `ex_user_pre_create` com o e-mail dela e o arquivo da foto. Se o escopo crescer, pedir de novo.
 - **Decisão jurídica** sobre a D4 (comprovantes ficam) e sobre o texto da política (R15).
