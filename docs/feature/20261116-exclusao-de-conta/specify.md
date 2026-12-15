@@ -2,9 +2,22 @@
 
 > Feature: o usuário passa a ter **duas ações sobre a própria conta**, pela API e por botões no perfil da web: **desativar** (pausa reversível, reativa por nova senha ou pelo Google) e **excluir definitivamente** (anonimização). Quem não tem acesso à conta tem uma página pública do site que diz como pedir. Hoje não existe nenhum caminho: só `DELETE /user/photo`. Promove o item 072 do backlog (`docs/backlog/exclusao-de-conta.md`): a exclusão é exigência da Google Play para o app (item 074, hoje adiado) e direito de eliminação da LGPD (art. 18), que a política de privacidade já promete por e-mail.
 
-Versão: 1.2 · Criado em: 20261116
+Versão: 1.3 · Criado em: 20261116 · Atualizado em: 20261215
 
-**Status: v1.2, aprovado em 2026-11-16** (D1 a D8 como recomendado). Nada foi codado: o plan v1.1 e as tasks v1.0 aguardam aprovação e a **execução foi adiada** por decisão do mantenedor. Como retomar: item 072 em `docs/backlog/exclusao-de-conta.md`.
+**Status: v1.3, proposta, aguardando aprovação** (a v1.2 foi aprovada em 2026-11-16, D1 a D8 como recomendado; a v1.3 acrescenta a **D9**, a aprovar). A feature foi retomada em 2026-12-15, depois de pausada em 14/12 até o painel unificado "Meus grupos" terminar. Nada foi codado: o plan v1.1 e as tasks v1.0 precisam ser atualizados para a v1.3 e aprovados. Como retomar: item 072 em `docs/backlog/exclusao-de-conta.md`.
+
+### Mudanças da v1.3 em relação à v1.2
+
+A `dev` ganhou, depois de 16/11, três tabelas com `user_id` e uma coluna em `ex_users` que o inventário da v1.2 não conhece. A mudança é só de inventário e de regra para elas; as duas ações, o contrato da API e as D1 a D8 não mudam.
+
+| Onde | Mudança | Por quê |
+|---|---|---|
+| §2.2, §2.6 | Inventário ganha `ex_quota_prepayments`, `ex_personal_expenses`, `ex_expense_classifications` e `ex_users.share_contact`. | Migrations de 29/11, 07/12 e 12/12, todas com `user_id` em cascata para `ex_users` (a de adiantamento também em `creditor_id`). |
+| §2.10 (novo), R17 (nova), D9 (nova) | "Meus gastos" (lançamentos privados e classificações) é apagado na exclusão, usando o `PersonalSpendingPurger` que já existe. O adiantamento de parcela fica, como as parcelas. | O purger foi escrito para a exclusão chamar e hoje ninguém o chama; descrição de lançamento privado é texto livre da pessoa. |
+| R4, R16, CA-34 | A lista do serviço de anonimização e a varredura de resíduos incluem as tabelas novas. | Sem isso a R16 deixaria passar exatamente o que a regra existe para pegar. |
+| CA-39 a CA-42 (novos) | Critérios para Meus gastos, adiantamento, o teste do purger e `share_contact`. | Coerência com o acima. |
+| RD1 | Desativar não toca em "Meus gastos". | Segue a RD1: desativar só grava a marca. |
+| CA-34 | A varredura semeia também a descrição de lançamento privado. | Cobre a R17; a observação do adiantamento é exceção declarada. |
 
 ### Mudanças da v1.2 em relação à v1.1
 
@@ -54,7 +67,7 @@ Duas consequências:
 ### 2.2 Apagar a linha de `ex_users` é impossível e, se fosse possível, apagaria o histórico dos outros
 
 - **Barram o `DELETE` (sem `ON DELETE`, o padrão é restringir):** `ex_expenses.user_creator_id` e `user_payer_id` (`2025_06_12_013849_create_ex_expenses_table.php:29-30`) e `ex_quotas.paid_by` (`2026_08_22_120000_add_paid_at_and_paid_by_to_ex_quotas_table.php:17`). Quem criou ou é credor de qualquer despesa não pode ser apagado.
-- **Apagariam o que é dos outros, em cascata:** `ex_expenses_payers` (rateio de despesas alheias), `ex_settlement_confirmations` (`from_user_id` e `to_user_id`), `ex_settlement_proof_entries` (`from_user_id`, `to_user_id`), `ex_group_member_responsibles`, `ex_groups_members`, `ex_notifications` e `ex_group_invitations`.
+- **Apagariam o que é dos outros, em cascata:** `ex_expenses_payers` (rateio de despesas alheias), `ex_settlement_confirmations` (`from_user_id` e `to_user_id`), `ex_settlement_proof_entries` (`from_user_id`, `to_user_id`), `ex_group_member_responsibles`, `ex_groups_members`, `ex_notifications` e `ex_group_invitations`. Desde a v1.3, também `ex_quota_prepayments` (`user_id` e `creditor_id`, adiantamento de parcela), `ex_personal_expenses` e `ex_expense_classifications` (ambas só da própria pessoa, §2.10).
 - Só viram `NULL` sozinhos: `ex_groups.created_by`, `ex_users.invited_by`, `ex_group_invitations.invited_by`, `ex_settlement_confirmations.confirmed_by`, `ex_settlement_proof_entries.sent_by` e `acted_by`.
 
 Logo, **excluir uma conta é anonimizar a linha e remover só o que é pessoal**, não apagar a linha.
@@ -80,6 +93,9 @@ O `jwt.auth` é o middleware do pacote Tymon (`backend/app/Http/Kernel.php:69`),
 | `ex_notifications` | `data` (JSON) das notificações dela, que pode citar nomes de terceiros | cascata de `user_id`; as notificações de **outras** pessoas que citam o nome dela ficam (o plan confere o que o `Notifier` grava) |
 | `ex_group_invitations` | convites recebidos (`user_id`) e enviados (`invited_by`) | |
 | `ex_user_pre_create` | e-mail e telefone do cadastro, **sem expurgo** (item 044) | só as linhas do e-mail da conta entram aqui |
+| `ex_personal_expenses`, `ex_expense_classifications` | "Meus gastos": lançamentos privados (descrição em texto livre, valor, data) e a categoria que a pessoa deu a despesas de grupo | só dela; o `PersonalSpendingPurger` apaga as duas (§2.10) |
+| `ex_quota_prepayments` | adiantamento de parcela: quem adiantou (`user_id`) e a quem (`creditor_id`) | registro financeiro das duas partes; o comprovante (`proof_path`) e a observação (`note`) seguem a D4 (R17) |
+| `ex_users.share_contact` | preferência de mostrar Pix e WhatsApp aos membros | um booleano sem dado pessoal; com `pix` e `whatsapp` nulos a opção perde o efeito |
 | Logs | `Log::info/warning` com o e-mail em login e logout (`AuthController.php:21-74`) | fora de escopo (§6) |
 | Comprovantes | `payment_proof_path` (`ex_quotas`), `proof_path` (`ex_settlement_confirmations`, `ex_settlement_proof_entries`) | arquivos privados que também são prova da **outra parte** (D4) |
 
@@ -107,6 +123,13 @@ O `jwt.auth` é o middleware do pacote Tymon (`backend/app/Http/Kernel.php:69`),
 - **Logs.** O canal `daily` guarda 14 dias (`backend/config/logging.php:72`) e o e-mail aparece em log de login e logout (§2.6). O canal efetivamente usado em produção (`LOG_CHANNEL`) **não foi conferido**; se for `single`, não há descarte.
 - **Backups.** Os backups do cPanel guardam a conta como ela era no dia, e o prazo não está documentado no repositório.
 - **"Anonimizado" tem um limite.** Dentro do grupo, quem conhece o contexto (descrição, valor, data) consegue deduzir quem era a conta excluída. Para os membros isso é mais próximo de **pseudonimização**: o dado pessoal direto sai, o vínculo por contexto não. A política de privacidade precisa dizer isso com precisão (R15), sem prometer "tudo".
+
+### 2.10 "Meus gastos" e o adiantamento de parcela (novo na v1.3)
+
+- **`PersonalSpendingPurger` existe e ninguém o chama.** `backend/app/Services/PersonalSpendingPurger.php::forUser($userId)` apaga, numa transação, os lançamentos privados (inclusive os excluídos logicamente) e as classificações da pessoa, devolve as contagens e é idempotente. Foi escrito pela feature de controle de gastos pessoais (TASK-717) para esta exclusão chamar. As duas tabelas também têm `ON DELETE CASCADE`, mas como a linha de `ex_users` **não** é apagada (§2.2), a cascata nunca dispara: sem chamar o purger, os lançamentos privados ficariam inteiros sob o rótulo "Conta excluída".
+- **Há um teste que garante que ninguém chama o purger** (`backend/tests/Feature/PersonalSpendingPurgerTest.php`, em torno da linha 126). Ao ligar o serviço, a feature **atualiza** esse teste para o novo chamador, em vez de apagá-lo.
+- **`ex_expense_classifications` guarda a escolha de uma pessoa sobre despesa de grupo**, sem copiar nome nem texto livre; é dela só (a tabela de participantes é compartilhada, a classificação não).
+- **`ex_quota_prepayments`** registra o adiantamento de uma parcela, com o devedor (`user_id`), o credor (`creditor_id`) e quem enviou (`sent_by`). Como as parcelas e os acertos, é registro financeiro que **pertence também à outra parte**. Guarda um comprovante (`proof_path`) e uma observação em texto livre (`note`) de quem enviou, que seguem a mesma regra dos comprovantes e das observações de pagamento: ficam (D4). Não tem nome, e-mail, Pix nem WhatsApp.
 
 ## 3. Requisitos
 
@@ -141,7 +164,7 @@ O `jwt.auth` é o middleware do pacote Tymon (`backend/app/Http/Kernel.php:69`),
 - **R1. Exclusão é anonimização, não `DELETE` da linha** (§2.2). `name` vira o rótulo **único por conta** `Conta excluída #<id>` (o mesmo na D3-B e na R12; único para duas contas excluídas não se fundirem nos snapshots antigos que identificam por nome, item 103); `email` vira um valor único que nunca é um endereço real; `password`, `pix`, `whatsapp`, `google_id`, `avatar_url` e `photo_path` ficam nulos; `notify_whatsapp` fica falso. A linha recebe uma marca de conta excluída (coluna nova, migration aditiva; o formato é decisão do plan).
 - **R2. A pessoa sai de todos os grupos antes de ser anonimizada, pela mesma regra da saída** (§2.3). Se algum grupo bloquear, **nada é feito**: a resposta é 422 com a lista (grupo e despesa) e a conta continua como estava. Uma transação só, com o lock de cada grupo.
 - **R3. Grupos que ela criou:** `created_by` vira nulo, o mesmo estado dos grupos antigos (só a saída própria remove alguém). Sem transferência de criador (D2). O grupo que ficar sem membros é marcado `deleted`, como na saída.
-- **R4. O que é apagado de fato** (aval de hard delete, `00-constitution.md` §1.5 e §5.2): o arquivo da foto, as notificações da pessoa, os convites pendentes dela, os vínculos "quem paga por quem" e as linhas de `ex_user_pre_create` com o e-mail dela. **Nunca** se apagam despesas, parcelas, acertos, comprovantes nem grupos.
+- **R4. O que é apagado de fato** (aval de hard delete, `00-constitution.md` §1.5 e §5.2): o arquivo da foto, as notificações da pessoa, os convites pendentes dela, os vínculos "quem paga por quem", as linhas de `ex_user_pre_create` com o e-mail dela e, desde a v1.3, os lançamentos privados e as classificações de "Meus gastos" (R17). **Nunca** se apagam despesas, parcelas, adiantamentos de parcela, acertos, comprovantes nem grupos.
 - **R5. Tokens:** depois da exclusão, todo token emitido antes deixa de autenticar (401), em qualquer aparelho (§2.4).
 - **R6. Confirmação obrigatória:** a senha atual quando a conta tem senha; para conta sem senha, vale a D1.
 - **R7. O e-mail e o `google_id` ficam livres:** a pessoa pode abrir uma conta nova com o mesmo e-mail ou o mesmo Google, e ela é uma conta nova, sem ligação com a antiga.
@@ -156,7 +179,11 @@ O `jwt.auth` é o middleware do pacote Tymon (`backend/app/Http/Kernel.php:69`),
 - **R13. Um e-mail único de aviso** ao **desativar** e ao **excluir**, para o endereço capturado **antes** da anonimização, depois do commit e em melhor esforço (uma falha vira log e não desfaz nada). O texto só diz que a conta foi desativada ou excluída, o que fazer se não foi a própria pessoa e, na desativação, como reativar. Não leva dado de terceiros. É a exceção da RD4.
 - **R14. Comando de operador seguro.** O comando artisan da D5-A tem `--dry-run`, que lista o que seria removido ou bloqueado **sem gravar nada**. Um checklist curto, em `docs/`, orienta o pedido por e-mail: confirmar a identidade respondendo do e-mail cadastrado, rodar o dry-run, executar, responder ao titular.
 - **R15. A política diz a verdade sobre "anonimizar".** `privacidade.php` descreve o que é apagado, o que fica para os outros (despesas, parcelas e acertos; comprovantes conforme a D4; nomes em fechamentos conforme a D3), que para os membros do grupo o contexto ainda pode permitir deduzir quem era (§2.9) e por quanto tempo ficam logs e backups. O canal de log de produção e o prazo dos backups do cPanel são **conferidos antes de escrever o texto**. A redação é minha; a decisão jurídica é sua, como na D4.
-- **R16. Teste de varredura de resíduos.** Um teste semeia um usuário com e-mail, nome, Pix, WhatsApp e `google_id` distintivos em todas as tabelas e colunas JSON em que aparecem (inclusive snapshots e notificações), exclui a conta e procura essas strings no banco: só podem sobrar as exceções declaradas (D3 e D4). Uma convenção em `docs/sdd/06-context-backend.md` manda toda tabela ou JSON que copie nome, e-mail, Pix ou WhatsApp de usuário entrar na lista do serviço de anonimização. A Constitution **não** é editada.
+- **R16. Teste de varredura de resíduos.** Um teste semeia um usuário com e-mail, nome, Pix, WhatsApp e `google_id` distintivos em todas as tabelas e colunas JSON em que aparecem (inclusive snapshots e notificações), exclui a conta e procura essas strings no banco: só podem sobrar as exceções declaradas (D3 e D4). Uma convenção em `docs/sdd/06-context-backend.md` manda toda tabela ou JSON que copie nome, e-mail, Pix ou WhatsApp de usuário entrar na lista do serviço de anonimização. A Constitution **não** é editada. Desde a v1.3 a varredura também semeia **descrição de lançamento privado** e a **observação do adiantamento** (esta última é exceção declarada, R17).
+
+**"Meus gastos" e adiantamento (R17, nova na v1.3):**
+
+- **R17. A exclusão apaga "Meus gastos" e preserva o adiantamento.** Na exclusão definitiva, dentro da mesma transação da R2, o serviço chama `PersonalSpendingPurger::forUser` e apaga os lançamentos privados (inclusive os excluídos logicamente) e as classificações da pessoa; as contagens entram no relato do comando de operador (R14) e no `--dry-run`. Os registros de `ex_quota_prepayments` **ficam**, como as parcelas: pertencem também à outra parte, e o comprovante e a observação seguem a D4. A desativação **não** toca nessas tabelas. O teste `test_nothing_in_the_application_calls_the_purger_yet` é atualizado para o novo chamador. (Decisão D9.)
 
 **Desativar (RD1 a RD8):**
 
@@ -191,6 +218,7 @@ O `jwt.auth` é o middleware do pacote Tymon (`backend/app/Http/Kernel.php:69`),
 | **D6** | O que os outros membros veem de uma conta desativada | **A.** nada muda: nome, foto e lugar nas despesas como antes. **B.** um selo "desativada" ao lado do nome nas telas do grupo. | **A** | A desativação é uma pausa pessoal e reversível; o selo cria uma tela nova e expõe um estado privado. O custo da A é o credor desativado parecer ativo (D7), mitigado pelo aviso ao desativar. A B fica como melhoria futura. |
 | **D7** | Credor que desativa com parcelas a receber ou fixa ativa (RD5) | **A.** avisar no diálogo e permitir. **B.** bloquear, como na saída de grupo. **C.** permitir e liberar outro membro a confirmar enquanto ela estiver desativada. | **A** | É pausa reversível e ela pode voltar a qualquer hora; bloquear a transformaria numa saída de grupo disfarçada, e a C muda uma regra de dinheiro (só o credor confirma). O custo: parcelas ficam sem confirmação até ela reativar. |
 | **D8** | Prazo máximo de uma conta desativada | **A.** sem prazo. **B.** exclusão automática depois de N meses. | **A** | A B exige agendador (hoje não existe, §2.8) e uma decisão de política de privacidade sobre N. Quem quiser o fim dos dados usa "Excluir definitivamente". Reabrir se a base de contas desativadas crescer. |
+| **D9** | O que acontece com "Meus gastos" (lançamentos privados e classificações) da conta excluída, e com o adiantamento de parcela (v1.3) | **A.** apagar "Meus gastos" com o `PersonalSpendingPurger` e manter o adiantamento (R17). **B.** manter tudo anonimizado, como as despesas de grupo. **C.** apagar também o adiantamento que ela enviou. | **A** | "Meus gastos" é só dela e tem texto livre (a descrição), então mantê-lo sob o rótulo "Conta excluída" não serve a ninguém e deixa dado pessoal; o purger foi feito para isso e é contável. O adiantamento é registro financeiro da outra parte, como a parcela; apagá-lo (C) mudaria o saldo de um credor. O hard delete de "Meus gastos" cai no aval já dado em R4 (`00-constitution.md` §1.5), mas é a decisão que você confirma ao aprovar esta versão. |
 
 ### 3.5 Falhas e consistência
 
@@ -293,11 +321,18 @@ Quem conhece o contexto de uma despesa ainda pode deduzir que era você.
 
 - **CA-32.** Depois da exclusão, as notificações das outras pessoas, nos grupos em que ela foi membro, não têm o nome antigo em `data.actorName`, `debtorName` nem `paidByName`; passam a ter o rótulo da R1.
 - **CA-33.** Duas contas excluídas têm rótulos distintos (`Conta excluída #<id>` com ids diferentes), inclusive no mesmo grupo e nos fechamentos já selados (D3-B).
-- **CA-34.** A varredura de resíduos (R16) semeia e-mail, nome, Pix, WhatsApp e `google_id` distintos em todas as tabelas e colunas JSON, exclui a conta e **não encontra** nenhum deles, exceto o que as D3 e D4 declaram.
+- **CA-34.** A varredura de resíduos (R16) semeia e-mail, nome, Pix, WhatsApp, `google_id` e a descrição de um lançamento privado, distintos, em todas as tabelas e colunas JSON, exclui a conta e **não encontra** nenhum deles, exceto o que as D3, D4 e R17 declaram (nomes em snapshots conforme a D3, comprovantes e observações conforme a D4, observação do adiantamento conforme a R17).
 - **CA-35.** O e-mail de aviso sai **uma vez** na desativação e **uma vez** na exclusão, para o endereço de antes da anonimização; a falha do envio não desfaz a operação e vira log sem e-mail nem nome.
 - **CA-36.** `--dry-run` não altera nenhuma linha (as contagens por tabela são iguais antes e depois) e lista o que seria removido ou bloqueado; o checklist do operador existe em `docs/`.
 - **CA-37.** `site/src/legal/privacidade.php` descreve o que a exclusão apaga, o que fica para os outros, a limitação do contexto (§2.9) e o prazo de logs e backups conferido em produção.
 - **CA-38.** A convenção da R16 está em `docs/sdd/06-context-backend.md`, e a Constitution **não** foi editada.
+
+### 5.6 "Meus gastos" e adiantamento (novo na v1.3)
+
+- **CA-39.** Depois da exclusão, a conta não tem linhas em `ex_personal_expenses` (inclusive as excluídas logicamente) nem em `ex_expense_classifications`; os de **outras** pessoas ficam iguais (contagem antes e depois).
+- **CA-40.** Os registros de `ex_quota_prepayments` em que ela é devedora, credora ou quem enviou **continuam** com os mesmos ids, valores, `proof_path` e `note`; a contagem é a mesma antes e depois.
+- **CA-41.** A exclusão que bloqueia (CA-4) **não** apaga "Meus gastos": o purger roda na mesma transação e é desfeito junto. O `--dry-run` (R14) mostra as contagens de "Meus gastos" que seriam apagadas.
+- **CA-42.** `PersonalSpendingPurgerTest::test_nothing_in_the_application_calls_the_purger_yet` é substituído por um teste que garante que **só** o serviço de exclusão chama o purger. A desativação não o chama.
 
 ## 6. Fora de escopo desta feature
 
