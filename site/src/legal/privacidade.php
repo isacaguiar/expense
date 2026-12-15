@@ -62,6 +62,12 @@ declare(strict_types=1);
       ao necessário para a funcionalidade.
     </p>
     <p>
+      O seu Pix e o seu WhatsApp são visíveis aos membros dos grupos em que você está. No seu
+      perfil, você pode desligar essa exibição; o e-mail e a foto não fazem parte dessa opção.
+      Mesmo com a opção desligada, quem divide um grupo com você consegue gerar um código de
+      pagamento Pix para você, e esse código contém a sua chave.
+    </p>
+    <p>
       Se — e somente se — você aceitar a medição de uso, os dados descritos no item 2 são tratados
       pelo <strong>Google</strong> (Google Analytics), que atua como operador desses dados e pode
       processá-los fora do Brasil. Nenhum dado de conta, grupo, despesa ou pagamento é enviado ao
