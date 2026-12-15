@@ -2,7 +2,7 @@
 
 > Formato igual ao usado no SDD geral — ver `docs/sdd/03-tasks.md` para a definição completa do formato e a regra de atomicidade ("se a descrição tem 'e' ligando duas entregas independentes, é duas tasks").
 
-Versão: 1.0 · Criado em: 20261214 · Status: aguardando aprovação
+Versão: 1.0 · Criado em: 20261214 · Status: aprovado pelo usuário em 2026-12-14
 
 Numeração: começa em 842 porque a pasta `20261214-painel-unificado-meus-grupos` (ainda não versionada) já usa até a TASK-841.
 
@@ -10,13 +10,13 @@ Branch única `feature/20261214-slogan-e-meus-gastos-no-site`, um PR contra `dev
 
 | ID | Título | Tipo | Plan ref | Gate humano | Status |
 |---|---|---|---|---|---|
-| TASK-842 | Trocar `tagline` e `description` do site e exibir o slogan como eyebrow da home | infra | plan.md §1 | nenhum | Pendente |
-| TASK-843 | Acrescentar o subtítulo "Sozinho ou em grupo" e a seção `#meus-gastos` à home | infra | plan.md §2 | nenhum | Pendente |
-| TASK-844 | Acrescentar o Meus gastos a Recursos, Manual e plano Gratuito | infra | plan.md §3 | nenhum | Pendente |
-| TASK-845 | Trocar os textos padrão do painel de marca do login e o teste | frontend | plan.md §1 | nenhum | Pendente |
-| TASK-846 | Registrar a fase 2 do site no backlog | doc | plan.md §5 | nenhum | Pendente |
-| TASK-847 | Acrescentar "Gastos pessoais" à Política de Privacidade | doc | plan.md §4 | antes do merge | Pendente |
-| TASK-848 | Validar, rodar o `pr-readiness-checker` e abrir o PR | infra | plan.md §6 | antes do merge | Pendente |
+| TASK-842 | Trocar `tagline` e `description` do site e exibir o slogan como eyebrow da home | infra | plan.md §1 | nenhum | Concluída |
+| TASK-843 | Acrescentar o subtítulo "Sozinho ou em grupo" e a seção `#meus-gastos` à home | infra | plan.md §2 | nenhum | Concluída |
+| TASK-844 | Acrescentar o Meus gastos a Recursos, Manual e plano Gratuito | infra | plan.md §3 | nenhum | Concluída |
+| TASK-845 | Trocar os textos padrão do painel de marca do login e o teste | frontend | plan.md §1 | nenhum | Concluída |
+| TASK-846 | Registrar a fase 2 do site no backlog | doc | plan.md §5 | nenhum | Concluída |
+| TASK-847 | Acrescentar "Gastos pessoais" à Política de Privacidade | doc | plan.md §4 | antes do merge | Concluída |
+| TASK-848 | Validar, rodar o `pr-readiness-checker` e abrir o PR | infra | plan.md §6 | antes do merge | Concluída |
 
 ## Critérios de aceite
 
