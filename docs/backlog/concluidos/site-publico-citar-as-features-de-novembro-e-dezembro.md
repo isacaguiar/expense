@@ -4,7 +4,7 @@ ID: 192
 Origem: docs/feature/concluidas/202612/20261214-slogan-e-meus-gastos-no-site/specify.md §3 (fase 2)
 Criado em: 2026-12-14
 Prioridade: BAIXA
-Status: Promovido para TASK-849
+Status: Concluído (TASK-849 a TASK-856)
 
 ## Descrição
 A fase 1 (feature `20261214-slogan-e-meus-gastos-no-site`) levou o slogan e o Meus gastos ao site. Ficaram de fora as demais features entregues desde a última revisão do site (2026-11-13), todas com texto de usuário já definido na feature de origem. Cada uma deve entrar só com o que o app faz hoje (regra "nada aspiracional" de `site/public/recursos.php`):
@@ -27,3 +27,9 @@ Também fora desta fase: o cartão "Relatórios inteligentes" da home usa um tex
 O site é a vitrine e a base de busca; o produto já faz bem mais do que ele diz. A Política de Privacidade, em particular, deve refletir a opção de ocultar Pix e WhatsApp, que muda o que os membros veem uns dos outros.
 
 Tipo sugerido: doc
+
+## Resolução
+Concluído em: 2026-12-14
+Feature: docs/feature/concluidas/202612/20261214-site-cita-features-nov-dez/   (a pasta migra para lá quando o PR da feature mergeia em `dev` — `ADR-009`)
+Tasks: TASK-849, TASK-850, TASK-851, TASK-852, TASK-853, TASK-854, TASK-855, TASK-856
+PRs: a preencher na TASK-856, quando o PR for aberto

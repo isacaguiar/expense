@@ -1,6 +1,6 @@
 # Specify — Site cita as features de novembro e dezembro
 
-> Feature: fazer o site público (Recursos, Manual, Política de Privacidade e o cartão da home) e o manual do app (`MANUAL.md`, `docs/manual/manual.html`, `MANUAL.pdf`) dizerem o que o app já faz depois das features de novembro e dezembro. É a fase 2 da feature `docs/feature/concluidas/202612/20261214-slogan-e-meus-gastos-no-site/`, promovida do item 192 do backlog (`docs/backlog/site-publico-citar-as-features-de-novembro-e-dezembro.md`) por ele em 2026-12-14, com o escopo **inteiro do item, em uma feature só**.
+> Feature: fazer o site público (Recursos, Manual, Política de Privacidade e o cartão da home) e o manual do app (`MANUAL.md`, `docs/manual/manual.html`, `MANUAL.pdf`) dizerem o que o app já faz depois das features de novembro e dezembro. É a fase 2 da feature `docs/feature/concluidas/202612/20261214-slogan-e-meus-gastos-no-site/`, promovida do item 192 do backlog (`docs/backlog/concluidos/site-publico-citar-as-features-de-novembro-e-dezembro.md`) por ele em 2026-12-14, com o escopo **inteiro do item, em uma feature só**.
 
 Versão: 1.0 · Criado em: 20261214 · Status: aprovado pelo usuário em 2026-12-14
 
