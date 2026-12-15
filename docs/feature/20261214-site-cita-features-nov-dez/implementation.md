@@ -8,7 +8,8 @@ Versão: 1.0 · Criado em: 20261214
 
 ## 1. Desvios do fluxo padrão (se houver)
 
-<Deixe vazio/apague esta seção se a feature segue `04-implementation.md` sem exceção.>
+- Execução no modo nativo, uma task por commit na branch `feature/20261214-site-cita-features-nov-dez`; só texto e o PDF do manual, sem `vitest` nem `phpunit`.
+- As duas tasks da Política de Privacidade (853 e 854) vão em commits separados e exclusivos do arquivo legal.
 
 ## 2. Log de implementação
 
@@ -16,4 +17,4 @@ Preenchido conforme as tasks de `tasks.md` são executadas. Uma linha por task. 
 
 | Task ID | Status | Data | Responsável | Comandos executados / resultado | Observações |
 |---|---|---|---|---|---|
-| — | — | — | — | — | (nenhuma task executada ainda) |
+| TASK-849 | Concluída | 20261214 | Claude | `php -l` em `recursos.php` e `index.php`: sem erro; `grep -ri inteligentes site`: vazio. Conferência no código: bloqueios de saída em `MemberExitBlockers` (credor com parcela em aberto, fixa ativa) e quem pode chamar em `GroupMemberController::destroy` (self ou criador, 403); aviso ao removido em `Notifier` (`group_member_removed`); avisos de vínculo em `Notifier::paymentResponsibleAssigned` (ao indicado) e `paymentResponsibleSelfDeclared` (ao devedor, que remove em "Quem paga por mim"); `ProofViewerDialog` (modal); alerta "Sua chave Pix não está em um formato válido" em `Profile.tsx:352`; texto da opção de contato em `Profile.tsx:412-416`; "O ciclo fechou e ainda falta acertar" no aviso | Correção de redação: a 1ª frase de "Quem paga por você" dizia que só quem foi indicado é avisado; o código avisa os dois lados, e o texto foi ajustado |

@@ -7,7 +7,7 @@ $config = require __DIR__ . '/../src/config.php';
 
 $pageTitle = 'Recursos — ' . $config['brand_name'];
 $pageDescription = 'Grupos, despesas fixas e parceladas, divisão entre pagadores, '
-    . 'fechamento de ciclo, acerto de contas, cobrança via Pix e controle dos seus gastos.';
+    . 'fechamento de ciclo, adiantamento de parcela, acerto de contas, cobrança via Pix e controle dos seus gastos.';
 $pagePath = '/recursos.php';
 
 /*
@@ -22,6 +22,7 @@ $blocks = [
             ['icon' => 'users', 'title' => 'Grupos para cada contexto', 'text' => 'Uma república, a família, a viagem com os amigos. Cada grupo tem os seus participantes e as suas despesas, sem se misturar.'],
             ['icon' => 'user-plus', 'title' => 'Convite por e-mail', 'text' => 'Convide alguém pelo e-mail. A pessoa só entra no grupo depois de aceitar o convite, e quem ainda não tem conta recebe um link para definir a própria senha.'],
             ['icon' => 'settings', 'title' => 'Dia de fechamento por grupo', 'text' => 'Cada grupo define em que dia do mês o ciclo fecha, para bater com o calendário real das contas.'],
+            ['icon' => 'users', 'title' => 'Sair ou remover alguém', 'text' => 'Você pode sair de um grupo, e quem criou o grupo pode remover um membro. As despesas já lançadas continuam no histórico. Não dá para sair enquanto você for o credor de uma parcela em aberto ou participar de uma despesa fixa ativa. Quem é removido por outra pessoa recebe um aviso.'],
         ],
     ],
     [
@@ -36,7 +37,8 @@ $blocks = [
         'title' => 'Fechar o mês e acertar as contas',
         'items' => [
             ['icon' => 'pie-chart', 'title' => 'Saldo por pessoa', 'text' => 'Quem deve, quanto e para quem. O cálculo é refeito a cada mudança, sem planilha paralela.'],
-            ['icon' => 'check-circle', 'title' => 'Fechamento de ciclo', 'text' => 'No fim da competência o ciclo fecha e vira histórico. O que ficou em aberto continua visível até ser acertado.'],
+            ['icon' => 'check-circle', 'title' => 'Fechamento de ciclo', 'text' => 'No fim da competência o ciclo fecha e vira histórico. O que ficou em aberto continua visível até ser acertado. O aviso de ciclo fechado diz quem ainda falta acertar e a quem, e as despesas em aberto aparecem primeiro nas listas.'],
+            ['icon' => 'calculator', 'title' => 'Adiantar uma parcela', 'text' => 'Quem deve pode pagar a sua parte de uma parcela que o credor já registrou como paga, antes de o ciclo fechar. O credor aceita ou recusa, e a parte aceita desconta do acerto.'],
             ['icon' => 'bar-chart', 'title' => 'Histórico e relatórios', 'text' => 'Ciclos anteriores ficam consultáveis mês a mês, com o que foi gasto e como ficou o acerto.'],
         ],
     ],
@@ -45,14 +47,16 @@ $blocks = [
         'items' => [
             ['icon' => 'pie-chart', 'title' => 'Total e categorias', 'text' => 'Veja o total do mês e quanto foi para Alimentação, Moradia, Transporte, Saúde, Lazer e Outros.'],
             ['icon' => 'layers', 'title' => 'Gastos só seus', 'text' => 'Lance o que você pagou sozinho: à vista, parcelado ou fixo, como o aluguel que se repete todo mês.'],
-            ['icon' => 'users', 'title' => 'As suas cotas entram sozinhas', 'text' => 'Se você divide despesas em grupos, a sua parte aparece aqui sem digitar de novo.'],
+            ['icon' => 'users', 'title' => 'As suas cotas entram sozinhas', 'text' => 'Se você divide despesas em grupos, a sua parte aparece aqui sem digitar de novo. Quem lança a despesa do grupo pode sugerir a categoria; você vê a sugestão aqui e troca só a sua.'],
         ],
     ],
     [
         'title' => 'Cobrar sem constrangimento',
         'items' => [
-            ['icon' => 'dollar', 'title' => 'Pix com QR Code', 'text' => 'Cadastre a sua chave e o sistema gera o QR Code e o copia-e-cola com o valor certo. O pagamento acontece direto entre as pessoas, pelos bancos delas.'],
-            ['icon' => 'credit-card', 'title' => 'Comprovante anexado', 'text' => 'Quem paga anexa o comprovante, e ele fica guardado junto da despesa — acabou o print perdido no chat.'],
+            ['icon' => 'dollar', 'title' => 'Pix com QR Code', 'text' => 'Cadastre a sua chave (CPF, CNPJ, celular, e-mail ou chave aleatória), com máscara e aviso quando ela é inválida. O sistema gera o QR Code e o copia-e-cola com o valor certo. O pagamento acontece direto entre as pessoas, pelos bancos delas.'],
+            ['icon' => 'credit-card', 'title' => 'Comprovante com histórico', 'text' => 'Quem paga anexa o comprovante, e ele fica guardado junto da despesa e abre num modal, sem sair da tela. Se for substituído ou retirado, vai para um histórico e não se perde. O credor pode recusar informando o motivo.'],
+            ['icon' => 'users', 'title' => 'Quem paga por você', 'text' => 'Indique quem pode pagar por você, ou declare-se responsável por outra pessoa. As pessoas envolvidas são avisadas, e o devedor pode remover o vínculo em Quem paga por mim. O comprovante de quem paga por outra pessoa fica aguardando o aceite do credor.'],
+            ['icon' => 'shield', 'title' => 'Contato sob o seu controle', 'text' => 'Você escolhe se o seu Pix e o seu WhatsApp aparecem para os membros dos seus grupos. Com a opção desligada, quem divide um grupo com você ainda consegue gerar um código de pagamento para você, e esse código contém a sua chave.'],
             ['icon' => 'bell', 'title' => 'Avisos de pagamento', 'text' => 'Notificação no app quando alguém lança despesa, paga ou confirma um acerto. Por WhatsApp, para quem optar por receber.'],
         ],
     ],
