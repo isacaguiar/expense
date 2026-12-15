@@ -23,7 +23,7 @@ describe('sanitizePath', () => {
   });
 
   it('não mexe em rota sem ID nem query', () => {
-    expect(sanitizePath('/meus-grupos')).toBe('/meus-grupos');
+    expect(sanitizePath('/painel')).toBe('/painel');
   });
 
   it('normaliza ID no fim do caminho', () => {

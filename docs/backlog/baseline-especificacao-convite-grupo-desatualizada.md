@@ -1,6 +1,6 @@
 # `01-specify.md` §3.2 descreve o convite de grupo com token errado
 
-ID: 056
+ID: 057
 Origem: docs/feature/20260921-convite-e-recuperacao-senha-link-dominio-errado/specify.md §1.3
 Criado em: 2026-09-21
 Prioridade: BAIXA

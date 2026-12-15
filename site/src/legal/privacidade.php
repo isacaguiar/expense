@@ -20,6 +20,7 @@ declare(strict_types=1);
     <ul>
       <li><strong>Dados de conta:</strong> nome, e-mail e senha (ou identificador de login social, quando aplicável).</li>
       <li><strong>Dados de grupos e despesas:</strong> grupos que você cria ou participa, despesas lançadas, parcelas, categorias e participantes.</li>
+      <li><strong>Gastos pessoais:</strong> lançamentos que você registra no Meus gastos fora de qualquer grupo (descrição, data, valor e categoria) e as categorias que você escolhe para as suas cotas nos grupos. Só você tem acesso a esses dados; os demais membros e os administradores dos grupos não os veem.</li>
       <li><strong>Dados de pagamento:</strong> informações necessárias para gerar cobranças via Pix e comprovantes de pagamento anexados por você.</li>
       <li><strong>Dados técnicos:</strong> registros de acesso e uso básicos, necessários para segurança e funcionamento do serviço.</li>
       <li>
@@ -61,6 +62,12 @@ declare(strict_types=1);
       ao necessário para a funcionalidade.
     </p>
     <p>
+      O seu Pix e o seu WhatsApp são visíveis aos membros dos grupos em que você está. No seu
+      perfil, você pode desligar essa exibição; o e-mail e a foto não fazem parte dessa opção.
+      Mesmo com a opção desligada, quem divide um grupo com você consegue gerar um código de
+      pagamento Pix para você, e esse código contém a sua chave.
+    </p>
+    <p>
       Se — e somente se — você aceitar a medição de uso, os dados descritos no item 2 são tratados
       pelo <strong>Google</strong> (Google Analytics), que atua como operador desses dados e pode
       processá-los fora do Brasil. Nenhum dado de conta, grupo, despesa ou pagamento é enviado ao
@@ -74,6 +81,11 @@ declare(strict_types=1);
       Mantemos seus dados enquanto sua conta estiver ativa. Registros de negócio excluídos (grupos,
       despesas) são marcados como removidos e deixam de aparecer no aplicativo. Solicitações de
       exclusão definitiva de conta ou dados pessoais podem ser feitas pelo contato abaixo.
+    </p>
+    <p>
+      Comprovantes de pagamento substituídos ou retirados de um acerto não são apagados: ficam
+      em um histórico visível ao credor, ao devedor e a quem os enviou, enquanto o grupo e a
+      sua conta existirem.
     </p>
   </section>
 

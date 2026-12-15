@@ -4,7 +4,7 @@ ID: 088
 Origem: docs/feature/concluidas/202610/20261010-painel-financeiro-pessoal/plan.md §9 e tasks.md (TASK-425); `frontend/src/components/GroupGrossDebtsPanel.tsx` (`markInformed`, botão com `aria-label` "Informar pagamento de … para …")
 Criado em: 2026-10-22
 Prioridade: BAIXA
-Status: Aberto
+Status: Fechado como obsoleto (o botão saiu com o `GroupGrossDebtsPanel`)
 
 ## Descrição
 Na linha expansível de cada grupo em "Meus grupos" (`/meus-grupos`), cada par credor → devedor tem um botão **"Informar pagamento"**. O clique só executa `markInformed`, que adiciona a chave `"{credorId}-{devedorId}"` a um `Set` guardado em `useState` (`informedKeys`) e troca o botão por um chip verde **"Informado"**. Não chama a API, não notifica o credor e não grava nada. O estado some ao recarregar a página e é zerado ao trocar de ciclo.
@@ -37,3 +37,11 @@ A fechar no specify.
 Relacionado: 089 (outro resto de tela/rota que o Painel deixou para trás).
 
 Tipo sugerido: frontend
+
+## Resolução
+Concluído em: 2026-12-15
+Feature: nenhuma própria. Fechado como obsoleto por decisão dele ("faça tudo isso", com a recomendação do assistente): o assunto deixou de existir na feature `docs/feature/concluidas/202612/20261214-painel-unificado-meus-grupos/` (PR #360), que removeu o `GroupGrossDebtsPanel` e, com ele, o botão "Informar pagamento" e o chip "Informado".
+Resultado: o desfecho equivale à opção A da D1 (remover o botão e o chip), por inteiro e não só o botão. A D2 (ícone de Pix da linha) também perdeu o objeto: a árvore de dívidas brutas não existe mais no web. A regra R1 passa a valer por construção: nenhuma tela mostra "pagamento informado" que não tenha sido gravado.
+Tasks: TASK-834 (remoção de `GroupGrossDebtsPanel`, `useGroupGrossDebts` e dos testes).
+Ficou fora, em outro item: o endpoint `GET /groups/{id}/gross-debts` e seus testes seguem no backend sem consumidor no web (item 193).
+PRs: ver o PR que moveu este arquivo para `concluidos/`.

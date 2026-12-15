@@ -35,6 +35,21 @@ Critério de prioridade: **ALTA** = risco/custo cresce com o tempo (segurança, 
 
 O `ID` é só numérico e sequencial (não reaproveita número de item removido/promovido), diferente do `TASK-0xx` — existe só para referenciar um item do backlog de forma curta antes dele virar task.
 
+## Board no GitHub
+
+Os itens abertos são espelhados no projeto "Expense" (`https://github.com/users/isacaguiar/projects/2`), uma issue por item (`[BL-<ID>] título`, label `backlog`). **O arquivo `.md` é a fonte da verdade**: o board é só uma vista, então não edite título, prioridade ou conteúdo nele. Regra e mapeamento dos campos: `docs/sdd/decisions/ADR-012-backlog-espelhado-no-board-do-github.md`.
+
+Depois de um PR que crie, promova ou conclua itens, rode (precisa de `gh` com os escopos `repo` e `project`):
+
+```
+node scripts/sync-backlog-board.mjs          # simulação: lista o que faria
+node scripts/sync-backlog-board.mjs --apply  # grava no GitHub
+```
+
+O script é idempotente e falha se dois arquivos tiverem o mesmo `ID`.
+
+Cuidados: rode de um checkout **atualizado de `dev`**, porque o script lê o `docs/backlog/` do diretório onde está (um checkout velho não vê um item novo nem um fechamento recente). Não rode duas vezes ao mesmo tempo: as duas listam as issues no início e podem criar a mesma issue duas vezes; confira antes se há um `sync-backlog-board.mjs --apply` em andamento. O `--apply` escreve em issues de repositório público, então só com a aprovação do usuário.
+
 ## Índice
 
 | ID | Arquivo | Título | Origem | Criado em | Prioridade | Status |
@@ -85,7 +100,6 @@ O `ID` é só numérico e sequencial (não reaproveita número de item removido/
 | 079 | [limites-de-entrada-do-rateio-gerado-pelo-servidor.md](limites-de-entrada-do-rateio-gerado-pelo-servidor.md) | Limites de entrada que o rateio gerado pelo servidor ainda não impõe: data mínima, `total_value`, tetos de `quotas` e `installments` | rateio-parcelas-no-backend (TASK-403) | 2026-10-09 | BAIXA | Aberto |
 | 082 | [accept-invite-limpar-timer-do-redirecionamento.md](accept-invite-limpar-timer-do-redirecionamento.md) | `AcceptInvitePage` não cancela o redirecionamento de 2s quando a página sai da tela: guardar o id do `setTimeout` e limpá-lo no cleanup. Proposta 2 do item 081 | estabilizar-teste-accept-invite (item 081) | 2026-10-21 | BAIXA | Aberto |
 | 087 | [gross-debts-pagador-nulo-sem-checagem.md](gross-debts-pagador-nulo-sem-checagem.md) | `grossDebts` usa `$expense->payer` sem checar nulo. Latente: vira `500` quando a exclusão de conta (072) deixar despesa sem pagador | painel-financeiro-pessoal (TASK-425) | 2026-10-22 | BAIXA | Aberto |
-| 088 | [informar-pagamento-botao-so-visual-destino.md](informar-pagamento-botao-so-visual-destino.md) | Botão "Informar pagamento" do `GroupGrossDebtsPanel` é só visual (estado local, não chama a API nem avisa o credor): definir o destino depois do Painel | painel-financeiro-pessoal (TASK-425) | 2026-10-22 | BAIXA | Aberto |
 | 089 | [api-dashboard-stub-e-codigo-morto.md](api-dashboard-stub-e-codigo-morto.md) | `GET /api/dashboard` é um stub com nome enganoso, e `Navbar.tsx` e `InternalLayout.tsx` são código morto | painel-financeiro-pessoal (TASK-425) | 2026-10-22 | BAIXA | Aberto |
 | 090 | [acoes-de-pagamento-identificam-o-ciclo-por-cycles-ago.md](acoes-de-pagamento-identificam-o-ciclo-por-cycles-ago.md) | `pay`, `unpay` e `settlements/confirm` identificam o ciclo por `cycles_ago` (relativo a "agora"), sem teto nem conferência: na virada do ciclo a ação pode cair na competência errada | painel-financeiro-pessoal (TASK-414, achado S5) | 2026-10-22 | BAIXA | Aberto |
 | 091 | [contato-do-credor-no-overview-e-pix-por-email.md](contato-do-credor-no-overview-e-pix-por-email.md) | Minimizar o contato do credor no `/me/overview` e trocar o lookup de `GET /pix/generate` de e-mail para `user_id` (hoje 403 × 404 revela se um e-mail existe) | painel-financeiro-pessoal (TASK-414, achado S6 e D11) | 2026-10-22 | BAIXA | Aberto |
@@ -164,6 +178,8 @@ O `ID` é só numérico e sequencial (não reaproveita número de item removido/
 | 189 | [membro-desativado-selo-e-confirmacao-por-outro-membro.md](membro-desativado-selo-e-confirmacao-por-outro-membro.md) | Conta desativada: selo "desativada" no grupo e confirmação das parcelas do credor por outro membro (D6-B e D7-C da 072); muda regra de dinheiro | feature 20261116-exclusao-de-conta (D6-B, D7-C, RK10) | 2026-11-16 | BAIXA | Aberto |
 | 190 | [exclusao-de-conta-com-confirmacao-por-email-e-pedido-publico.md](exclusao-de-conta-com-confirmacao-por-email-e-pedido-publico.md) | Código por e-mail na confirmação da exclusão (D1-B) e formulário público no site com exclusão automática (D5-B). Reabrir junto do 074 | feature 20261116-exclusao-de-conta (D1-B, D5-B) | 2026-11-16 | MEDIA | Aberto |
 | 191 | [logs-de-login-e-logout-gravam-o-email.md](logs-de-login-e-logout-gravam-o-email.md) | `AuthController` e `InvitationController` gravam o e-mail em log (`:21`, `:31`, `:37`, `:47`, `:74`, `:96`); o canal efetivo de produção não foi conferido e a exclusão de conta não limpa logs | feature 20261116-exclusao-de-conta (RK6) | 2026-11-16 | BAIXA | Aberto |
+| 193 | [gross-debts-sem-consumidor-no-web-remover-ou-usar-no-app.md](gross-debts-sem-consumidor-no-web-remover-ou-usar-no-app.md) | `GET /groups/{id}/expenses/gross-debts` ficou sem consumidor no web (a árvore de dívidas brutas saiu com o Painel unificado): remover a rota, o método e 12 testes dedicados (reapontando 4 sondas de privacidade) ou usá-la no app Flutter. O item 088 perdeu o objeto e o 087 fecha junto se a rota sair | feature 20261214-painel-unificado-meus-grupos (specify §2.4, A7) | 2026-12-14 | MEDIA | Aberto |
+| 194 | [painel-formatdaymonth-duplicado-e-clique-duplo-em-excluir-grupo.md](painel-formatdaymonth-duplicado-e-clique-duplo-em-excluir-grupo.md) | Painel unificado: `formatDayMonth` ainda tem cópia local em `PendingCyclesList` e `CycleClosingAlert`, e o clique duplo em "Excluir grupo" manda dois `DELETE` (paridade com o antigo `Dashboard`) | feature 20261214-painel-unificado-meus-grupos (TASK-823, TASK-829, TASK-836) | 2026-12-14 | BAIXA | Aberto |
 
 ## Itens concluídos
 
@@ -171,6 +187,8 @@ Itens cuja feature de promoção (`/promover-backlog`) já teve todas as tasks e
 
 | ID | Arquivo | Título | Resolvido em | Feature | Tasks |
 |---|---|---|---|---|---|
+| 088 | [concluidos/informar-pagamento-botao-so-visual-destino.md](concluidos/informar-pagamento-botao-so-visual-destino.md) | O botão "Informar pagamento" do `GroupGrossDebtsPanel` era só visual (estado local, não chamava a API nem avisava o credor); fechado como obsoleto porque o painel saiu | 2026-12-15 | obsoleto: removido com o `GroupGrossDebtsPanel` na feature `20261214-painel-unificado-meus-grupos` (PR #360) | TASK-834 |
+| 192 | [concluidos/site-publico-citar-as-features-de-novembro-e-dezembro.md](concluidos/site-publico-citar-as-features-de-novembro-e-dezembro.md) | Fase 2 do site público: adiantamento, histórico de comprovantes, "quem paga por você", saída de membro, chave Pix tipada, ocultar Pix e WhatsApp, categoria sugerida, Política de Privacidade e o manual do app | 2026-12-14 | 20261214-site-cita-features-nov-dez | TASK-849 … TASK-856 |
 | 183 | [concluidos/meus-gastos-tipo-de-despesa-e-exclusao-por-mes.md](concluidos/meus-gastos-tipo-de-despesa-e-exclusao-por-mes.md) | Meus gastos: tipo de despesa (À Vista, Parcelada, Fixa) no lançamento individual, selo do tipo na lista e exclusão por mês (Fixa encerra a partir do mês; Parcelada só no 1º mês); regra dos grupos intacta | 2026-12-13 | 20261213-meus-gastos-tipo-de-despesa | TASK-810 … TASK-820 |
 | 179 | [concluidos/pixkey-email-com-aspas-e-ancora-das-regex.md](concluidos/pixkey-email-com-aspas-e-ancora-das-regex.md) | `PixKey` aceitava e-mail com aspas ou caractere de controle (`filter_var`) e as regex com `$` aceitavam `\n` final; corrigido ainda na feature como TASK-765 | 2026-12-11 | feature 20261211-chave-pix-tipada-e-crc | TASK-765 |
 | 171 | [concluidos/categoria-sugerida-da-despesa.md](concluidos/categoria-sugerida-da-despesa.md) | Campo opcional de categoria sugerida no cadastro e na edição da despesa de grupo; em Meus gastos todos começam com ela e cada um troca só a sua visão (a escolha própria, inclusive em branco de propósito, vence a sugerida) | 2026-12-12 | feature 20261211-categoria-sugerida-da-despesa | TASK-766 a 780 |

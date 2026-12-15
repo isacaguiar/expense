@@ -6,7 +6,7 @@ require __DIR__ . '/../src/helpers.php';
 $config = require __DIR__ . '/../src/config.php';
 
 $pageTitle = 'Dividir despesas em grupo | ' . $config['brand_name'];
-$pageDescription = 'Divida despesas de viagens, da casa ou da república. Escolha quem participa de cada gasto, veja quem deve a quem e acerte as contas via Pix.';
+$pageDescription = 'Divida despesas de viagens, da casa ou da república e controle os seus próprios gastos. Veja quem deve a quem e acerte via Pix.';
 $pagePath = '/';
 $bodyClass = 'home-page';
 
@@ -18,8 +18,16 @@ $featureCards = [
     ['icon' => 'layers', 'title' => 'Despesas fixas e variáveis', 'text' => 'Cadastre contas mensais ou despesas eventuais em poucos segundos.'],
     ['icon' => 'calculator', 'title' => 'Divisão automática', 'text' => 'Escolha quem participa de cada despesa. O valor é dividido igualmente entre essas pessoas.'],
     ['icon' => 'dollar', 'title' => 'Saldos e pagamentos', 'text' => 'Veja quem pagou, quem deve e quem precisa receber de forma clara.'],
-    ['icon' => 'bar-chart', 'title' => 'Relatórios inteligentes', 'text' => 'Acompanhe o histórico e tenha relatórios simples e completos.'],
+    ['icon' => 'bar-chart', 'title' => 'Histórico e relatórios', 'text' => 'Consulte os ciclos anteriores mês a mês, com o que foi gasto e como ficou o acerto.'],
     ['icon' => 'smartphone', 'title' => 'Acerto via Pix', 'text' => 'Use o QR Code ou Pix Copia e Cola. A transferência acontece direto entre os participantes.'],
+];
+
+// Cada afirmação tem lastro nas features de Meus gastos arquivadas em
+// docs/feature/concluidas/202612/. Nada aspiracional.
+$spendingCards = [
+    ['icon' => 'pie-chart', 'title' => 'Total e categorias', 'text' => 'Veja o total do mês e quanto foi para Alimentação, Moradia, Transporte, Saúde, Lazer e Outros.'],
+    ['icon' => 'layers', 'title' => 'Gastos só seus', 'text' => 'Lance o que você pagou sozinho: à vista, parcelado ou fixo, como o aluguel que se repete todo mês.'],
+    ['icon' => 'users', 'title' => 'As suas cotas entram sozinhas', 'text' => 'Se você divide despesas em grupos, a sua parte aparece aqui sem digitar de novo.'],
 ];
 
 $steps = [
@@ -35,8 +43,9 @@ require __DIR__ . '/../src/templates/nav.php';
   <section class="hero">
     <div class="hero-inner">
       <div class="hero-copy">
+        <p class="hero-eyebrow"><?= e($config['tagline']) ?></p>
         <h1>Divida despesas em grupo <span class="accent">e saiba quem deve a quem</span></h1>
-        <p class="hero-lede">Registre quem pagou cada conta, escolha quem entra na divisão e veja quanto cada pessoa precisa pagar ou receber. Para viagens, contas da casa e repúblicas.</p>
+        <p class="hero-lede">Registre quem pagou cada conta, escolha quem entra na divisão e veja quanto cada pessoa precisa pagar ou receber. Para viagens, contas da casa e repúblicas. Sozinho ou em grupo.</p>
 
         <div class="hero-ctas">
           <a class="btn btn-primary" href="<?= e($config['app_signup_url']) ?>">
@@ -66,6 +75,27 @@ require __DIR__ . '/../src/templates/nav.php';
           <p>Bruno já pagou a parte dele. O acerto pode ser feito via Pix.</p>
         </div>
       </section>
+    </div>
+  </section>
+
+  <section class="section section-soft" id="meus-gastos" aria-labelledby="spending-title">
+    <div class="container">
+      <div class="section-head">
+        <h2 class="section-title" id="spending-title">Não tem grupo? <span class="accent">Controle o seu mês.</span></h2>
+        <p class="section-lede">O Meus gastos mostra quanto você gastou no mês e em quê. Só você vê.</p>
+      </div>
+      <div class="feature-grid">
+        <?php foreach ($spendingCards as $card) : ?>
+          <div class="feature-card">
+            <span class="icon-box"><?= icon($card['icon']) ?></span>
+            <h3><?= e($card['title']) ?></h3>
+            <p><?= e($card['text']) ?></p>
+          </div>
+        <?php endforeach; ?>
+      </div>
+      <p class="section-more">
+        <a href="<?= e($config['app_signup_url']) ?>">Criar conta grátis <?= icon('arrow-right') ?></a>
+      </p>
     </div>
   </section>
 

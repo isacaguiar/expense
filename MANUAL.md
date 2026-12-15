@@ -101,6 +101,9 @@ pagamento é registrado em nome dela e ela recebe um aviso. Não é possível
 registrar o pagamento de um mês que ainda não começou. Depois do **fechamento do
 ciclo**, o pagamento da compra não poderá mais ser alterado.
 
+O campo opcional **Categoria (sugerida)** diz a categoria da despesa. Cada
+participante vê a sugestão no **Meus gastos** e pode trocar a categoria só para si.
+
 ### Pagamentos
 ![Tela de pagamentos](docs/manual/images/07-pagamentos.jpg)
 Onde as contas são acertadas. Em **Despesas do ciclo**, o credor confirma o
@@ -113,10 +116,42 @@ Pix** (abre o QR Code / copia-e-cola do credor) e **Enviar comprovante** para
 registrar o pagamento; aqui a **foto é obrigatória** e a **descrição é opcional**.
 Reenviar o comprovante substitui a foto e a descrição anteriores.
 
+Também em **Pagamentos**, **Ver comprovante** abre a imagem num modal, sem sair da
+tela. Se o credor já registrou uma parcela como paga, quem deve usa **Adiantar
+minha parte** para pagar a sua parte antes de o ciclo fechar: o credor aceita ou
+recusa, a parte aceita desconta do acerto, e depois de aceita não pode ser
+desfeita. No acerto do ciclo fechado, o comprovante enviado por quem paga por
+outra pessoa fica **aguardando o aceite** do credor, que pode **Aceitar** ou
+**Recusar** (com **Motivo (opcional)**); recusado, o acerto volta a "a pagar", e
+quem enviou reenvia ou usa **Retirar comprovante**. O comprovante substituído ou
+retirado não se perde: vai para o **Histórico** do acerto, visível ao credor, ao
+devedor e a quem o enviou. Quem paga pelo devedor também pode acrescentar uma
+justificativa com foto ao comprovante do próprio devedor, sem mudar o estado do
+acerto. O aviso de ciclo fechado diz quem ainda falta acertar e a quem, e as
+despesas em aberto aparecem primeiro nas listas.
+
 ### Relatórios
 ![Histórico de ciclos fechados](docs/manual/images/08-relatorios.jpg)
 Histórico dos ciclos já fechados. Clique em um deles para rever os totais, as
 despesas e os saldos daquele período — agora com valores **definitivos**.
+
+### Meus gastos
+Visão **privada** do seu mês, no menu **Meus gastos**, que funciona mesmo sem
+grupo. Mostra o total do mês, quanto foi para cada categoria (Alimentação,
+Moradia, Transporte, Saúde, Lazer, Outros e "Categoria não informada") e a lista
+dos gastos, **por dia** ou **por categoria**. As cotas que você tem nas despesas
+dos grupos entram sozinhas; para um gasto só seu, use **Adicionar despesa** e
+escolha o tipo (**À Vista**, **Parcelada** ou **Fixa**). Só você vê os seus
+lançamentos e as suas categorias.
+
+### Participantes
+Em **Participantes**, **Sair do grupo** tira você do grupo, e quem criou o grupo
+pode **Remover** um membro (que recebe um aviso). A saída fica bloqueada enquanto
+a pessoa for credora de uma parcela em aberto ou participar de uma despesa fixa
+ativa; as despesas já lançadas continuam no histórico. **Quem paga por mim**
+permite escolher quem pode enviar o comprovante do seu acerto, e **Eu pago por…**
+permite que você se declare responsável por outra pessoa, sem o aceite dela; o
+devedor é avisado e pode remover o vínculo.
 
 ## Ciclo e tipos de despesa
 
@@ -131,7 +166,13 @@ daquele ciclo ficam congelados e passam a aparecer em Relatórios.
 
 1. **Ative sua conta** pelo link do convite, faça login e aceite o convite em
    **Meus Grupos**.
-2. Em **Configurações → Minha Conta**, cadastre sua **chave Pix** (para receber).
+2. Em **Configurações → Minha Conta**, cadastre sua **chave Pix** (para receber):
+   escolha o tipo (CPF, CNPJ, celular, e-mail ou chave aleatória), e a tela aplica
+   a máscara e avisa se o formato é inválido. A opção **Mostrar meu Pix e WhatsApp
+   aos membros dos meus grupos** vem ligada; desligada, o app deixa de mostrar os
+   dois aos membros (o e-mail e a foto continuam visíveis), mas qualquer pessoa dos
+   seus grupos ainda consegue gerar um código de pagamento Pix para você, e esse
+   código contém a sua chave.
 3. **Crie o grupo** e, em **Participantes**, convide as pessoas por e-mail. Cada
    pessoa só entra depois de **aceitar o convite** (vale 7 dias); os convites ainda
    sem resposta ficam em **Convites pendentes**, onde quem convidou, ou quem criou o
@@ -143,3 +184,5 @@ daquele ciclo ficam congelados e passam a aparecer em Relatórios.
 6. Em **Pagamentos**, o devedor paga por **Pix** e envia o comprovante; o credor
    **confirma** o recebimento.
 7. No fim do período, use **Fechar mês** e consulte depois em **Relatórios**.
+8. Para acompanhar o que você gasta, abra **Meus gastos**: o total do mês, por
+   categoria, mesmo que você não tenha grupo.

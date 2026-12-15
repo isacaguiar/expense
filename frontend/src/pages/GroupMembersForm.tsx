@@ -244,7 +244,7 @@ const GroupMembersForm: React.FC = () => {
     }
 
     if (self) {
-      navigate('/meus-grupos');
+      navigate('/painel');
       return;
     }
 
@@ -432,7 +432,7 @@ const GroupMembersForm: React.FC = () => {
                   </Button>
                   <Button
                     variant="outlined"
-                    onClick={() => navigate('/meus-grupos')}
+                    onClick={() => navigate('/painel')}
                   >
                     Voltar
                   </Button>

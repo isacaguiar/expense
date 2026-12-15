@@ -180,7 +180,7 @@ export default function RegisterPage() {
       setSession(data);
       // A conta só passa a existir aqui, depois do código confirmado — não no pré-cadastro.
       trackEvent('sign_up', { method: 'email' });
-      navigate('/meus-grupos');
+      navigate('/painel');
     } catch (err) {
       console.error('Falha na confirmação do código:', err);
       setCodeError('Não foi possível confirmar o código. Verifique sua conexão e tente novamente.');
