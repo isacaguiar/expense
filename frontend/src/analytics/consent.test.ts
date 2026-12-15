@@ -114,7 +114,7 @@ describe('consentimento e carga do Google Analytics', () => {
 
       initAnalytics();
       setConsent('granted');
-      trackPageView('/meus-grupos');
+      trackPageView('/painel');
       expect(paginasMedidas()).toHaveLength(1);
 
       setConsent('denied');
@@ -146,7 +146,7 @@ describe('consentimento e carga do Google Analytics', () => {
       expect(googleScripts()).toHaveLength(1);
       expect(isAnalyticsActive()).toBe(true);
 
-      trackPageView('/meus-grupos');
+      trackPageView('/painel');
       expect(paginasMedidas()).toHaveLength(1);
     });
   });

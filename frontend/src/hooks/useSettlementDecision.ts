@@ -36,8 +36,8 @@ function errorMessage(err: unknown): string {
 /**
  * O credor aceita (`POST .../settlements/accept`) ou recusa (`POST .../settlements/refuse`) o comprovante que
  * outra pessoa enviou pelo devedor, e quem enviou, ou o devedor, o exclui (`DELETE .../settlements/confirmation`,
- * o par na query). Todos levam o par (devedor e credor) e o `cycles_ago`, como `useConfirmSettlement`: sem ele o
- * backend assume o ciclo corrente. Uma ação por vez (`busy`); `onSuccess` recebe qual foi, para a tela avisar e
+ * o par na query). Todos levam o par (devedor e credor) e o `cycles_ago`, como o envio do comprovante do devedor
+ * (`Payments.tsx`): sem ele o backend assume o ciclo corrente. Uma ação por vez (`busy`); `onSuccess` recebe qual foi, para a tela avisar e
  * recarregar o ciclo.
  * docs/feature/concluidas/202611/20261110-quem-paga-se-declara-e-credor-recusa/plan.md §11.
  */

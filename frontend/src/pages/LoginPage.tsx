@@ -33,7 +33,7 @@ export default function LoginPage() {
           if (data.new_user === true) {
             trackEvent('sign_up', { method: 'google' });
           }
-          navigate('/meus-grupos');
+          navigate('/painel');
         })
         .catch(() => {
           setError('Não foi possível concluir o login com o Google. Tente novamente.');
@@ -77,7 +77,7 @@ export default function LoginPage() {
       localStorage.setItem('accessToken', data.access_token);
       localStorage.setItem('refreshToken', data.refresh_token);
 
-      navigate('/meus-grupos');
+      navigate('/painel');
     } catch (err) {
       console.error('Falha no login:', err);
       setError('Não foi possível fazer login. Verifique sua conexão e tente novamente.');

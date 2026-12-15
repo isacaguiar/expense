@@ -4,7 +4,6 @@ import LoginPage from './pages/LoginPage';
 import AcceptInvitePage from './pages/AcceptInvitePage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import RegisterPage from './pages/RegisterPage';
-import Dashboard from './pages/Dashboard';
 import MyPanel from './pages/MyPanel';
 import MySpending from './pages/MySpending';
 import GroupForm from './pages/GroupForm';
@@ -67,8 +66,9 @@ const App = () => {
           <Route element={<SimpleShellLayout />}>
             <Route path="/painel" element={<MyPanel />} />
             <Route path="/meus-gastos" element={<MySpending />} />
-            <Route path="/meus-grupos" element={<Dashboard />} />
-            <Route path="/dashboard" element={<Navigate to="/meus-grupos" replace />} />
+            {/* Rotas antigas, só redirecionam: link salvo, e-mail e favorito ainda apontam para elas. */}
+            <Route path="/meus-grupos" element={<Navigate to="/painel" replace />} />
+            <Route path="/dashboard" element={<Navigate to="/painel" replace />} />
             <Route path="/groups/new" element={<GroupForm />} />
             <Route path="/expenses" element={<ExpensesEntry />} />
             <Route path="/summary" element={<SummaryEntry />} />
