@@ -82,6 +82,11 @@ declare(strict_types=1);
       despesas) são marcados como removidos e deixam de aparecer no aplicativo. Solicitações de
       exclusão definitiva de conta ou dados pessoais podem ser feitas pelo contato abaixo.
     </p>
+    <p>
+      Comprovantes de pagamento substituídos ou retirados de um acerto não são apagados: ficam
+      em um histórico visível ao credor, ao devedor e a quem os enviou, enquanto o grupo e a
+      sua conta existirem.
+    </p>
   </section>
 
   <section>
