@@ -49,3 +49,4 @@ Data: <AAAA-MM-DD>
 | [ADR-009](ADR-009-arquivar-concluidos-por-anomes.md) | Arquivar feature/bugfix concluídos em `concluidas`/`concluidos/<AAAAMM>/` | Aceita |
 | [ADR-010](ADR-010-app-movel-em-flutter.md) | App móvel em Flutter (substitui a migração para Expo do ADR-001) | Aceita |
 | [ADR-011](ADR-011-convencao-de-release.md) | Convenção de release (tag de versão em `main`) | Aceita |
+| [ADR-012](ADR-012-backlog-espelhado-no-board-do-github.md) | Backlog espelhado no board do GitHub Projects (vista gerada, fonte é o `.md`) | Aceita |

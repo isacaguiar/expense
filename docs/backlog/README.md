@@ -35,6 +35,19 @@ Critério de prioridade: **ALTA** = risco/custo cresce com o tempo (segurança, 
 
 O `ID` é só numérico e sequencial (não reaproveita número de item removido/promovido), diferente do `TASK-0xx` — existe só para referenciar um item do backlog de forma curta antes dele virar task.
 
+## Board no GitHub
+
+Os itens abertos são espelhados no projeto "Expense" (`https://github.com/users/isacaguiar/projects/2`), uma issue por item (`[BL-<ID>] título`, label `backlog`). **O arquivo `.md` é a fonte da verdade**: o board é só uma vista, então não edite título, prioridade ou conteúdo nele. Regra e mapeamento dos campos: `docs/sdd/decisions/ADR-012-backlog-espelhado-no-board-do-github.md`.
+
+Depois de um PR que crie, promova ou conclua itens, rode (precisa de `gh` com os escopos `repo` e `project`):
+
+```
+node scripts/sync-backlog-board.mjs          # simulação: lista o que faria
+node scripts/sync-backlog-board.mjs --apply  # grava no GitHub
+```
+
+O script é idempotente e falha se dois arquivos tiverem o mesmo `ID`.
+
 ## Índice
 
 | ID | Arquivo | Título | Origem | Criado em | Prioridade | Status |
