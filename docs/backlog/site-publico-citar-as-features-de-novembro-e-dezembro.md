@@ -4,7 +4,7 @@ ID: 192
 Origem: docs/feature/concluidas/202612/20261214-slogan-e-meus-gastos-no-site/specify.md §3 (fase 2)
 Criado em: 2026-12-14
 Prioridade: BAIXA
-Status: Aberto
+Status: Promovido para TASK-849
 
 ## Descrição
 A fase 1 (feature `20261214-slogan-e-meus-gastos-no-site`) levou o slogan e o Meus gastos ao site. Ficaram de fora as demais features entregues desde a última revisão do site (2026-11-13), todas com texto de usuário já definido na feature de origem. Cada uma deve entrar só com o que o app faz hoje (regra "nada aspiracional" de `site/public/recursos.php`):
