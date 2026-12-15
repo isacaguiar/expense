@@ -9,9 +9,9 @@ declare(strict_types=1);
 return [
     'brand_name' => 'Shared Expense',
     'legal_name' => 'Controle de Despesas Compartilhadas',
-    'tagline' => 'Despesas compartilhadas, contas em dia.',
-    'description' => 'Controle de despesas mensais fixas e variáveis entre grupos de usuários, '
-        . 'com divisão igualitária dos valores entre os pagadores designados.',
+    'tagline' => 'Controle e divisão de despesas',
+    'description' => 'Controle os seus gastos e divida despesas em grupo: veja o que cada pessoa deve '
+        . 'e acerte via Pix, sozinho ou com quem divide as contas.',
     'contact_email' => 'novemax@gmail.com',
 
     // Base absoluta de `og:url` e `<link rel="canonical">`. Sem barra final.
@@ -117,6 +117,7 @@ return [
                 'Ciclo mensal com fechamento e acerto de contas',
                 'Cobrança via Pix com QR Code e copia-e-cola',
                 'Relatórios e histórico completo dos ciclos',
+                'Meus gastos: controle pessoal do mês, com categorias',
                 'Notificações no app',
             ],
             'cta_label' => 'Criar minha conta grátis',

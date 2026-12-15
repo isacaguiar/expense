@@ -41,9 +41,9 @@ interface LoginBrandingPanelProps {
  * o componente — docs/feature/concluidas/202609/20260919-cadastro-de-usuarios/plan.md §6.
  */
 export default function LoginBrandingPanel({
-  headline = 'Despesas compartilhadas,',
-  highlight = 'contas em dia.',
-  description = 'Controle de despesas mensais fixas e variáveis entre grupos de usuários, com divisão igualitária dos valores entre os pagadores designados.',
+  headline = 'Controle e divisão',
+  highlight = 'de despesas.',
+  description = 'Controle os seus gastos e divida despesas em grupo: veja o que cada pessoa deve e acerte via Pix, sozinho ou com quem divide as contas.',
 }: LoginBrandingPanelProps = {}) {
   return (
     <Box

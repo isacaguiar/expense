@@ -377,6 +377,13 @@ html {
   background: var(--navy);
 }
 
+.hero-eyebrow {
+  margin: 0 0 0.75rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--green-dark);
+}
+
 .hero-plan {
   margin: 0;
   font-size: 0.9rem;
