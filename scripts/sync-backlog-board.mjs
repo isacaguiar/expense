@@ -135,14 +135,16 @@ for (const p of plan) {
     created = true;
   }
 
-  // O projeto pode já ter adicionado a issue sozinho; nesse caso busca o item existente.
+  // Se a primeira tentativa caiu na rede, o servidor pode já ter gravado e a busca ainda não enxerga o item;
+  // repetir o item-add devolve o item existente.
   let item;
-  try {
-    item = JSON.parse(gh('project', 'item-add', PROJECT, '--owner', OWNER, '--url', issueUrl, '--format', 'json'));
-  } catch {
-    const current = JSON.parse(gh('project', 'item-list', PROJECT, '--owner', OWNER, '--limit', '1000', '--format', 'json')).items;
-    item = current.find((i) => i.content?.url === issueUrl);
-    if (!item) throw new Error(`item não encontrado no projeto: ${issueUrl}`);
+  for (let n = 1; !item; n++) {
+    try {
+      item = JSON.parse(gh('project', 'item-add', PROJECT, '--owner', OWNER, '--url', issueUrl, '--format', 'json'));
+    } catch (e) {
+      if (n >= 6) throw e;
+      sleep(3000 * n);
+    }
   }
   gh('project', 'item-edit', '--id', item.id, '--project-id', project.id, '--field-id', fStatus.id, '--single-select-option-id', option(fStatus, statusOf(p.status)));
   gh('project', 'item-edit', '--id', item.id, '--project-id', project.id, '--field-id', fPriority.id, '--single-select-option-id', option(fPriority, p.priority));
