@@ -32,4 +32,4 @@ Tipo sugerido: doc
 Concluído em: 2026-12-14
 Feature: docs/feature/concluidas/202612/20261214-site-cita-features-nov-dez/   (a pasta migra para lá quando o PR da feature mergeia em `dev` — `ADR-009`)
 Tasks: TASK-849, TASK-850, TASK-851, TASK-852, TASK-853, TASK-854, TASK-855, TASK-856
-PRs: a preencher na TASK-856, quando o PR for aberto
+PRs: https://github.com/isacaguiar/expense/pull/359

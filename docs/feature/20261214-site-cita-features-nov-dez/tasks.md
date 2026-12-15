@@ -17,7 +17,7 @@ Branch única `feature/20261214-site-cita-features-nov-dez`, um PR contra `dev`.
 | TASK-853 | Acrescentar a opção de ocultar Pix e WhatsApp ao item 4 da Política de Privacidade | doc | plan.md §3 | antes do merge | Concluída, aguardando aprovação do texto |
 | TASK-854 | Acrescentar a retenção do histórico de comprovantes ao item 5 da Política de Privacidade | doc | plan.md §3 | antes do merge | Concluída, aguardando aprovação do texto |
 | TASK-855 | Fechar o item 192 do backlog | doc | plan.md §5 | nenhum | Concluída |
-| TASK-856 | Validar, rodar o `pr-readiness-checker` e abrir o PR | infra | plan.md §7 | antes do merge | Pendente |
+| TASK-856 | Validar, rodar o `pr-readiness-checker` e abrir o PR | infra | plan.md §7 | antes do merge | Concluída |
 
 ## Critérios de aceite
 
