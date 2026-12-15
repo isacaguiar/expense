@@ -26,10 +26,10 @@ describe('SimpleShellLayout', () => {
 
   it('renders the wordmark, the outlet content and the logged-in user name/initials', async () => {
     render(
-      <MemoryRouter initialEntries={['/meus-grupos']}>
+      <MemoryRouter initialEntries={['/painel']}>
         <Routes>
           <Route element={<SimpleShellLayout />}>
-            <Route path="/meus-grupos" element={<div>Conteúdo Dashboard</div>} />
+            <Route path="/painel" element={<div>Conteúdo Painel</div>} />
           </Route>
         </Routes>
       </MemoryRouter>
@@ -37,23 +37,23 @@ describe('SimpleShellLayout', () => {
 
     expect(screen.getByText('Shared')).toBeInTheDocument();
     expect(screen.getByText('Expense')).toBeInTheDocument();
-    expect(screen.getByText('Conteúdo Dashboard')).toBeInTheDocument();
+    expect(screen.getByText('Conteúdo Painel')).toBeInTheDocument();
     expect(await screen.findByText('QA Simple Usuario')).toBeInTheDocument();
     expect(screen.getByText('QS')).toBeInTheDocument();
   });
 
   it('shows a generic menu (same visual pattern as the group shell), but no group selector', async () => {
     render(
-      <MemoryRouter initialEntries={['/meus-grupos']}>
+      <MemoryRouter initialEntries={['/painel']}>
         <Routes>
           <Route element={<SimpleShellLayout />}>
-            <Route path="/meus-grupos" element={<div>Conteúdo Dashboard</div>} />
+            <Route path="/painel" element={<div>Conteúdo Painel</div>} />
           </Route>
         </Routes>
       </MemoryRouter>
     );
 
-    await screen.findByText('Conteúdo Dashboard');
+    await screen.findByText('Conteúdo Painel');
 
     expect(screen.getByRole('navigation')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Home/ })).toHaveAttribute('href', '/summary');
@@ -65,16 +65,16 @@ describe('SimpleShellLayout', () => {
 
   it('shows "Painel" as the first item, linking to /painel (TASK-422)', async () => {
     render(
-      <MemoryRouter initialEntries={['/meus-grupos']}>
+      <MemoryRouter initialEntries={['/painel']}>
         <Routes>
           <Route element={<SimpleShellLayout />}>
-            <Route path="/meus-grupos" element={<div>Conteúdo Dashboard</div>} />
+            <Route path="/painel" element={<div>Conteúdo Painel</div>} />
           </Route>
         </Routes>
       </MemoryRouter>
     );
 
-    await screen.findByText('Conteúdo Dashboard');
+    await screen.findByText('Conteúdo Painel');
 
     const links = within(screen.getByRole('navigation')).getAllByRole('link');
     expect(links[0]).toHaveTextContent('Painel');
@@ -97,16 +97,16 @@ describe('SimpleShellLayout', () => {
 
   it('puts "Meus gastos" right after "Painel", linking to /meus-gastos (TASK-721)', async () => {
     render(
-      <MemoryRouter initialEntries={['/meus-grupos']}>
+      <MemoryRouter initialEntries={['/painel']}>
         <Routes>
           <Route element={<SimpleShellLayout />}>
-            <Route path="/meus-grupos" element={<div>Conteúdo Dashboard</div>} />
+            <Route path="/painel" element={<div>Conteúdo Painel</div>} />
           </Route>
         </Routes>
       </MemoryRouter>
     );
 
-    await screen.findByText('Conteúdo Dashboard');
+    await screen.findByText('Conteúdo Painel');
 
     const links = within(screen.getByRole('navigation')).getAllByRole('link');
     expect(links[0]).toHaveTextContent('Painel');
@@ -132,17 +132,17 @@ describe('SimpleShellLayout', () => {
     const user = userEvent.setup();
 
     render(
-      <MemoryRouter initialEntries={['/meus-grupos']}>
+      <MemoryRouter initialEntries={['/summary']}>
         <Routes>
           <Route element={<SimpleShellLayout />}>
-            <Route path="/meus-grupos" element={<div>Conteúdo Dashboard</div>} />
+            <Route path="/summary" element={<div>Conteúdo Resumo</div>} />
             <Route path="/painel" element={<div>Conteúdo Painel</div>} />
           </Route>
         </Routes>
       </MemoryRouter>
     );
 
-    await screen.findByText('Conteúdo Dashboard');
+    await screen.findByText('Conteúdo Resumo');
     await user.click(screen.getByRole('button', { name: 'Abrir menu de navegação' }));
 
     const drawerPaper = await waitFor(() => {
@@ -160,21 +160,21 @@ describe('SimpleShellLayout', () => {
 
   it('shows "Relatórios" as a top-level item linking to /reports', async () => {
     render(
-      <MemoryRouter initialEntries={['/meus-grupos']}>
+      <MemoryRouter initialEntries={['/painel']}>
         <Routes>
           <Route element={<SimpleShellLayout />}>
-            <Route path="/meus-grupos" element={<div>Conteúdo Dashboard</div>} />
+            <Route path="/painel" element={<div>Conteúdo Painel</div>} />
           </Route>
         </Routes>
       </MemoryRouter>
     );
 
-    await screen.findByText('Conteúdo Dashboard');
+    await screen.findByText('Conteúdo Painel');
 
     expect(screen.getByRole('link', { name: /Relatórios/ })).toHaveAttribute('href', '/reports');
   });
 
-  it('nests "Meus Grupos", "Minha Conta" and "Alterar Senha" under "Configurações", not as top-level items', async () => {
+  it('nests "Minha Conta" and "Alterar Senha" under "Configurações", not as top-level items, and no longer offers "Meus Grupos"', async () => {
     render(
       <MemoryRouter initialEntries={['/summary']}>
         <Routes>
@@ -196,40 +196,80 @@ describe('SimpleShellLayout', () => {
     const user = userEvent.setup();
     await user.click(screen.getByText('Configurações'));
 
-    expect(screen.getByRole('link', { name: 'Meus Grupos' })).toHaveAttribute('href', '/meus-grupos');
     expect(screen.getByRole('link', { name: 'Minha Conta' })).toHaveAttribute('href', '/profile');
     expect(screen.getByRole('link', { name: 'Alterar Senha' })).toHaveAttribute('href', '/change-password');
+    // A lista de grupos é o Painel, que já é o 1º item do menu: não há mais "Meus Grupos" em lugar nenhum.
+    expect(screen.queryByRole('link', { name: 'Meus Grupos' })).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole('navigation'))
+        .getAllByRole('link')
+        .map(link => link.getAttribute('href'))
+    ).not.toContain('/meus-grupos');
   });
 
-  it('derives the header title from the active sidebar item, even when nested', async () => {
-    render(
-      <MemoryRouter initialEntries={['/meus-grupos']}>
+  it('keeps "Configurações" closed on /painel, and opens it by itself where one of its pages is the active one', async () => {
+    const painel = render(
+      <MemoryRouter initialEntries={['/painel']}>
         <Routes>
           <Route element={<SimpleShellLayout />}>
-            <Route path="/meus-grupos" element={<div>Conteúdo Dashboard</div>} />
+            <Route path="/painel" element={<div>Conteúdo Painel</div>} />
           </Route>
         </Routes>
       </MemoryRouter>
     );
 
-    expect(await screen.findByRole('heading', { name: 'Meus Grupos' })).toBeInTheDocument();
+    await screen.findByText('Conteúdo Painel');
+    expect(screen.queryByRole('link', { name: 'Minha Conta' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Alterar Senha' })).not.toBeInTheDocument();
+    painel.unmount();
+
+    render(
+      <MemoryRouter initialEntries={['/profile']}>
+        <Routes>
+          <Route element={<SimpleShellLayout />}>
+            <Route path="/profile" element={<div>Conteúdo Perfil</div>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    );
+
+    await screen.findByText('Conteúdo Perfil');
+    expect(screen.getByRole('link', { name: 'Minha Conta' })).toHaveAttribute('href', '/profile');
+    expect(screen.getByRole('link', { name: 'Alterar Senha' })).toHaveAttribute('href', '/change-password');
+  });
+
+  it.each([
+    ['/profile', 'Minha Conta'],
+    ['/change-password', 'Alterar Senha']
+  ])('derives the header title from the active sidebar item, even when nested (%s)', async (path, title) => {
+    render(
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route element={<SimpleShellLayout />}>
+            <Route path={path} element={<div>Conteúdo da página</div>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByRole('heading', { name: title })).toBeInTheDocument();
   });
 
   it('opens the mobile nav drawer via the header menu button, and closes it after navigating', async () => {
     const user = userEvent.setup();
 
     render(
-      <MemoryRouter initialEntries={['/meus-grupos']}>
+      <MemoryRouter initialEntries={['/painel']}>
         <Routes>
           <Route element={<SimpleShellLayout />}>
-            <Route path="/meus-grupos" element={<div>Conteúdo Dashboard</div>} />
+            <Route path="/painel" element={<div>Conteúdo Painel</div>} />
             <Route path="/expenses" element={<div>Conteúdo Despesas</div>} />
           </Route>
         </Routes>
       </MemoryRouter>
     );
 
-    await screen.findByText('Conteúdo Dashboard');
+    await screen.findByText('Conteúdo Painel');
 
     expect(document.querySelector('.MuiDrawer-paper')).not.toBeInTheDocument();
 
@@ -252,16 +292,16 @@ describe('SimpleShellLayout', () => {
 
   it('logs out when "Sair" is clicked, as a top-level item (not nested)', async () => {
     render(
-      <MemoryRouter initialEntries={['/meus-grupos']}>
+      <MemoryRouter initialEntries={['/painel']}>
         <Routes>
           <Route element={<SimpleShellLayout />}>
-            <Route path="/meus-grupos" element={<div>Conteúdo Dashboard</div>} />
+            <Route path="/painel" element={<div>Conteúdo Painel</div>} />
           </Route>
         </Routes>
       </MemoryRouter>
     );
 
-    await screen.findByText('Conteúdo Dashboard');
+    await screen.findByText('Conteúdo Painel');
 
     expect(screen.queryByRole('link', { name: 'Sair' })).not.toBeInTheDocument();
 
@@ -280,7 +320,7 @@ describe('SimpleShellLayout', () => {
 describe('SimpleShellLayout: aviso da chave Pix', () => {
   const WARNING = 'Sua chave Pix precisa de revisão: do jeito que está, o pagamento por QR Code pode falhar.';
 
-  const renderShell = (meData: Record<string, unknown>, path = '/meus-grupos') => {
+  const renderShell = (meData: Record<string, unknown>, path = '/painel') => {
     vi.mocked(axios.get).mockImplementation((url: string) =>
       url.includes('/api/me') ? Promise.resolve({ data: meData }) : Promise.reject(new Error(`unexpected GET ${url}`))
     );
@@ -289,7 +329,7 @@ describe('SimpleShellLayout: aviso da chave Pix', () => {
       <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route element={<SimpleShellLayout />}>
-            <Route path='/meus-grupos' element={<div>Conteúdo Dashboard</div>} />
+            <Route path='/painel' element={<div>Conteúdo Painel</div>} />
             <Route path='/profile' element={<div>Conteúdo Perfil</div>} />
           </Route>
         </Routes>
@@ -307,8 +347,8 @@ describe('SimpleShellLayout: aviso da chave Pix', () => {
     renderShell({ ...currentUser, pix_status: 'invalid' });
 
     const alert = await screen.findByText(WARNING);
-    const header = screen.getByRole('heading', { name: 'Meus Grupos' });
-    const content = screen.getByText('Conteúdo Dashboard');
+    const header = screen.getByRole('heading', { name: 'Painel' });
+    const content = screen.getByText('Conteúdo Painel');
 
     expect(header.compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(alert.compareDocumentPosition(content) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -360,10 +400,10 @@ describe('SimpleShellLayout: o aviso da chave some depois de salvar o perfil', (
   it('does not warn on the other pages after the key is fixed in the profile, and does not ask /api/me again', async () => {
     const user = userEvent.setup();
     render(
-      <MemoryRouter initialEntries={['/meus-grupos']}>
+      <MemoryRouter initialEntries={['/painel']}>
         <Routes>
           <Route element={<SimpleShellLayout />}>
-            <Route path='/meus-grupos' element={<div>Conteúdo Dashboard</div>} />
+            <Route path='/painel' element={<div>Conteúdo Painel</div>} />
             <Route path='/profile' element={<Profile />} />
           </Route>
         </Routes>
@@ -373,7 +413,8 @@ describe('SimpleShellLayout: o aviso da chave some depois de salvar o perfil', (
     // a chave antiga é inválida: o aviso aparece fora do perfil
     expect(await screen.findByText(WARNING)).toBeInTheDocument();
 
-    // no perfil o aviso do topo some (o campo avisa); escolhe o tipo e salva ("Configurações" já abre sozinho em /meus-grupos)
+    // no perfil o aviso do topo some (o campo avisa); escolhe o tipo e salva (em /painel "Configurações" começa fechado)
+    await user.click(screen.getByText('Configurações'));
     await user.click(screen.getByRole('link', { name: 'Minha Conta' }));
     await screen.findByText('Chave atual: 71999999999');
     expect(screen.queryByText(WARNING)).not.toBeInTheDocument();
@@ -388,8 +429,8 @@ describe('SimpleShellLayout: o aviso da chave some depois de salvar o perfil', (
     );
 
     // de volta a outra página, o aviso não reaparece
-    await user.click(screen.getByRole('link', { name: 'Meus Grupos' }));
-    expect(await screen.findByText('Conteúdo Dashboard')).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'Painel' }));
+    expect(await screen.findByText('Conteúdo Painel')).toBeInTheDocument();
     expect(screen.queryByText(WARNING)).not.toBeInTheDocument();
 
     // só as duas leituras de /api/me que já havia: a do shell e a do próprio perfil

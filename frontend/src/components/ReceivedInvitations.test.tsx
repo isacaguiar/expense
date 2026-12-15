@@ -147,7 +147,7 @@ describe('ReceivedInvitations', () => {
     expect(navigateMock).not.toHaveBeenCalled();
   });
 
-  // Best effort: um problema aqui não pode quebrar Meus Grupos.
+  // Best effort: um problema aqui não pode quebrar o Painel.
   it('renders nothing and does not throw when loading the invitations fails', async () => {
     vi.mocked(axios.get).mockRejectedValue(new Error('boom'));
 

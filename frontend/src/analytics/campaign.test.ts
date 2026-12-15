@@ -66,11 +66,11 @@ describe('campanha UTM', () => {
     );
 
     trackPageView('/cadastro');
-    trackPageView('/meus-grupos');
+    trackPageView('/painel');
 
     expect(paginasMedidas().map((p) => p.page_location)).toEqual([
       `${origem()}/app/cadastro?utm_source=facebook&utm_medium=comunidade&utm_campaign=piloto-30d&utm_content=post-01`,
-      `${origem()}/app/meus-grupos`,
+      `${origem()}/app/painel`,
     ]);
   });
 
@@ -107,11 +107,11 @@ describe('campanha UTM', () => {
     expect(paginasMedidas()).toHaveLength(0);
 
     consent.setConsent('granted');
-    trackPageView('/meus-grupos');
+    trackPageView('/painel');
     trackPageView('/groups');
 
     expect(paginasMedidas().map((p) => p.page_location)).toEqual([
-      `${origem()}/app/meus-grupos?utm_source=facebook&utm_medium=comunidade`,
+      `${origem()}/app/painel?utm_source=facebook&utm_medium=comunidade`,
       `${origem()}/app/groups`,
     ]);
   });
@@ -124,13 +124,13 @@ describe('campanha UTM', () => {
     );
 
     trackEvent('sign_up', { method: 'email' });
-    trackPageView('/meus-grupos');
+    trackPageView('/painel');
 
     expect(eventosDeAcao()[0][2]).toEqual({
       method: 'email',
       page_location: `${origem()}/app/cadastro?utm_source=instagram&utm_medium=social`,
     });
-    expect(paginasMedidas()[0].page_location).toBe(`${origem()}/app/meus-grupos`);
+    expect(paginasMedidas()[0].page_location).toBe(`${origem()}/app/painel`);
   });
 
   // Pega o montador que passasse a repassar a query inteira ao ganhar suporte a UTM.
