@@ -32,7 +32,7 @@ Conferido em 2026-12-14. Nenhum foi alterado por este item; ficam como sugestão
 | Item | Situação depois da remoção do painel |
 |---|---|
 | 087 `gross-debts-pagador-nulo-sem-checagem` | Continua valendo enquanto o endpoint existir; **fecha sozinho** se a D1 for B. |
-| 088 `informar-pagamento-botao-so-visual-destino` | **Perdeu o objeto:** o botão era do `GroupGrossDebtsPanel`, removido. Candidato a fechar como obsoleto. |
+| 088 `informar-pagamento-botao-so-visual-destino` | **Perdeu o objeto:** o botão era do `GroupGrossDebtsPanel`, removido. **Fechado como obsoleto em 2026-12-15** (arquivo em `concluidos/`). |
 | 089 `api-dashboard-stub-e-codigo-morto` | `Navbar.tsx` e `InternalLayout.tsx` seguem sem importação; o texto fala em redirecionar `/dashboard` para `/meus-grupos`, hoje `/painel`. |
 | 109 `cinco-copias-da-data-curta-no-frontend` | Duas das cinco cópias (`GroupGrossDebtsPanel`, `MyItemsList`) foram apagadas; sobram três. |
 | 111 `grossdebts-ignora-quota-paga-e-diverge-de-settlements` | O "Dashboard" que mostrava a divergência não existe mais; vale só se o endpoint for usado de novo. |
