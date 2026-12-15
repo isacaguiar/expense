@@ -28,7 +28,7 @@ Todas as tasks são **frontend** ou **doc**; nenhuma toca o backend (`git diff -
 | TASK-836 | Atualizar os comentários que citam as telas e componentes removidos | frontend | plan.md §5 | nenhum | Concluída |
 | TASK-837 | Atualizar a referência a "Meus Grupos" no baseline `01-specify.md` | doc | plan.md §7 | nenhum | Concluída |
 | TASK-838 | Registrar no backlog o endpoint de gross-debts sem consumidor | doc | plan.md §7 | nenhum | Concluída |
-| TASK-839 | Fechar tecnicamente: `tsc`, suíte cheia, `backend/` intocado e `pr-readiness-checker` | frontend | plan.md §8 | nenhum | Pendente |
+| TASK-839 | Fechar tecnicamente: `tsc`, suíte cheia, `backend/` intocado e `pr-readiness-checker` | frontend | plan.md §8 | nenhum | Concluída |
 | TASK-840 | Validar a feature localmente, na stack isolada, pelo usuário | infra | plan.md §8 | antes do push e do PR (validação dele) | Pendente |
 | TASK-841 | Abrir o PR único contra `dev` | doc | plan.md §8 | antes do merge | Pendente |
 
