@@ -10,13 +10,13 @@ Branch única `feature/20261214-site-cita-features-nov-dez`, um PR contra `dev`.
 
 | ID | Título | Tipo | Plan ref | Gate humano | Status |
 |---|---|---|---|---|---|
-| TASK-849 | Acrescentar as features de novembro e dezembro a Recursos e trocar o cartão "Relatórios inteligentes" da home | doc | plan.md §1 | nenhum | Pendente |
-| TASK-850 | Atualizar o Manual do site (passos 3, 4, 5, 7 e 8 e duas perguntas no FAQ) | doc | plan.md §2 | nenhum | Pendente |
-| TASK-851 | Atualizar `MANUAL.md` e `docs/manual/manual.html` com Meus gastos e as features de novembro e dezembro | doc | plan.md §4 | nenhum | Pendente |
-| TASK-852 | Regenerar o `MANUAL.pdf` a partir do `manual.html` | doc | plan.md §4 | nenhum | Pendente |
-| TASK-853 | Acrescentar a opção de ocultar Pix e WhatsApp ao item 4 da Política de Privacidade | doc | plan.md §3 | antes do merge | Pendente |
-| TASK-854 | Acrescentar a retenção do histórico de comprovantes ao item 5 da Política de Privacidade | doc | plan.md §3 | antes do merge | Pendente |
-| TASK-855 | Fechar o item 192 do backlog | doc | plan.md §5 | nenhum | Pendente |
+| TASK-849 | Acrescentar as features de novembro e dezembro a Recursos e trocar o cartão "Relatórios inteligentes" da home | doc | plan.md §1 | nenhum | Concluída |
+| TASK-850 | Atualizar o Manual do site (passos 3, 4, 5, 7 e 8 e duas perguntas no FAQ) | doc | plan.md §2 | nenhum | Concluída |
+| TASK-851 | Atualizar `MANUAL.md` e `docs/manual/manual.html` com Meus gastos e as features de novembro e dezembro | doc | plan.md §4 | nenhum | Concluída |
+| TASK-852 | Regenerar o `MANUAL.pdf` a partir do `manual.html` | doc | plan.md §4 | nenhum | Concluída |
+| TASK-853 | Acrescentar a opção de ocultar Pix e WhatsApp ao item 4 da Política de Privacidade | doc | plan.md §3 | antes do merge | Concluída, aguardando aprovação do texto |
+| TASK-854 | Acrescentar a retenção do histórico de comprovantes ao item 5 da Política de Privacidade | doc | plan.md §3 | antes do merge | Concluída, aguardando aprovação do texto |
+| TASK-855 | Fechar o item 192 do backlog | doc | plan.md §5 | nenhum | Concluída |
 | TASK-856 | Validar, rodar o `pr-readiness-checker` e abrir o PR | infra | plan.md §7 | antes do merge | Pendente |
 
 ## Critérios de aceite
