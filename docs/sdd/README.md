@@ -43,6 +43,8 @@ Toda feature encontra, no caminho, achados que não bloqueiam nenhuma task dela 
 
 Essa separação existe porque um achado não-bloqueante costuma sobreviver à feature que o descobriu — ele é conhecimento do projeto, não artefato descartável de uma pasta de trabalho.
 
+**Board no GitHub.** Os itens abertos também aparecem no projeto "Expense" do GitHub (uma issue `[BL-<ID>]` por item), como **vista gerada**: o arquivo `.md` segue sendo a fonte da verdade e ninguém edita item direto no board (`decisions/ADR-012-backlog-espelhado-no-board-do-github.md`). Quem cria, promove ou conclui um item de backlog fecha o ciclo rodando o sync depois que o PR mergear em `dev`: o agente roda a simulação (`node scripts/sync-backlog-board.mjs`, que só lê) e mostra o que ela faria; o `--apply` escreve em issues de repositório público, então só com a aprovação do usuário. Procedimento e cuidados: `docs/backlog/README.md` §"Board no GitHub".
+
 ## Correção de bug (`docs/bugfix/`)
 
 Correção de defeito em comportamento que já existe não precisa dos 4 documentos de `docs/feature/`. Segue o **BFF (Bug-Fix Flow)**: um arquivo `docs/bugfix/<AAAAMMDD>-<slug>.md` (Triagem + Problema + Correção + log), branch única `fix/<AAAAMMDD>-<slug>`, um PR contra `dev` (merge = gate humano). Uma Triagem no topo do arquivo decide se o trabalho fica no BFF ou vira feature SDD normal. Slash command `/novo-bug <slug>`. Triagem, formato e regra de escalação: `docs/bugfix/README.md`; decisão: `docs/sdd/decisions/ADR-004-fluxo-bugfix.md`. Ao concluir, o arquivo vai para `docs/bugfix/concluidos/<AAAAMM>/` (`ADR-009`).
