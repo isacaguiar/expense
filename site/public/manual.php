@@ -21,6 +21,7 @@ $steps = [
     'pagar' => 'Pagar e comprovar',
     'fechar-ciclo' => 'Fechar o ciclo',
     'historico' => 'Consultar o histórico',
+    'acompanhar-gastos' => 'Acompanhar os seus gastos',
 ];
 
 require __DIR__ . '/../src/templates/header.php';
@@ -164,6 +165,25 @@ require __DIR__ . '/../src/templates/nav.php';
     </p>
   </section>
 
+  <section id="acompanhar-gastos">
+    <h2>10. Acompanhar os seus gastos</h2>
+    <p>
+      O <strong>Meus gastos</strong> fica no menu, fora de qualquer grupo, e funciona mesmo
+      que você ainda não participe de nenhum. Ele abre no mês atual e mostra o total do mês,
+      quanto foi para cada categoria e a lista dos gastos, por dia ou por categoria.
+    </p>
+    <p>
+      Para lançar um gasto que é só seu, use <strong>Adicionar despesa</strong> e escolha o
+      tipo: <strong>À Vista</strong>, <strong>Parcelada</strong> ou <strong>Fixa</strong>. As
+      cotas que você tem nas despesas dos grupos entram sozinhas, e a categoria de cada uma é
+      escolha sua.
+    </p>
+    <p>
+      Tudo isso é privado: só você vê os seus lançamentos e as suas categorias — nem os
+      outros membros nem quem administra os grupos.
+    </p>
+  </section>
+
   <section id="duvidas">
     <h2>Perguntas frequentes</h2>
 
@@ -176,6 +196,13 @@ require __DIR__ . '/../src/templates/nav.php';
         </p>
       </div>
 
+      <div class="faq-item">
+        <h3>Preciso de um grupo para usar?</h3>
+        <p>
+          Não. O Meus gastos funciona sem grupo, e você pode criar um grupo quando precisar
+          dividir uma despesa.
+        </p>
+      </div>
       <div class="faq-item">
         <h3>Dá para dividir uma despesa em partes desiguais?</h3>
         <p>

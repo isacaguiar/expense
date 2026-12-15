@@ -7,7 +7,7 @@ $config = require __DIR__ . '/../src/config.php';
 
 $pageTitle = 'Recursos — ' . $config['brand_name'];
 $pageDescription = 'Grupos, despesas fixas e parceladas, divisão entre pagadores, '
-    . 'fechamento de ciclo, acerto de contas e cobrança via Pix.';
+    . 'fechamento de ciclo, acerto de contas, cobrança via Pix e controle dos seus gastos.';
 $pagePath = '/recursos.php';
 
 /*
@@ -38,6 +38,14 @@ $blocks = [
             ['icon' => 'pie-chart', 'title' => 'Saldo por pessoa', 'text' => 'Quem deve, quanto e para quem. O cálculo é refeito a cada mudança, sem planilha paralela.'],
             ['icon' => 'check-circle', 'title' => 'Fechamento de ciclo', 'text' => 'No fim da competência o ciclo fecha e vira histórico. O que ficou em aberto continua visível até ser acertado.'],
             ['icon' => 'bar-chart', 'title' => 'Histórico e relatórios', 'text' => 'Ciclos anteriores ficam consultáveis mês a mês, com o que foi gasto e como ficou o acerto.'],
+        ],
+    ],
+    [
+        'title' => 'Seus gastos, só seus',
+        'items' => [
+            ['icon' => 'pie-chart', 'title' => 'Total e categorias', 'text' => 'Veja o total do mês e quanto foi para Alimentação, Moradia, Transporte, Saúde, Lazer e Outros.'],
+            ['icon' => 'layers', 'title' => 'Gastos só seus', 'text' => 'Lance o que você pagou sozinho: à vista, parcelado ou fixo, como o aluguel que se repete todo mês.'],
+            ['icon' => 'users', 'title' => 'As suas cotas entram sozinhas', 'text' => 'Se você divide despesas em grupos, a sua parte aparece aqui sem digitar de novo.'],
         ],
     ],
     [

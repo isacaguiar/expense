@@ -176,8 +176,8 @@ describe('LoginPage', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByText('Despesas compartilhadas,')).toBeInTheDocument();
-    expect(screen.getByText('contas em dia.')).toBeInTheDocument();
+    expect(screen.getByText('Controle e divisão')).toBeInTheDocument();
+    expect(screen.getByText('de despesas.')).toBeInTheDocument();
     expect(screen.getByText('Grupos organizados')).toBeInTheDocument();
     expect(screen.getByText('Divisão igualitária')).toBeInTheDocument();
     expect(screen.getByText('Seguro e confiável')).toBeInTheDocument();
