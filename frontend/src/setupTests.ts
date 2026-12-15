@@ -2,8 +2,8 @@ import '@testing-library/jest-dom/vitest';
 import { vi } from 'vitest';
 
 // jsdom não implementa `window.matchMedia`. O `useMediaQuery` do MUI precisa
-// dele para o ramo responsivo (ex.: listagem em cartões abaixo de `sm` em
-// Dashboard/ExpenseManager). Sem este polyfill, qualquer teste que renderize
+// dele para o ramo responsivo (ex.: listagem em cartões abaixo de `sm` no
+// ExpenseManager e o diálogo em tela cheia do ProofViewerDialog). Sem este polyfill, qualquer teste que renderize
 // um componente com `useMediaQuery` quebra com "matchMedia is not a function".
 //
 // O default é `matches: false` — equivale ao layout desktop, que é o que os

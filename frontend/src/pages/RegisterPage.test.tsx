@@ -218,7 +218,7 @@ describe('RegisterPage', () => {
     await user.type(screen.getByLabelText(/Código de confirmação/), '123456');
     await user.click(screen.getByRole('button', { name: 'Confirmar e entrar' }));
 
-    await vi.waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/meus-grupos'));
+    await vi.waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/painel'));
 
     // O handle devolvido pelo pré-cadastro precisa voltar na confirmação --
     // é ele que amarra a confirmação a quem submeteu o formulário.
@@ -299,7 +299,7 @@ describe('RegisterPage', () => {
       vi.mocked(fetch).mockResolvedValue(okVerify as unknown as Response);
       await confirmWith(user, '123456');
 
-      await vi.waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/meus-grupos'));
+      await vi.waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/painel'));
       expect(trackEvent).toHaveBeenCalledTimes(1);
       expect(trackEvent).toHaveBeenCalledWith('sign_up', { method: 'email' });
     });

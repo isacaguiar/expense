@@ -76,7 +76,7 @@ const GroupForm: React.FC = () => {
         trackEvent('group_created');
       }
       const groupId = (response.data as GroupDetail).id;
-      navigate('/meus-grupos');
+      navigate('/painel');
     } catch (err) {
       const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
       setError(message || 'Erro ao salvar grupo. Tente novamente.');
@@ -142,7 +142,7 @@ const GroupForm: React.FC = () => {
             </Button>
             <Button
               variant="outlined"
-              onClick={() => navigate('/meus-grupos')}
+              onClick={() => navigate('/painel')}
               disabled={submitting}
             >
               Cancelar

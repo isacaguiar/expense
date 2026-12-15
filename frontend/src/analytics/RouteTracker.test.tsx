@@ -23,7 +23,7 @@ const Atalhos = () => {
 
   return (
     <>
-      <button onClick={() => navigate('/meus-grupos')}>ir para grupos</button>
+      <button onClick={() => navigate('/painel')}>ir para o painel</button>
       <button onClick={() => navigate('/groups/42/expenses/1337')}>ir para despesa</button>
     </>
   );
@@ -56,12 +56,12 @@ describe('RouteTracker', () => {
     const user = userEvent.setup();
     await montarComConsentimento('/');
 
-    await user.click(screen.getByRole('button', { name: 'ir para grupos' }));
+    await user.click(screen.getByRole('button', { name: 'ir para o painel' }));
     await user.click(screen.getByRole('button', { name: 'ir para despesa' }));
 
     expect(paginasMedidas().map((p) => p.page_path)).toEqual([
       '/app/',
-      '/app/meus-grupos',
+      '/app/painel',
       '/app/groups/:id/expenses/:id',
     ]);
   });
@@ -83,7 +83,7 @@ describe('RouteTracker', () => {
     initAnalytics();
 
     render(
-      <MemoryRouter initialEntries={['/meus-grupos']}>
+      <MemoryRouter initialEntries={['/painel']}>
         <RouteTracker />
       </MemoryRouter>
     );

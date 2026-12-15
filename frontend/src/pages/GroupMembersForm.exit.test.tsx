@@ -131,7 +131,7 @@ describe('GroupMembersForm: sair do grupo e remover membro', () => {
     expect(navigateMock).not.toHaveBeenCalled();
   });
 
-  it('confirms the exit with DELETE for the own id and goes to /meus-grupos', async () => {
+  it('confirms the exit with DELETE for the own id and goes to the Painel', async () => {
     mockApi({ me: 2, createdBy: 1 });
     vi.mocked(axios.delete).mockResolvedValue({ data: { message: 'Você saiu do grupo.' } });
     const user = userEvent.setup();
@@ -140,7 +140,7 @@ describe('GroupMembersForm: sair do grupo e remover membro', () => {
     await user.click(await screen.findByRole('button', { name: 'Sair do grupo' }));
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Confirmar saída' }));
 
-    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/meus-grupos'));
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/painel'));
     expect(axios.delete).toHaveBeenCalledTimes(1);
     expect(axios.delete).toHaveBeenCalledWith(expect.stringMatching(/\/api\/groups\/1\/members\/2$/), expect.anything());
   });
@@ -270,5 +270,30 @@ describe('GroupMembersForm: sair do grupo e remover membro', () => {
     // Um clique a mais, mesmo que chegue (o `userEvent` nem clica em botão desabilitado), não dispara outro DELETE.
     fireEvent.click(within(dialog).getByRole('button', { name: 'Confirmar saída' }));
     expect(axios.delete).toHaveBeenCalledTimes(1);
+  });
+});
+
+// Destino do "Voltar" (feature 20261214-painel-unificado-meus-grupos, TASK-831): a lista de grupos
+// agora é o Painel. Fica aqui porque o espião de `useNavigate` deste arquivo é estável.
+describe('GroupMembersForm: Voltar', () => {
+  beforeEach(() => {
+    navigateMock.mockReset();
+    vi.mocked(axios.get).mockReset();
+    vi.mocked(axios.post).mockReset();
+    vi.mocked(axios.delete).mockReset();
+  });
+
+  it('goes back to the Painel without calling the API to change anything', async () => {
+    mockApi({ me: 1, createdBy: 1 });
+    const user = userEvent.setup();
+    renderForm();
+    await screen.findByText('bruno@example.com');
+
+    await user.click(screen.getByRole('button', { name: 'Voltar' }));
+
+    expect(navigateMock).toHaveBeenCalledTimes(1);
+    expect(navigateMock).toHaveBeenCalledWith('/painel');
+    expect(axios.post).not.toHaveBeenCalled();
+    expect(axios.delete).not.toHaveBeenCalled();
   });
 });
