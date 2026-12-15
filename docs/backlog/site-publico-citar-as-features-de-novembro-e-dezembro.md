@@ -1,7 +1,7 @@
 # Site público ainda não cita as features de novembro e dezembro
 
 ID: 192
-Origem: docs/feature/20261214-slogan-e-meus-gastos-no-site/specify.md §3 (fase 2)
+Origem: docs/feature/concluidas/202612/20261214-slogan-e-meus-gastos-no-site/specify.md §3 (fase 2)
 Criado em: 2026-12-14
 Prioridade: BAIXA
 Status: Aberto
