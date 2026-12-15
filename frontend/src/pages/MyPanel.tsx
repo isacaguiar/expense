@@ -37,7 +37,7 @@ import { joinGroupsWithOverview } from '../utils/painelGroups';
  * A lista é obrigatória (erro dela é erro da página); o overview é enriquecimento (se faltar, os cartões
  * aparecem com "—").
  *
- * docs/feature/20261214-painel-unificado-meus-grupos/plan.md §3
+ * docs/feature/concluidas/202612/20261214-painel-unificado-meus-grupos/plan.md §3
  */
 const MyPanel: React.FC = () => {
   const {

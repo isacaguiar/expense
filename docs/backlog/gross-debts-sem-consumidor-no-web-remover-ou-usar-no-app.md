@@ -1,7 +1,7 @@
 # `GET /groups/{id}/expenses/gross-debts` ficou sem consumidor no web: remover ou usar no app
 
 ID: 193
-Origem: docs/feature/20261214-painel-unificado-meus-grupos/specify.md §2.4 e regra A7 (§4); `backend/routes/api.php:119`, `backend/app/Http/Controllers/ExpenseController.php` (`grossDebts`, `:1364`)
+Origem: docs/feature/concluidas/202612/20261214-painel-unificado-meus-grupos/specify.md §2.4 e regra A7 (§4); `backend/routes/api.php:119`, `backend/app/Http/Controllers/ExpenseController.php` (`grossDebts`, `:1364`)
 Criado em: 2026-12-14
 Prioridade: MEDIA
 Status: Aberto

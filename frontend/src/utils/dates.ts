@@ -16,7 +16,7 @@ export const formatShortDate = (dateStr: string): string => {
  * 'YYYY-MM-DD' → 'DD/MM' ("05/12"), sem passar por `Date`: `new Date('YYYY-MM-DD')` é UTC e
  * desloca um dia em fusos negativos. Só reordena os componentes da string.
  *
- * Movida do antigo `GroupPositionCard` (removido) sem mudar o comportamento (docs/feature/20261214-painel-unificado-meus-grupos/plan.md §2).
+ * Movida do antigo `GroupPositionCard` (removido) sem mudar o comportamento (docs/feature/concluidas/202612/20261214-painel-unificado-meus-grupos/plan.md §2).
  */
 export const formatDayMonth = (dateStr: string): string => {
   const [, month, day] = dateStr.split('-');

@@ -19,7 +19,7 @@ const byNameThenId = (a: GroupListItem, b: GroupListItem): number =>
  * os grupos presentes no overview, **na ordem que o servidor mandou** (algo em aberto primeiro); depois os
  * demais, por nome. Sem overview, todos por nome. Os argumentos não são alterados.
  *
- * docs/feature/20261214-painel-unificado-meus-grupos/plan.md §1
+ * docs/feature/concluidas/202612/20261214-painel-unificado-meus-grupos/plan.md §1
  */
 export function joinGroupsWithOverview(groups: GroupListItem[], overview: MyOverview | null): PainelGroup[] {
   const position = new Map<number, number>();

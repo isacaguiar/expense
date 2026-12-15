@@ -1,7 +1,7 @@
 # Painel unificado: `formatDayMonth` duplicado e clique duplo em "Excluir grupo"
 
 ID: 194
-Origem: docs/feature/20261214-painel-unificado-meus-grupos/implementation.md (TASK-823, TASK-829 e TASK-836); `frontend/src/components/PendingCyclesList.tsx:15`, `frontend/src/components/CycleClosingAlert.tsx:17`, `frontend/src/pages/MyPanel.tsx:74`, `frontend/src/components/DeleteGroupDialog.tsx:46`
+Origem: docs/feature/concluidas/202612/20261214-painel-unificado-meus-grupos/implementation.md (TASK-823, TASK-829 e TASK-836); `frontend/src/components/PendingCyclesList.tsx:15`, `frontend/src/components/CycleClosingAlert.tsx:17`, `frontend/src/pages/MyPanel.tsx:74`, `frontend/src/components/DeleteGroupDialog.tsx:46`
 Criado em: 2026-12-14
 Prioridade: BAIXA
 Status: Aberto

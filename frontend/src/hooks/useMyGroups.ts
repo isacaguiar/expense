@@ -26,7 +26,7 @@ type UseMyGroupsResult = {
  * outro erro vira mensagem. O `/api/me` é "best effort": se falhar, só se registra no console e o
  * limite deixa de bloquear a criação (o servidor continua valendo o limite de qualquer jeito).
  *
- * docs/feature/20261214-painel-unificado-meus-grupos/plan.md §1
+ * docs/feature/concluidas/202612/20261214-painel-unificado-meus-grupos/plan.md §1
  */
 export function useMyGroups(): UseMyGroupsResult {
   const navigate = useNavigate();

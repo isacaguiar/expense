@@ -30,7 +30,7 @@ Todas as tasks são **frontend** ou **doc**; nenhuma toca o backend (`git diff -
 | TASK-838 | Registrar no backlog o endpoint de gross-debts sem consumidor | doc | plan.md §7 | nenhum | Concluída |
 | TASK-839 | Fechar tecnicamente: `tsc`, suíte cheia, `backend/` intocado e `pr-readiness-checker` | frontend | plan.md §8 | nenhum | Concluída |
 | TASK-840 | Validar a feature localmente, na stack isolada, pelo usuário | infra | plan.md §8 | antes do push e do PR (validação dele) | Concluída |
-| TASK-841 | Abrir o PR único contra `dev` | doc | plan.md §8 | antes do merge | Pendente |
+| TASK-841 | Abrir o PR único contra `dev` | doc | plan.md §8 | antes do merge | Concluída (PR #360, mergeado em 2026-12-15) |
 
 ## Critérios de aceite
 
