@@ -8,7 +8,7 @@ Versão: 1.0 · Criado em: 20261116
 
 ## 1. Desvios do fluxo padrão (se houver)
 
-<Deixe vazio/apague esta seção se a feature segue `04-implementation.md` sem exceção.>
+Ambiente de teste do worktree: o worktree não tem `backend/vendor` (ignorado). Montei `vendor/` como pasta real com **cópia** de `composer/`, `bin/` e `autoload.php` e **junções** para os demais pacotes do `vendor` do checkout principal (`composer.lock` idêntico). Uma junção única para o `vendor` inteiro **não serve**: o autoload resolve o caminho real e carregaria as classes `App\` do checkout principal. Os testes rodam com `APP_ENV=testing php vendor/bin/phpunit` (o `php artisan test` quebra com `ComposerAutoloaderInit... already in use` por causa das junções). MySQL de teste `mysql-expense-test` na 3307, `.env.testing` ignorado pelo git; ambos são desmontados na TASK-891.
 
 ## 2. Log de implementação
 
@@ -16,4 +16,4 @@ Preenchido conforme as tasks de `tasks.md` são executadas. Uma linha por task. 
 
 | Task ID | Status | Data | Responsável | Comandos executados / resultado | Observações |
 |---|---|---|---|---|---|
-| — | — | — | — | — | (nenhuma task executada ainda) |
+| TASK-857 | Concluída | 2026-12-16 | Claude | RED: `phpunit --filter="UserAccountStateTest|AccountStateMigrationTest"` deu 5 erros e 2 falhas (colunas e métodos inexistentes). Depois da migration e do modelo: `OK (9 tests, 36 assertions)`; `migrate:rollback --step=1` removeu as colunas e `migrate` as recriou; `pint --test` limpo; filtro `AuthController|GoogleAuthController|InvitationController|PreRegister|UserController|UserGoogleSchema|UserPhoto|UserShareContact|ContactPrivacy|GroupMemberController|AccountState` `OK (328 tests, 1235 assertions)` | Migration `2026_12_16_000000_add_account_state_to_ex_users_table.php`. As três colunas ficam em `User::$hidden` (a guarda `ContactPrivacyColumnsTest` exige classificar toda coluna nova de `ex_users`; membros não podem ver que alguém desativou) e **fora** de `$fillable`. Teste de unidade estende `Tests\TestCase` porque o cast de data precisa da aplicação. Migration numerada 2026_12_16, depois da última da `dev` (2026_12_13). |

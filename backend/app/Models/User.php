@@ -41,6 +41,10 @@ class User extends Authenticatable implements JWTSubject
         // A escolha de cada pessoa sobre mostrar Pix e WhatsApp não viaja no JSON de um `User` (a lista de membros não
         // expõe a opção dos outros). Quem a devolve é `GET /me` e a resposta do `PUT /user/profile`, de forma explícita.
         'share_contact',
+        // Estado da conta (feature 20261116-exclusao-de-conta): nenhum membro vê que alguém desativou ou excluiu a conta.
+        'deactivated_at',
+        'anonymized_at',
+        'sessions_valid_after',
     ];
 
     /**
@@ -53,6 +57,10 @@ class User extends Authenticatable implements JWTSubject
         'password' => 'hashed',
         'notify_whatsapp' => 'boolean',
         'share_contact' => 'boolean',
+        // Estado da conta (feature 20261116-exclusao-de-conta): fora de `$fillable`, só o serviço de ciclo de vida grava.
+        'deactivated_at' => 'datetime',
+        'anonymized_at' => 'datetime',
+        'sessions_valid_after' => 'datetime',
     ];
 
     protected $attributes = [
@@ -61,6 +69,24 @@ class User extends Authenticatable implements JWTSubject
         // da coluna que cobre as contas que já existiam.
         'share_contact' => true,
     ];
+
+    /** Conta desativada pela própria pessoa (reversível pela recuperação de senha). */
+    public function isDeactivated(): bool
+    {
+        return $this->deactivated_at !== null;
+    }
+
+    /** Conta excluída: a linha continua só para os registros dos outros, sem dado pessoal. */
+    public function isAnonymized(): bool
+    {
+        return $this->anonymized_at !== null;
+    }
+
+    /** Ponto único dos avisos (WhatsApp, e-mail): nenhuma das duas marcas. */
+    public function receivesNotices(): bool
+    {
+        return ! $this->isDeactivated() && ! $this->isAnonymized();
+    }
 
     /**
      * URL da foto de perfil, resolvida por precedência: foto enviada pelo

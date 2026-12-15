@@ -4,7 +4,7 @@ ID: 072
 Origem: análise do app na Google Play (conversa de 2026-10-06); política de dados de usuário da Google Play; specify, plan e tasks em `docs/feature/20261116-exclusao-de-conta/` (conversa de 2026-11-16)
 Criado em: 2026-10-06
 Prioridade: ALTA
-Status: Aberto
+Status: Promovido para TASK-857
 
 ## Descrição
 Hoje não há como excluir a conta: só existe `DELETE /user/photo` e não há nenhuma ocorrência de exclusão de conta no backend, no frontend, no site nem no backlog. A Google Play exige, para apps que permitem criar conta, um caminho dentro do app **e** uma URL web pública para pedir a exclusão da conta e dos dados, informada no formulário Data safety; desativar ou "congelar" a conta não vale (política da Play, conferir a versão vigente: https://support.google.com/googleplay/android-developer/answer/13327111). A LGPD (art. 18) também prevê a eliminação dos dados, e a política de privacidade do site (`site/src/legal/privacidade.php`, §5 e §6) já promete a exclusão por e-mail **sem que o operador tenha ferramenta para atendê-la**.
@@ -49,7 +49,7 @@ Regras que valem a pena lembrar: o rótulo é único por conta (`Conta excluída
 | `docs/feature/20261116-exclusao-de-conta/tasks.md` | 1.0 | **Aguarda aprovação** (33 tasks) |
 | Código | | **Nada foi codado.** A execução foi **adiada** por decisão do mantenedor |
 
-Este item continua "Aberto": só vira "Promovido para TASK-0xx" quando as tasks forem aprovadas.
+Promovido para TASK-857 em 2026-12-15 (tasks v1.1, TASK-857 a 891, aprovadas por ele). O arquivo só vai para `concluidos/` no fechamento da execução (TASK-891).
 
 ## Como retomar
 1. Conferir o maior `TASK-0xx` de **todo** o projeto (`docs/` e `git log --all`). As tasks propostas usam **TASK-857 a TASK-891, provisórios**; renumerar em `tasks.md` se outra feature já os usou.
