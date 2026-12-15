@@ -117,6 +117,7 @@ return [
                 'Ciclo mensal com fechamento e acerto de contas',
                 'Cobrança via Pix com QR Code e copia-e-cola',
                 'Relatórios e histórico completo dos ciclos',
+                'Meus gastos: controle pessoal do mês, com categorias',
                 'Notificações no app',
             ],
             'cta_label' => 'Criar minha conta grátis',
