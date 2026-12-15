@@ -20,6 +20,7 @@ declare(strict_types=1);
     <ul>
       <li><strong>Dados de conta:</strong> nome, e-mail e senha (ou identificador de login social, quando aplicável).</li>
       <li><strong>Dados de grupos e despesas:</strong> grupos que você cria ou participa, despesas lançadas, parcelas, categorias e participantes.</li>
+      <li><strong>Gastos pessoais:</strong> lançamentos que você registra no Meus gastos fora de qualquer grupo (descrição, data, valor e categoria) e as categorias que você escolhe para as suas cotas nos grupos. Só você tem acesso a esses dados; os demais membros e os administradores dos grupos não os veem.</li>
       <li><strong>Dados de pagamento:</strong> informações necessárias para gerar cobranças via Pix e comprovantes de pagamento anexados por você.</li>
       <li><strong>Dados técnicos:</strong> registros de acesso e uso básicos, necessários para segurança e funcionamento do serviço.</li>
       <li>
