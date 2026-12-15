@@ -207,6 +207,20 @@ describe('MyPanel', () => {
         screen.queryByText(/Ver detalhes|Ver ciclos|Enviar comprovante|Marcar como paga|Desfazer|Você paga|Você recebe|Informar pagamento/)
       ).not.toBeInTheDocument();
     });
+
+    it('stays on the Painel when the user has only one group: nothing sends them into the group by itself (R17)', async () => {
+      mockApi({ groups: ok([group(1, 'Casa')]), overview: ok(overviewOf([1, 'Casa'])) });
+
+      renderPanel();
+      await screen.findByRole('heading', { level: 3, name: 'Casa' });
+      await settle();
+
+      // O teste só monta a rota do Painel e a do login: se a página navegasse sozinha para o grupo, o cartão
+      // sumiria. Quem entra no grupo é o usuário, apertando "Abrir despesas".
+      expect(screen.getByRole('heading', { level: 2, name: 'Meus grupos' })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Abrir despesas' })).toHaveAttribute('href', '/groups/1/expenses');
+      expect(screen.queryByText('Tela de login')).not.toBeInTheDocument();
+    });
   });
 
   describe('estados', () => {
