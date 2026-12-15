@@ -204,6 +204,7 @@
     <p>Preencha <strong>Descrição</strong>, <strong>Valor</strong>, <strong>Tipo</strong> (À Vista, Parcelada ou Fixa), a <strong>Data</strong> e o <strong>Pagador</strong> (quem pagou de fato). Em <strong>“Quem participa desta despesa?”</strong> marque só as pessoas que entram nessa divisão — o valor é rateado igualmente entre elas.</p>
     <p>Se a despesa <strong>já foi paga</strong>, use a seção <strong>Pagamento (opcional)</strong>, no fim do formulário: anexe a <strong>foto do comprovante</strong> (até 5 MB), escreva a <strong>descrição do pagamento</strong> — que não é a descrição da despesa, até 500 caracteres — ou use os dois. Com qualquer um dos dois, a despesa já nasce paga, no mesmo <strong>Salvar</strong>; sem nenhum, ela é cadastrada pendente, como antes. Antes de salvar, a tela diz o que será marcado como pago: em <strong>À Vista</strong>, a própria despesa; em <strong>Parcelada</strong>, todas as parcelas de uma vez, como numa compra no cartão em que o pagamento é um só (e o valor não poderá ser alterado depois); em <strong>Fixa</strong>, apenas a ocorrência inicial, e as próximas continuam pendentes.</p>
     <p>O pagamento é do <strong>Pagador</strong>. Se você cadastra no lugar de outra pessoa, o pagamento é registrado em nome dela e ela recebe um aviso. Não é possível registrar o pagamento de um mês que ainda não começou. Depois do <strong>fechamento do ciclo</strong>, o pagamento da compra não poderá mais ser alterado.</p>
+    <p>O campo opcional <strong>Categoria (sugerida)</strong> diz a categoria da despesa. Cada participante vê a sugestão no <strong>Meus gastos</strong> e pode trocar a categoria só para si.</p>
   </div>
 
   <div class="screen">
@@ -213,6 +214,8 @@
       <figcaption>Onde as contas do ciclo são acertadas.</figcaption>
     </figure>
     <p>Em <strong>Despesas do ciclo</strong>, o credor confirma o pagamento no mesmo popup da tela Despesas: foto do comprovante, descrição ou os dois. Depois de paga, o cartão da despesa ganha o botão <strong>Editar comprovante</strong>, que faz o mesmo que o ícone da tela Despesas (trocar, remover ou anexar a foto e ajustar a descrição sem desfazer o pagamento) e também deixa de aparecer quando o ciclo está totalmente quitado. Em <strong>Valores a pagar</strong>, quem deve usa <strong>Pagar com Pix</strong> (abre o QR Code / copia-e-cola do credor) e <strong>Enviar comprovante</strong> para registrar o pagamento; aqui a <strong>foto é obrigatória</strong> e a <strong>descrição é opcional</strong>. Reenviar o comprovante substitui a foto e a descrição anteriores.</p>
+    <p>Também em <strong>Pagamentos</strong>, <strong>Ver comprovante</strong> abre a imagem num modal, sem sair da tela. Se o credor já registrou uma parcela como paga, quem deve usa <strong>Adiantar minha parte</strong> para pagar a sua parte antes de o ciclo fechar: o credor aceita ou recusa, a parte aceita desconta do acerto, e depois de aceita não pode ser desfeita.</p>
+    <p>No acerto do ciclo fechado, o comprovante enviado por quem paga por outra pessoa fica <strong>aguardando o aceite</strong> do credor, que pode <strong>Aceitar</strong> ou <strong>Recusar</strong> (com <strong>Motivo (opcional)</strong>); recusado, o acerto volta a “a pagar”, e quem enviou reenvia ou usa <strong>Retirar comprovante</strong>. O comprovante substituído ou retirado não se perde: vai para o <strong>Histórico</strong> do acerto, visível ao credor, ao devedor e a quem o enviou. Quem paga pelo devedor também pode acrescentar uma justificativa com foto ao comprovante do próprio devedor, sem mudar o estado do acerto. O aviso de ciclo fechado diz quem ainda falta acertar e a quem, e as despesas em aberto aparecem primeiro nas listas.</p>
   </div>
 
   <div class="screen">
@@ -222,6 +225,16 @@
       <figcaption>Valores definitivos de cada ciclo encerrado.</figcaption>
     </figure>
     <p>Histórico dos ciclos já fechados. Clique em um deles para rever os totais, as despesas e os saldos daquele período — agora com valores <strong>definitivos</strong>.</p>
+  </div>
+
+  <div class="screen">
+    <h3>Meus gastos</h3>
+    <p>Visão <strong>privada</strong> do seu mês, no menu <strong>Meus gastos</strong>, que funciona mesmo sem grupo. Mostra o total do mês, quanto foi para cada categoria (Alimentação, Moradia, Transporte, Saúde, Lazer, Outros e “Categoria não informada”) e a lista dos gastos, <strong>por dia</strong> ou <strong>por categoria</strong>. As cotas que você tem nas despesas dos grupos entram sozinhas; para um gasto só seu, use <strong>Adicionar despesa</strong> e escolha o tipo (<strong>À Vista</strong>, <strong>Parcelada</strong> ou <strong>Fixa</strong>). Só você vê os seus lançamentos e as suas categorias.</p>
+  </div>
+
+  <div class="screen">
+    <h3>Participantes</h3>
+    <p>Em <strong>Participantes</strong>, <strong>Sair do grupo</strong> tira você do grupo, e quem criou o grupo pode <strong>Remover</strong> um membro (que recebe um aviso). A saída fica bloqueada enquanto a pessoa for credora de uma parcela em aberto ou participar de uma despesa fixa ativa; as despesas já lançadas continuam no histórico. <strong>Quem paga por mim</strong> permite escolher quem pode enviar o comprovante do seu acerto, e <strong>Eu pago por…</strong> permite que você se declare responsável por outra pessoa, sem o aceite dela; o devedor é avisado e pode remover o vínculo.</p>
   </div>
 </section>
 
@@ -240,7 +253,7 @@
   <h2>Passo a passo</h2>
   <ol class="steps">
     <li><strong>Ative sua conta</strong> pelo link do convite, faça login e aceite o convite em <strong>Meus Grupos</strong>.</li>
-    <li>Em <strong>Configurações → Minha Conta</strong>, cadastre sua <strong>chave Pix</strong> (para receber).</li>
+    <li>Em <strong>Configurações → Minha Conta</strong>, cadastre sua <strong>chave Pix</strong> (para receber): escolha o tipo (CPF, CNPJ, celular, e-mail ou chave aleatória), e a tela aplica a máscara e avisa se o formato é inválido. A opção <strong>Mostrar meu Pix e WhatsApp aos membros dos meus grupos</strong> vem ligada; desligada, o app deixa de mostrar os dois aos membros (o e-mail e a foto continuam visíveis), mas qualquer pessoa dos seus grupos ainda consegue gerar um código de pagamento Pix para você, e esse código contém a sua chave.</li>
     <li><strong>Crie o grupo</strong> e, em <strong>Participantes</strong>, convide as pessoas por e-mail. Cada pessoa só entra depois de <strong>aceitar o convite</strong> (vale 7 dias); os convites ainda sem resposta ficam em <strong>Convites pendentes</strong>, onde quem convidou, ou quem criou o grupo, pode <strong>Cancelar</strong>.</li>
     <li>Em <strong>Despesas</strong>, lance os gastos do mês:
       <ul>
@@ -251,6 +264,7 @@
     <li>Acompanhe na <strong>Home</strong> o saldo de cada um e quem paga a quem.</li>
     <li>Em <strong>Pagamentos</strong>, o devedor paga por <strong>Pix</strong> e envia o comprovante; o credor <strong>confirma</strong> o recebimento.</li>
     <li>No fim do período, use <strong>Fechar mês</strong> e consulte depois em <strong>Relatórios</strong>.</li>
+    <li>Para acompanhar o que você gasta, abra <strong>Meus gastos</strong>: o total do mês, por categoria, mesmo que você não tenha grupo.</li>
   </ol>
 </section>
 
