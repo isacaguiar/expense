@@ -35,6 +35,7 @@ require __DIR__ . '/../src/templates/nav.php';
   <section class="hero">
     <div class="hero-inner">
       <div class="hero-copy">
+        <p class="hero-eyebrow"><?= e($config['tagline']) ?></p>
         <h1>Divida despesas em grupo <span class="accent">e saiba quem deve a quem</span></h1>
         <p class="hero-lede">Registre quem pagou cada conta, escolha quem entra na divisão e veja quanto cada pessoa precisa pagar ou receber. Para viagens, contas da casa e repúblicas.</p>
 
