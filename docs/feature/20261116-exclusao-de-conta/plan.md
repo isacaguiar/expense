@@ -1,16 +1,18 @@
 # Plan — Exclusão de conta
 
-> Traduz `specify.md` (v1.2, aprovado em 2026-11-16) em decisão técnica, item por item. Toda task em `tasks.md` aponta para uma seção daqui.
+> Traduz `specify.md` (v1.3, aprovado em 2026-12-15; D1 a D8 aprovadas em 2026-11-16) em decisão técnica, item por item. Toda task em `tasks.md` aponta para uma seção daqui.
 
-Versão: 1.1 · Criado em: 20261116
+Versão: 1.2 · Criado em: 20261116 · Atualizado em: 20261215
 
-**Status: v1.1, rascunho aguardando aprovação; execução adiada por decisão do mantenedor (2026-11-16).** A v1.0 foi aprovada em 2026-11-16, com o aval de hard delete (§12). A v1.1 acrescenta duas correções (§0): a **C5**, ao reativar, os tokens emitidos antes da desativação **não** podem voltar a valer; e a **C6**, o diálogo de desativar precisa de uma rota de leitura para o aviso da RD5. Mudam o §0, o §1, o §2, o §3, o §4, o §8 e o §11; o resto é o da v1.0. Só backend, frontend, site e docs; nenhum código foi escrito.
+**Status: v1.2, rascunho aguardando aprovação.** A feature foi retomada em 2026-12-15, com o specify v1.3 aprovado (D9 na opção A). A v1.2 acrescenta o **"Meus gastos" e o adiantamento de parcela** (C7 e C8, §0): mudam o §0, o §3, o §8, o §9, o §10, o §11 e o §12; o resto é o da v1.1. Abaixo, o histórico da v1.1:
+
+**v1.1 (2026-11-16): execução adiada por decisão do mantenedor.** A v1.0 foi aprovada em 2026-11-16, com o aval de hard delete (§12). A v1.1 acrescenta duas correções (§0): a **C5**, ao reativar, os tokens emitidos antes da desativação **não** podem voltar a valer; e a **C6**, o diálogo de desativar precisa de uma rota de leitura para o aviso da RD5. Mudam o §0, o §1, o §2, o §3, o §4, o §8 e o §11; o resto é o da v1.0. Só backend, frontend, site e docs; nenhum código foi escrito.
 
 ---
 
 ## 0. Correções do Plan ao Specify
 
-Ao ler o código para planejar (C1 a C4) e ao escrever as tasks (C5 e C6), seis pontos precisam de ajuste. Nenhum muda uma decisão D1 a D8; a C5 e a C6 só corrigem o **mecanismo** do plan para cumprir a RD2 e a RD5.
+Ao ler o código para planejar (C1 a C4), ao escrever as tasks (C5 e C6) e ao retomar a feature com o specify v1.3 (C7 e C8), oito pontos precisam de ajuste. Nenhum muda uma decisão D1 a D9; a C5 e a C6 só corrigem o **mecanismo** do plan para cumprir a RD2 e a RD5, e a C7 e a C8 só dizem **como** ligar o que a R17 pede.
 
 | # | Onde no specify | O que o código mostrou | Ajuste proposto |
 |---|---|---|---|
@@ -20,6 +22,8 @@ Ao ler o código para planejar (C1 a C4) e ao escrever as tasks (C5 e C6), seis 
 | C4 | CA-30: login mostra a mensagem do 403 com atalho | `LoginPage.tsx:62-72` já exibe `data.error` para qualquer status diferente de 401 e 422, e `LoginFormCard.tsx:157` já tem "Esqueci minha senha". | Nenhuma mudança de código na tela de login: só a mensagem do 403 no backend e um teste de componente que a fixa. |
 | C5 | RD2 e CA-24: "todo token emitido antes responde 401" | O middleware do plan v1.0 só olha o **estado atual** da conta. Se a pessoa desativa e reativa em menos de 60 min (a validade do token, `config/jwt.php:104`), um token emitido **antes** da desativação volta a valer, inclusive o de um aparelho roubado. | Terceira coluna, `sessions_valid_after`, gravada com `now()` na **reativação**; o middleware recusa o token cujo `iat` é anterior a ela. Um token anterior à desativação nunca revive. |
 | C6 | RD5 e CA-30: o diálogo de desativar **avisa** se há parcela a receber ou fixa ativa | O plan v1.0 não tem nenhuma rota que entregue esse dado ao front; o `deactivate` não devolve `blocking` (D7-A) e o `destroy` só o devolve depois de tentar. | Rota de **leitura** `GET /api/user/account-impact`, que devolve o `dry-run` da anonimização (`{ groups_count, blocking: [...] }`, sem gravar nada e **sem lock**). Os dois diálogos a usam: o de desativar mostra o resultado como **aviso**, o de excluir mostra o que **impediria**, antes de a pessoa tentar. Aditiva (Constitution §4.1); o specify §3.3 não a lista, e ela entra aqui. |
+| C7 | R17 e CA-41: o `--dry-run` mostra as contagens de "Meus gastos" que seriam apagadas | `PersonalSpendingPurger::forUser` (`backend/app/Services/PersonalSpendingPurger.php`) **apaga** e devolve a contagem; não há como perguntar "quantas" sem apagar. Chamá-lo no `dry-run` e desfazer seria gravar (e travar) numa leitura. As duas tabelas **não** usam `SoftDeletes` (`PersonalExpense` só tem `HasFactory`), então o `delete()` do purger já é físico e cobre os "excluídos logicamente" que o specify cita (a coluna de exclusão lógica é dado, não trait). | O purger ganha um método **aditivo** `countForUser(int $userId): array` (mesmas chaves, só `count()`), usado pelo `dry-run` e por `GET /user/account-impact`. `forUser` não muda. Na exclusão real, `forUser` roda **dentro** da transação do `anonymize`: o `DB::transaction` interno do purger vira parte da externa (Laravel só confirma na mais externa), então o rollback por bloqueio ou erro desfaz também "Meus gastos" (CA-41). |
+| C8 | R17 e CA-42: o teste de "ninguém chama o purger" passa a aceitar um chamador | O teste atual (`PersonalSpendingPurgerTest::test_nothing_in_the_application_calls_the_purger_yet`) varre `app`, `routes`, `database`, `config` e `bootstrap` com a expressão `use ...PersonalSpendingPurger`, `new PersonalSpendingPurger` ou `PersonalSpendingPurger::` e exige lista vazia. | O teste é **renomeado** para `test_only_the_account_lifecycle_service_calls_the_purger` e passa a exigir que a lista seja **exatamente** `['Services/AccountLifecycleService.php']`. O comando de operador, o controller e a desativação chamam o **serviço**, nunca o purger, e é isso que o teste fixa. O comentário do teste e o do docblock do purger ("Nada chama este serviço nesta feature") são atualizados. |
 
 ## 1. Estado da conta (specify §2.4, R1, RD1)
 
@@ -42,9 +46,10 @@ Ao ler o código para planejar (C1 a C4) e ao escrever as tasks (C5 e C6), seis 
 - **`reactivate(User $user)`:** limpa `deactivated_at` e grava `sessions_valid_after = now()` numa escrita só (C5). Usada pelo `verify` e pelo Google; é o único lugar que mexe nesses dois campos na reativação.
 - **`anonymize(User $user, bool $dryRun = false): array`** (exclusão definitiva), em **duas fases na mesma transação**:
   1. **Travar e levantar bloqueios.** Reúne os grupos dela (membro **ou** com despesa em que é criadora, credora ou participante) e trava os de que ela é membro em ordem crescente de `id` (`Group::lockForUpdate()`; mesma ordem da saída, sem deadlock, §3.5). Para cada um, `MemberExitBlockers::for($group, $user->id)`. Se houver qualquer bloqueio em qualquer grupo, **nada foi gravado** e o retorno é a lista (`blocking`, 422).
-  2. **Gravar.** Para cada grupo de que é membro: tira do pivô, `MemberResponsibleService::clearFor`, marca `deleted` se ficou sem membros (a lógica da saída, ver abaixo). `Group::where('created_by', $id)->update(['created_by' => null])` (R3). Apaga fisicamente as notificações dela, os convites **pendentes** dela como convidada e as linhas de `ex_user_pre_create` com o e-mail dela (R4). Troca o nome nos JSON de fechamento (D3-B) e nas notificações dos outros (R12). Por fim anonimiza a linha de `ex_users` (R1, C1, C2).
+  2. **Gravar.** Para cada grupo de que é membro: tira do pivô, `MemberResponsibleService::clearFor`, marca `deleted` se ficou sem membros (a lógica da saída, ver abaixo). `Group::where('created_by', $id)->update(['created_by' => null])` (R3). Apaga fisicamente as notificações dela, os convites **pendentes** dela como convidada e as linhas de `ex_user_pre_create` com o e-mail dela (R4). Troca o nome nos JSON de fechamento (D3-B) e nas notificações dos outros (R12). Chama `PersonalSpendingPurger::forUser($user->id)` (R17, C7) e guarda as contagens no retorno. Por fim anonimiza a linha de `ex_users` (R1, C1, C2). **Não** toca `ex_quota_prepayments` (R17, CA-40): o adiantamento fica como as parcelas, com o comprovante e a observação sob a D4.
   - **Depois do commit:** apaga o arquivo da foto (`AvatarStorage::delete`, falha vira log) e dispara o e-mail de aviso (R13) para o e-mail capturado **antes** da fase 2.
-  - **`--dry-run`:** roda a fase 1 **sem `lockForUpdate`** e devolve um relatório de contagens (o que seria removido) e os bloqueios, **sem abrir a fase 2** (CA-36). É também o que a rota `GET /user/account-impact` usa (C6).
+  - **`--dry-run`:** roda a fase 1 **sem `lockForUpdate`** e devolve um relatório de contagens (o que seria removido, **inclusive** `personal_expenses` e `classifications` via `PersonalSpendingPurger::countForUser`, C7) e os bloqueios, **sem abrir a fase 2** (CA-36, CA-41). É também o que a rota `GET /user/account-impact` usa (C6); a rota só repassa `blocking` e `groups_count` ao front e **não** expõe as contagens de "Meus gastos" (o diálogo as descreve em texto fixo, §8).
+- **Desativação não toca "Meus gastos" nem o adiantamento** (R17, CA-42): `deactivate` só grava `deactivated_at`.
 - **Rótulo único** `Conta excluída #<id>` (R1) numa constante do serviço, usada por R1, R12 e D3-B.
 - **E-mail da linha anonimizada:** `excluida-<id>@excluida.invalid` (TLD `.invalid`, reservado e nunca entregável; único por causa do `id`), o que libera o e-mail real e o `google_id` (R7).
 - **Extração, sem mudar comportamento:** a parte da saída que roda sob o lock (`GroupMemberController::destroy`, bloco da transação: confere bloqueios, `detach`, `clearFor`, `deleted` se vazio) vai para `App\Services\MemberExitService::exit(Group $locked, int $userId): array` (devolve os bloqueios, `[]` se saiu). O controller mantém autorização e resposta e passa a chamá-lo; o serviço de conta o reusa. A suíte do 086 (`GroupMemberController*Test`, `ExpenseControllerFormerMemberPayloadTest`) é a rede de proteção da extração.
@@ -87,19 +92,20 @@ Ao ler o código para planejar (C1 a C4) e ao escrever as tasks (C5 e C6), seis 
 
 - **`frontend/src/pages/Profile.tsx`:** depois de "Privacidade", dois blocos com o texto da §3.6 do specify. Para não inchar o arquivo (332 linhas, `axios` direto), o formulário de confirmação e os diálogos vão em `frontend/src/components/AccountActionDialog.tsx` (parametrizado por `mode: 'deactivate' | 'delete'`), com o hook `frontend/src/hooks/useAccountActions.ts` (`POST /api/user/deactivate`, `DELETE /api/user`, no mesmo padrão de `usePaymentActions.ts`).
 - **Diálogo:** campo de senha, ou de e-mail quando a conta não tem senha. O `GET /api/me` não traz essa informação (`password` está em `$hidden` de `User`), então ele ganha o campo **aditivo** `has_password` (boolean) no mesmo `array_merge` de `max_groups_per_user` (`AuthController.php:55-58`); o diálogo escolhe o campo por ele, sem tentativa às cegas. Ao abrir, o diálogo consulta `GET /api/user/account-impact` (C6): no modo desativar mostra o resultado como **aviso** da RD5 (sem impedir); no modo excluir mostra o que **impediria**, e desabilita o botão destrutivo enquanto houver bloqueio. Em 422 com `blocking` (corrida entre a consulta e o envio): lista cada grupo e despesa com o motivo em português e link para a despesa. Em sucesso: `localStorage.clear()` e `navigate('/')` (o que `auth/logout.ts` já faz no `finally`), com um parâmetro de mensagem para o login.
+- **Texto do diálogo de excluir:** além do que o specify §3.6 já diz, informa em uma frase que **"Meus gastos" (lançamentos privados e classificações) é apagado de vez** e que o adiantamento de parcela que ela enviou **continua** com os outros envolvidos (R17, D9-A). O texto é fixo; o front não precisa das contagens.
 - **Login:** sem mudança de código (C4); teste em `LoginPage.test.tsx` fixando que o `error` do 403 aparece.
 - **Texto da reativação:** a tela de recuperação já mostra o `message` do servidor; confere na task se mostra a nova ("Conta reativada e senha definida.").
 
 ## 9. Site e política (specify D5-A, R15, CA-19, CA-20, CA-37)
 
 - **`site/public/excluir-conta.php`** (nova), no molde de `contato.php` (cabeçalho, navegação, rodapé de `site/src/templates/`): explica as duas ações, o caminho pelo perfil, a reativação, e como pedir por e-mail (o `contact_email` de `site/src/config.php`, sem repeti-lo na página), com o checklist de identidade. Entra em `site/public/sitemap.xml`, no rodapé (`footer.php`) e em `contato.php`.
-- **`site/src/legal/privacidade.php`:** §5 e §6 reescritas conforme a R15 (o que é apagado, o que fica, a limitação do contexto, prazo de logs e backups). O commit **redata** o documento (regra de `site/src/legal/README.md`), que aqui é o efeito certo; o texto só é escrito depois de conferidos o `LOG_CHANNEL` de produção e o prazo dos backups do cPanel (ações do mantenedor, §12).
+- **`site/src/legal/privacidade.php`:** §5 e §6 reescritas conforme a R15 (o que é apagado, **inclusive "Meus gastos"**, o que fica, **inclusive o adiantamento de parcela**, a limitação do contexto, prazo de logs e backups). O commit **redata** o documento (regra de `site/src/legal/README.md`), que aqui é o efeito certo; o texto só é escrito depois de conferidos o `LOG_CHANNEL` de produção e o prazo dos backups do cPanel (ações do mantenedor, §12).
 - **`site/public/contato.php`:** o parágrafo "Privacidade e seus dados" aponta para a nova página.
 
 ## 10. Documentação (specify CA-21, CA-38, R16)
 
 - `docs/sdd/06-context-backend.md`, em "Convenções fixas": toda tabela ou JSON que copie nome, e-mail, Pix ou WhatsApp de usuário entra na lista do `AccountLifecycleService`, e todo aviso novo passa por `receivesNotices()`. A Constitution **não** é editada.
-- `MANUAL.md` e `docs/manual/manual.html`: onde desativar e onde excluir (o `MANUAL.pdf` é gerado por `docs/manual/gerar-pdf.ps1`; a regeneração é decidida na task, conforme o hábito do repositório).
+- `MANUAL.md` e `docs/manual/manual.html`: onde desativar e onde excluir, e que excluir apaga "Meus gastos" mas não o adiantamento de parcela (o `MANUAL.pdf` é gerado por `docs/manual/gerar-pdf.ps1`; a regeneração é decidida na task, conforme o hábito do repositório).
 - `docs/sdd/01-specify.md`: acrescentar a regra de exclusão e de desativação, se couber, sem reescrever o baseline.
 - `docs/backlog/exclusao-de-conta.md` e a linha do 072 em `docs/backlog/README.md`: `Promovido para TASK-0xx` quando as tasks forem aprovadas.
 
@@ -112,11 +118,12 @@ Backend, PHPUnit, em `backend/tests/Feature` e `backend/tests/Unit`, no padrão 
 | `AccountDeactivateTest` | CA-22 a CA-25, CA-28 |
 | `AccountReactivationTest` | CA-26 (os dois tokens), CA-27, CA-29, o 403 sem oráculo (CA-25) e a C5: token emitido antes da desativação **continua 401** depois de reativar, e o token novo vale |
 | `AccountImpactTest` | C6: a rota lê sem gravar e sem lock, e devolve o aviso de fixa ativa e de parcela a receber (CA-30, RD5) |
-| `AccountDeleteTest` | CA-1 a CA-9, CA-11 a CA-14 (atomicidade multi-grupo, token, e-mail livre, concorrência) |
+| `AccountDeleteTest` | CA-1 a CA-9, CA-11 a CA-14 (atomicidade multi-grupo, token, e-mail livre, concorrência), **CA-39** ("Meus gastos" apagado e o de outros intacto), **CA-40** (adiantamento intacto) e **CA-41** (bloqueio desfaz o purger) |
 | `AccountDeleteScrubTest` | CA-10, CA-32, CA-33 (snapshot novo e antigo, notificações) |
-| `AccountResidueScanTest` | CA-34 (semeia e-mail, nome, Pix, WhatsApp e `google_id` distintos em todas as tabelas e colunas JSON, exclui e varre o banco: só as exceções D3/D4) |
+| `AccountResidueScanTest` | CA-34 (semeia e-mail, nome, Pix, WhatsApp, `google_id` e a **descrição de um lançamento privado** distintos em todas as tabelas e colunas JSON, exclui e varre o banco: só as exceções D3, D4 e a observação do adiantamento, R17) |
 | `AccountNoticeMailTest` e `EmailBrandingTest` | CA-35 |
-| `DeleteAccountCommandTest` | CA-15, CA-31, CA-36 |
+| `DeleteAccountCommandTest` | CA-15, CA-31, CA-36, e as contagens de "Meus gastos" no `--dry-run` (CA-41) |
+| `PersonalSpendingPurgerTest` (existente, ajustado) | C8 e CA-42: só o `AccountLifecycleService` chama o purger; `countForUser` conta sem apagar (C7); `AccountDeactivateTest` prova que a desativação não apaga nada de "Meus gastos" |
 | `SnapshotNameScrubberTest` (Unit) | regras de §3.1 |
 | suíte do 086 existente | rede de proteção da extração de `MemberExitService` |
 
@@ -126,7 +133,7 @@ Frontend, vitest: `AccountActionDialog.test.tsx`, `useAccountActions.test.tsx`, 
 
 | Quando | Gate | O quê |
 |---|---|---|
-| Aprovar este plan | **Aval de hard delete** (Constitution §1.5 e §5.2) | Esta feature faz `DELETE` físico **só** de dado pessoal: `ex_notifications` do usuário, convites dele como convidado com `status = pending` (`GroupInvitation::STATUS_PENDING`), linhas de `ex_user_pre_create` com o e-mail dele, o arquivo da foto. Os vínculos do pivô e "quem paga por quem" já são apagados pela saída de grupo existente. **Nunca** despesas, parcelas, acertos, comprovantes nem grupos. |
+| Aprovar este plan | **Aval de hard delete** (Constitution §1.5 e §5.2) | Esta feature faz `DELETE` físico **só** de dado pessoal: `ex_notifications` do usuário, convites dele como convidado com `status = pending` (`GroupInvitation::STATUS_PENDING`), linhas de `ex_user_pre_create` com o e-mail dele, o arquivo da foto. **Desde a v1.2** também os lançamentos privados e as classificações de "Meus gastos" (`ex_personal_expenses` e `ex_expense_classifications`, só da própria pessoa, pelo `PersonalSpendingPurger`; decisão D9-A aprovada em 2026-12-15). Os vínculos do pivô e "quem paga por quem" já são apagados pela saída de grupo existente. **Nunca** despesas, parcelas, adiantamentos de parcela, acertos, comprovantes nem grupos. |
 | Antes do PR | `security-reviewer` | Toca autenticação, middleware e dado pessoal. |
 | Antes do deploy | **Migration em produção** | Uma migration aditiva (§1). |
 | Antes de escrever a política (R15) | Ação sua | Conferir o `LOG_CHANNEL` de produção e o prazo dos backups do cPanel. |
