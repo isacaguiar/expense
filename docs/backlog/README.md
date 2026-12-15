@@ -48,6 +48,8 @@ node scripts/sync-backlog-board.mjs --apply  # grava no GitHub
 
 O script é idempotente e falha se dois arquivos tiverem o mesmo `ID`.
 
+Cuidados: rode de um checkout **atualizado de `dev`**, porque o script lê o `docs/backlog/` do diretório onde está (um checkout velho não vê um item novo nem um fechamento recente). Não rode duas vezes ao mesmo tempo: as duas listam as issues no início e podem criar a mesma issue duas vezes; confira antes se há um `sync-backlog-board.mjs --apply` em andamento. O `--apply` escreve em issues de repositório público, então só com a aprovação do usuário.
+
 ## Índice
 
 | ID | Arquivo | Título | Origem | Criado em | Prioridade | Status |
