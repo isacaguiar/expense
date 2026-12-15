@@ -51,7 +51,7 @@ type Amount = { testId: 'total-owe' | 'total-receive'; label: string; open: numb
  * Os números vêm do overview (`/api/me/overview`); sem ele (grupo acima dos 50 ou overview que falhou)
  * o cartão mostra "—", sem chip, sem "Em dia" e sem "Pagar". O cartão só exibe: não recalcula nada.
  *
- * docs/feature/20261214-painel-unificado-meus-grupos/plan.md §2
+ * docs/feature/concluidas/202612/20261214-painel-unificado-meus-grupos/plan.md §2
  */
 const GroupCard: React.FC<GroupCardProps> = ({ item, onDelete }) => {
   const { group, overview } = item;

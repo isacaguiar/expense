@@ -17,7 +17,7 @@ type DeleteGroupDialogProps = {
  *
  * O texto continua dizendo "Meus Grupos": é o título da seção da página (specify D1 = B).
  *
- * docs/feature/20261214-painel-unificado-meus-grupos/plan.md §2
+ * docs/feature/concluidas/202612/20261214-painel-unificado-meus-grupos/plan.md §2
  */
 const DeleteGroupDialog: React.FC<DeleteGroupDialogProps> = ({ group, onCancel, onConfirm }) => {
   // Quando `group` vira `null` o MUI ainda leva um instante para tirar o diálogo da tela. Guardar o
