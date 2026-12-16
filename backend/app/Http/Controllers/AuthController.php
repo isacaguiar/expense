@@ -77,6 +77,9 @@ class AuthController extends Controller
                 // `User::$hidden` (não pode sair na lista de membros), mas quem a fez precisa vê-la de volta no perfil
                 // (feature 20261212-privacidade-do-pix-e-whatsapp-aos-membros).
                 'share_contact' => $user->share_contact,
+                // Se a conta tem senha (as criadas pelo Google nascem sem): o diálogo de desativar/excluir escolhe por ele
+                // entre pedir a senha ou o e-mail. `password` está em `User::$hidden`, então não sai por `toArray()`.
+                'has_password' => $user->password !== null,
             ],
         ));
     }

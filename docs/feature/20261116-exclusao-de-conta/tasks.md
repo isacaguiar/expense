@@ -24,7 +24,7 @@ Escopo: `backend/`, `frontend/`, `site/` e documentação. Origem: backlog **072
 | TASK-864 | Reativar pelo login com o Google | backend | plan.md §2 | antes do merge | Concluída |
 | TASK-865 | Fazer o `WhatsAppNotifier` pular conta desativada | backend | plan.md §5 | antes do merge | Concluída |
 | TASK-866 | Apontar a recuperação no `verify` do pré-cadastro e fixar o convite pendente a conta desativada | backend | plan.md §5 | antes do merge | Concluída |
-| TASK-867 | Criar o limiter `account`, a confirmação da D1-A e o campo `has_password` em `GET /api/me` | backend | plan.md §4 | antes do merge | Pendente |
+| TASK-867 | Criar o limiter `account`, a confirmação da D1-A e o campo `has_password` em `GET /api/me` | backend | plan.md §4 | antes do merge | Concluída |
 | TASK-868 | Criar os mailables e as views dos dois e-mails de aviso | backend | plan.md §6 | nenhum | Pendente |
 | TASK-869 | Criar `AccountLifecycleService::deactivate`, `POST /api/user/deactivate` e o aviso ao desativar | backend | plan.md §3, §4, §6 | antes do merge | Pendente |
 | TASK-870 | Criar `PersonalSpendingPurger::countForUser` (contar "Meus gastos" sem apagar) | backend | plan.md §0 (C7), §3 | nenhum | Pendente |
