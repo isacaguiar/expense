@@ -4,7 +4,7 @@ ID: 071
 Origem: item 070 (`concluidos/rateio-parcelas-no-backend.md`); `frontend/src/utils/installments.ts`
 Criado em: 2026-10-06
 Prioridade: ALTA
-Status: Aberto
+Status: Promovido para TASK-857
 
 ## Descrição
 Depois que o item 070 estiver em produção, `ExpenseForm.tsx` e `ExpenseView.tsx` deixam de montar e enviar `quotas`: passam a mandar só `expense_type`, `installments`, `total_value` e `date_payment`, e o backend gera as parcelas. Remover `frontend/src/utils/installments.ts` (`buildInstallmentQuotas`, `addMonthsClamped`) e o `perPersonValue()` de `ExpenseView.tsx:116`, passando a exibir o `value_per_person` que o `show()` devolve por parcela. Ajustar `ExpenseForm.test.tsx` e `ExpenseView.test.tsx`, que hoje cobrem o rateio por teste de componente; a cobertura da regra passa a ser a do PHPUnit do item 070.
