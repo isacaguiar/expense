@@ -874,6 +874,67 @@ class ExpenseControllerShowUpdateDestroyTest extends TestCase
         );
     }
 
+    /**
+     * TASK-857 (docs/feature/20261215-web-usa-rateio-do-backend/, plan §1). Caracteriza o corpo exato
+     * que o ExpenseView do web ANTIGO manda ao salvar uma À Vista (`typeFields` de
+     * `ExpenseView.tsx`: `installments: 1` e `quotas` com uma quota). O PUT exige `installments`
+     * `min:2` (só a Parcelada tem esse campo), então a edição inteira é recusada. Abas com o bundle
+     * antigo em cache seguem batendo nesse 422 até recarregar. Não é regra nova: é o comportamento
+     * de hoje, fixado para que o web novo (que não manda esses campos) tenha o contraste.
+     */
+    public function test_update_of_an_in_cash_expense_with_the_payload_of_the_old_web_is_rejected_on_installments(): void
+    {
+        [$creator, $expense] = $this->inCashExpenseWithOneQuota(['total_value' => 100]);
+        $idsBefore = $this->quotaIds($expense);
+
+        $response = $this->withToken($this->tokenFor($creator))
+            ->putJson("/api/expenses/{$expense->id}", [
+                'description' => 'Descrição editada',
+                'date_payment' => '2026-08-15',
+                'total_value' => 100,
+                'user_payer_id' => $creator->id,
+                'payers' => [$creator->id],
+                'suggested_category' => null,
+                'expense_type' => 'IN_CASH',
+                'installments' => 1,
+                'quotas' => [['number' => 1, 'date_expected' => '2026-08-15', 'paid' => false, 'value_quota' => 100]],
+            ]);
+
+        $response->assertStatus(422)->assertJsonValidationErrors('installments');
+        $this->assertDatabaseHas('ex_expenses', ['id' => $expense->id, 'description' => 'Despesa de teste']);
+        $this->assertSame($idsBefore, $this->quotaIds($expense));
+    }
+
+    /**
+     * TASK-857, plan §1 (D8). O que o web NOVO manda ao salvar sem mexer em valor, data, quantidade
+     * nem tipo: o mesmo corpo, com `total_value` e `date_payment` iguais aos gravados e SEM
+     * `expense_type`, `installments` e `quotas`. O servidor só refaz as quotas se algo disso mudou
+     * (regeneratedQuotas), então editar a descrição mantém os mesmos IDs de quota.
+     */
+    public function test_update_without_type_fields_and_with_the_same_total_and_date_keeps_the_same_quotas(): void
+    {
+        [$creator, $expense] = $this->inCashExpenseWithOneQuota(['total_value' => 100]);
+        $idsBefore = $this->quotaIds($expense);
+
+        $response = $this->withToken($this->tokenFor($creator))
+            ->putJson("/api/expenses/{$expense->id}", [
+                'description' => 'Descrição editada',
+                'date_payment' => '2026-08-15',
+                'total_value' => 100,
+                'user_payer_id' => $creator->id,
+                'payers' => [$creator->id],
+                'suggested_category' => null,
+            ]);
+
+        $response->assertStatus(200);
+        $this->assertDatabaseHas('ex_expenses', ['id' => $expense->id, 'description' => 'Descrição editada']);
+        $this->assertSame($idsBefore, $this->quotaIds($expense));
+        $this->assertSame(
+            [['number' => 1, 'date' => '2026-08-15', 'value' => '100.00', 'paid' => false]],
+            $this->quotaRows($expense->id)
+        );
+    }
+
     public function test_update_of_only_the_installments_count_rejects_more_than_one_hundred_and_twenty(): void
     {
         [$creator, $expense] = $this->twoInstallmentsOfOneHundred();

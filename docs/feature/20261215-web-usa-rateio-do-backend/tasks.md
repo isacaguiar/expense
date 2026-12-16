@@ -21,7 +21,7 @@ Ordem e dependências:
 
 | ID | Título | Tipo | Plan ref | Gate humano | Status |
 |---|---|---|---|---|---|
-| TASK-857 | Fixar no backend o contrato do `PUT` que o web antigo e o novo usam (reprodução do 422 da À Vista e `PUT` sem campos de tipo mantendo as quotas) | backend | plan.md §1 | nenhum | Pendente |
+| TASK-857 | Fixar no backend o contrato do `PUT` que o web antigo e o novo usam (reprodução do 422 da À Vista e `PUT` sem campos de tipo mantendo as quotas) | backend | plan.md §1 | nenhum | Concluída |
 | TASK-858 | Devolver `value_per_person` no nível da despesa no `show()` | backend | plan.md §2 | nenhum | Pendente |
 | TASK-859 | Parar de enviar `quotas` no cadastro (`expenseRequest.ts` e `ExpenseForm.tsx`) | frontend | plan.md §3 | nenhum | Pendente |
 | TASK-860 | Enviar na edição só o que mudou de tipo e de parcelas, sem `quotas` (`ExpenseView.tsx`) | frontend | plan.md §4 | nenhum | Pendente |
