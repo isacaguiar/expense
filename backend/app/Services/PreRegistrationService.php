@@ -173,7 +173,17 @@ class PreRegistrationService
             // podem ter criado o usuário. Sem esta checagem, o save() estoura
             // QueryException -- que interpola os bindings na mensagem logada,
             // levando e-mail, telefone e o hash da senha para o laravel.log.
-            if (User::where('email', $preCreate->email)->exists()) {
+            $existingUser = User::where('email', $preCreate->email)->first();
+            if ($existingUser !== null) {
+                // Conta desativada (feature 20261116-exclusao-de-conta): só aqui, depois de o código do e-mail
+                // ser confirmado, a mensagem aponta a recuperação. No `start` o `unique` responde igual para
+                // qualquer e-mail existente, para não vazar o estado da conta a quem só digita o e-mail.
+                if ($existingUser->isDeactivated()) {
+                    throw ValidationException::withMessages([
+                        'email' => 'Esta conta está desativada. Use "Esqueci minha senha" para reativá-la.',
+                    ]);
+                }
+
                 throw ValidationException::withMessages([
                     'email' => 'Este e-mail já está cadastrado. Faça login para continuar.',
                 ]);
