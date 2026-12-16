@@ -18,7 +18,6 @@ import {
 } from '@mui/material';
 import { useNavigate, useParams } from 'react-router-dom';
 import DespesasThemeScope from '../theme/DespesasThemeScope';
-import { buildInstallmentQuotas, InstallmentQuota } from '../utils/installments';
 import UserAvatar from '../components/UserAvatar';
 import PaymentProofFields from '../components/PaymentProofFields';
 import SuggestedCategoryField from '../components/SuggestedCategoryField';
@@ -34,8 +33,6 @@ import { newRequestKey } from '../utils/requestKey';
 import type { ExpenseType } from '../types/expense';
 import type { GroupMember } from '../types/group';
 import type { SpendingCategoryKey } from '../types/spending';
-
-type Quota = InstallmentQuota;
 
 const ExpenseForm: React.FC = () => {
   const { id: groupId } = useParams<{ id: string }>();
@@ -148,8 +145,9 @@ const ExpenseForm: React.FC = () => {
       return;
     }
 
+    // O servidor gera as parcelas (InstallmentSchedule): o cliente só informa o tipo e a quantidade.
+    // À Vista e Fixa seguem com `installments: 1`, que o `store()` exige.
     let installments = 1;
-    let quotas: Quota[];
 
     if (expenseType === 'IN_INSTALLMENTS') {
       const count = parseInt(installmentsCount, 10);
@@ -158,11 +156,6 @@ const ExpenseForm: React.FC = () => {
         return;
       }
       installments = count;
-      quotas = buildInstallmentQuotas(valueNumber, count, date);
-    } else if (expenseType === 'FIXED') {
-      quotas = [{ number: 1, date_expected: date, paid: false, value_quota: valueNumber }];
-    } else {
-      quotas = [{ number: 1, date_expected: date, paid: true, value_quota: valueNumber }];
     }
 
     const token = localStorage.getItem('accessToken');
@@ -181,7 +174,6 @@ const ExpenseForm: React.FC = () => {
       user_creator_id: currentUserId,
       user_payer_id: Number(payerId),
       payers: participantIds,
-      quotas,
       ...(suggestedCategory ? { suggested_category: suggestedCategory } : {}),
       ...(trimmedNote ? { descricao_pagamento: trimmedNote } : {}),
       client_request_id: requestKeyRef.current as string
@@ -201,8 +193,8 @@ const ExpenseForm: React.FC = () => {
       })
       .catch(err => {
         console.error('Erro ao salvar despesa:', err);
-        // O backend valida as regras de domínio (competência fechada, soma das
-        // quotas, pagador não-membro) — o cliente exibe o motivo que a API devolveu,
+        // O backend valida as regras de domínio (competência fechada, pagador
+        // não-membro) — o cliente exibe o motivo que a API devolveu,
         // no mesmo padrão de ExpenseView.tsx, e acrescenta só o que ela não pode
         // dizer (413, timeout, falta de resposta). Campos, foto e chave ficam como estão.
         setSaveError(describeSaveError(err));
