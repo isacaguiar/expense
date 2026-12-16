@@ -1,6 +1,5 @@
 import type { ExpenseType } from '../types/expense';
 import type { SpendingCategoryKey } from '../types/spending';
-import type { InstallmentQuota } from './installments';
 
 /**
  * Tempo máximo do `POST /api/expenses`. Uma foto de até 5 MB numa rede móvel precisa de
@@ -121,7 +120,6 @@ export type ExpensePayload = {
   user_creator_id: number | null;
   user_payer_id: number;
   payers: number[];
-  quotas: InstallmentQuota[];
   /** Descrição do pagamento: campo distinto da descrição da despesa. Só vai se não estiver vazia. */
   descricao_pagamento?: string;
   /** Categoria sugerida da despesa (opcional): só vai quando escolhida. Feature 20261211-categoria-sugerida-da-despesa. */
@@ -132,8 +130,10 @@ export type ExpensePayload = {
 
 /**
  * Monta o corpo do cadastro. Sem foto, é o JSON de sempre. Com foto, é `multipart`: o
- * servidor lê `payers[]` e `quotas[i][campo]` como campos de formulário, e o arquivo vai em
- * `comprovante`. A chave de idempotência acompanha nos dois formatos.
+ * servidor lê `payers[]` como campo de formulário, e o arquivo vai em `comprovante`. A chave
+ * de idempotência acompanha nos dois formatos. Não há `quotas`: o servidor gera as parcelas
+ * (`InstallmentSchedule`) a partir de `expense_type`, `installments`, `total_value` e
+ * `date_payment`.
  */
 export function buildExpenseBody(payload: ExpensePayload, proof: File | null): ExpensePayload | FormData {
   if (proof === null) {
@@ -152,14 +152,6 @@ export function buildExpenseBody(payload: ExpensePayload, proof: File | null): E
   form.append('user_payer_id', String(payload.user_payer_id));
 
   payload.payers.forEach(id => form.append('payers[]', String(id)));
-
-  payload.quotas.forEach((quota, index) => {
-    form.append(`quotas[${index}][number]`, String(quota.number));
-    form.append(`quotas[${index}][date_expected]`, quota.date_expected);
-    // O `boolean` do Laravel não aceita a string "true"; '1' e '0' são aceitos.
-    form.append(`quotas[${index}][paid]`, quota.paid ? '1' : '0');
-    form.append(`quotas[${index}][value_quota]`, String(quota.value_quota));
-  });
 
   if (payload.descricao_pagamento !== undefined) {
     form.append('descricao_pagamento', payload.descricao_pagamento);
