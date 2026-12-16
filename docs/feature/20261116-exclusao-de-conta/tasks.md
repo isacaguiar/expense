@@ -21,7 +21,7 @@ Escopo: `backend/`, `frontend/`, `site/` e documentação. Origem: backlog **072
 | TASK-861 | Criar o middleware `account.active` (estado da conta e `sessions_valid_after`) | backend | plan.md §2 | antes do merge | Concluída |
 | TASK-862 | Recusar o login por senha de conta desativada com 403, sem token | backend | plan.md §2 | antes do merge | Concluída |
 | TASK-863 | Criar `AccountLifecycleService::reactivate` e reativar pela recuperação de senha | backend | plan.md §2, §3 | antes do merge | Concluída |
-| TASK-864 | Reativar pelo login com o Google | backend | plan.md §2 | antes do merge | Pendente |
+| TASK-864 | Reativar pelo login com o Google | backend | plan.md §2 | antes do merge | Concluída |
 | TASK-865 | Fazer o `WhatsAppNotifier` pular conta desativada | backend | plan.md §5 | antes do merge | Pendente |
 | TASK-866 | Apontar a recuperação no `verify` do pré-cadastro e fixar o convite pendente a conta desativada | backend | plan.md §5 | antes do merge | Pendente |
 | TASK-867 | Criar o limiter `account`, a confirmação da D1-A e o campo `has_password` em `GET /api/me` | backend | plan.md §4 | antes do merge | Pendente |
