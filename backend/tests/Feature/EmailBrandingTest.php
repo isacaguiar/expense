@@ -80,4 +80,27 @@ class EmailBrandingTest extends TestCase
         $this->assertStringNotContainsString('Novemax', $html);
         $this->assertStringContainsString('cid:', $html);
     }
+
+    public function test_account_deactivated_view_has_no_novemax_branding(): void
+    {
+        $html = view('email.account-deactivated', [
+            'message' => $this->fakeMessage(),
+            'name' => 'Teste',
+            'reactivateUrl' => 'http://localhost/app',
+        ])->render();
+
+        $this->assertStringNotContainsString('Novemax', $html);
+        $this->assertStringContainsString('cid:', $html);
+    }
+
+    public function test_account_deleted_view_has_no_novemax_branding(): void
+    {
+        $html = view('email.account-deleted', [
+            'message' => $this->fakeMessage(),
+            'name' => 'Teste',
+        ])->render();
+
+        $this->assertStringNotContainsString('Novemax', $html);
+        $this->assertStringContainsString('cid:', $html);
+    }
 }
