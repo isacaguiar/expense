@@ -19,7 +19,7 @@ Escopo: `backend/`, `frontend/`, `site/` e documentação. Origem: backlog **072
 | TASK-859 | Criar o `SnapshotNameScrubber` com teste de unidade | backend | plan.md §3.1 | nenhum | Concluída |
 | TASK-860 | Rodar a sonda da D3 e fixar a configuração do scrubber | backend | plan.md §3.1 | antes do merge (resultado da sonda levado ao usuário) | Concluída |
 | TASK-861 | Criar o middleware `account.active` (estado da conta e `sessions_valid_after`) | backend | plan.md §2 | antes do merge | Concluída |
-| TASK-862 | Recusar o login por senha de conta desativada com 403, sem token | backend | plan.md §2 | antes do merge | Pendente |
+| TASK-862 | Recusar o login por senha de conta desativada com 403, sem token | backend | plan.md §2 | antes do merge | Concluída |
 | TASK-863 | Criar `AccountLifecycleService::reactivate` e reativar pela recuperação de senha | backend | plan.md §2, §3 | antes do merge | Pendente |
 | TASK-864 | Reativar pelo login com o Google | backend | plan.md §2 | antes do merge | Pendente |
 | TASK-865 | Fazer o `WhatsAppNotifier` pular conta desativada | backend | plan.md §5 | antes do merge | Pendente |

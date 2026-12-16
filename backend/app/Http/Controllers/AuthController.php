@@ -43,6 +43,18 @@ class AuthController extends Controller
             ], 403);
         }
 
+        // Conta desativada (feature 20261116-exclusao-de-conta): só chega aqui quem acertou a senha, então a
+        // mensagem não revela nada a quem não a sabe (senha errada já saiu em 401). O token recém-emitido é
+        // invalidado e o log leva só o id (sem e-mail).
+        if (Auth::guard('api')->user()->isDeactivated()) {
+            Log::warning('Falha no login: conta desativada', ['user_id' => Auth::guard('api')->user()->id]);
+            Auth::guard('api')->logout();
+
+            return response()->json([
+                'error' => 'Conta desativada. Use "Esqueci minha senha" para reativá-la e definir uma nova senha.',
+            ], 403);
+        }
+
         Log::info('Login bem-sucedido para o usuário', [
             'user_id' => Auth::guard('api')->user()->id,
             'email' => Auth::guard('api')->user()->email,
