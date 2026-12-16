@@ -1088,6 +1088,81 @@ class ExpenseControllerShowUpdateDestroyTest extends TestCase
         $this->assertArrayNotHasKey('expense', $quota);
     }
 
+    /**
+     * TASK-858 (docs/feature/20261215-web-usa-rateio-do-backend/, plan §2, D4-B): o `show()` também
+     * devolve `value_per_person` NO NÍVEL DA DESPESA, round(total_value ÷ max(pagadores, 1), 2), para
+     * o web não repetir a conta de dividir o total entre os pagadores.
+     */
+    private function expenseValuePerPerson(User $viewer, Expense $expense): mixed
+    {
+        $response = $this->withToken($this->tokenFor($viewer))->getJson("/api/expenses/{$expense->id}");
+        $response->assertStatus(200);
+
+        return $response->json('value_per_person');
+    }
+
+    public function test_show_returns_the_value_per_person_of_the_whole_expense(): void
+    {
+        [$viewer, $expense] = $this->expenseWithPayers(2, [100]);
+
+        // O JSON não preserva a fração zero: 50.0 chega como 50.
+        $this->assertEquals(50, $this->expenseValuePerPerson($viewer, $expense));
+
+        // É o total ÷ pagadores, e não o valor de uma parcela: 100 ÷ 3 = 33,33 (e a parcela de 33,33
+        // dividida por 3 daria 11,11).
+        [$viewer, $expense] = $this->expenseWithPayers(3, [33.33, 33.33, 33.34]);
+
+        $this->assertSame(33.33, $this->expenseValuePerPerson($viewer, $expense));
+        $this->assertSame([11.11, 11.11, 11.11], $this->valuePerPersonByQuota($viewer, $expense));
+    }
+
+    public function test_show_value_per_person_of_the_expense_is_the_whole_total_with_one_payer_and_uses_a_divisor_of_one_with_none(): void
+    {
+        [$viewer, $expense] = $this->expenseWithPayers(1, [33.33, 33.33, 33.34]);
+
+        $this->assertSame(100.0, (float) $this->expenseValuePerPerson($viewer, $expense));
+
+        [$viewer, $expense] = $this->expenseWithPayers(0, [100]);
+
+        $this->assertSame(100.0, (float) $this->expenseValuePerPerson($viewer, $expense));
+    }
+
+    public function test_show_value_per_person_of_the_expense_matches_the_one_in_the_cycle_summary(): void
+    {
+        // 0,29 ÷ 2 = 0,145: o round() do PHP dá 0,15 (o perPersonValue() do web dava 0,14).
+        [$viewer, $expense] = $this->expenseWithPayers(2, [0.29]);
+
+        $summary = $this->withToken($this->tokenFor($viewer))
+            ->getJson("/api/groups/{$expense->group_id}/expenses/summary");
+        $summary->assertStatus(200);
+        $fromSummary = collect($summary->json('expenses'))->firstWhere('id', $expense->id)['valuePerPerson'];
+
+        $this->assertSame(0.15, $fromSummary);
+        $this->assertSame($fromSummary, $this->expenseValuePerPerson($viewer, $expense));
+    }
+
+    public function test_show_returns_the_value_per_person_of_a_fixed_expense(): void
+    {
+        // Fixa: `total_value` é o valor-modelo da despesa (as quotas são esparsas), e é o que a tela mostra.
+        [$viewer, $expense] = $this->expenseWithPayers(2, [300], ['expense_type' => 'FIXED', 'installments' => 1]);
+
+        $this->assertEquals(150, $this->expenseValuePerPerson($viewer, $expense));
+    }
+
+    public function test_show_keeps_the_existing_fields_and_the_value_per_person_of_each_quota_next_to_the_one_of_the_expense(): void
+    {
+        [$viewer, $expense] = $this->expenseWithPayers(2, [33.33, 33.33, 33.34]);
+
+        $response = $this->withToken($this->tokenFor($viewer))->getJson("/api/expenses/{$expense->id}");
+
+        $response->assertStatus(200);
+        $response->assertJsonPath('total_value', '100.00');
+        $response->assertJsonPath('value_per_person', 50);
+        $response->assertJsonCount(2, 'payers');
+        $response->assertJsonCount(3, 'quotas');
+        $this->assertSame([16.67, 16.67, 16.67], $this->valuePerPersonByQuota($viewer, $expense));
+    }
+
     public function test_show_runs_the_same_number_of_queries_with_one_and_with_ten_quotas(): void
     {
         [$viewerOne, $expenseOne] = $this->expenseWithPayers(2, [100]);

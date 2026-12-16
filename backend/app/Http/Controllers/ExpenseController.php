@@ -151,11 +151,12 @@ class ExpenseController extends Controller
     }
 
     /**
-     * Acrescenta `value_per_person` a cada Quota já carregada: a mesma conta do
-     * `valuePerPerson` de CycleSummaryService::compute() — round(valor ÷ max(pagadores,
-     * 1), 2) — para o cliente não repetir a regra. Atributo local do `show()`
-     * (e não acessor de Quota) porque aparece só nesta resposta; usa só as
-     * relações em memória, então não faz consulta por quota.
+     * Acrescenta `value_per_person` a cada Quota já carregada e à própria despesa: a mesma conta
+     * do `valuePerPerson` de CycleSummaryService::compute() — round(valor ÷ max(pagadores, 1),
+     * 2) — para o cliente não repetir a regra. Na quota o valor é o da parcela; na despesa é o
+     * `total_value` (na Fixa, o valor-modelo). Atributos locais do `show()` (e não acessores de
+     * Quota/Expense) porque aparecem só nesta resposta; usam só as relações em memória, então
+     * não fazem consulta por quota.
      */
     private function appendValuePerPerson(Expense $expense): void
     {
@@ -169,6 +170,8 @@ class ExpenseController extends Controller
             'value_per_person',
             round((float) $quota->value_quota / $divisor, 2)
         ));
+
+        $expense->setAttribute('value_per_person', round((float) $expense->total_value / $divisor, 2));
     }
 
     /**
