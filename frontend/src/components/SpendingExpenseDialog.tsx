@@ -11,7 +11,7 @@ import {
   Stack,
   TextField
 } from '@mui/material';
-import { buildInstallmentQuotas } from '../utils/installments';
+import { installmentPreview } from '../utils/installmentPreview';
 import { formatMoney } from '../utils/money';
 import { FIRST_SPENDING_MONTH, currentMonth, monthLabel } from '../utils/spendingMonth';
 import type {
@@ -171,9 +171,7 @@ const SpendingExpenseDialog: React.FC<SpendingExpenseDialogProps> = ({
   const amountValue = parseAmount(amount);
   let installmentHint: string | undefined;
   if (expenseType === 'IN_INSTALLMENTS' && installmentCount !== null && amountValue !== null && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
-    const quotas = buildInstallmentQuotas(amountValue, installmentCount, date);
-    const first = quotas[0].value_quota;
-    const last = quotas[quotas.length - 1].value_quota;
+    const { first, last } = installmentPreview(amountValue, installmentCount);
     installmentHint = `${installmentCount} parcelas de ${formatMoney(first)}${last !== first ? ` (a última, ${formatMoney(last)})` : ''}`;
   }
 
