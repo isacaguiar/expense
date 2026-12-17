@@ -29,6 +29,7 @@ import type { ExpenseType } from '../types/expense';
 import type { GroupMember } from '../types/group';
 import type { SpendingCategoryKey } from '../types/spending';
 import { SPENDING_CATEGORY_OPTIONS } from '../utils/spendingCategories';
+import { valuePerPersonFallback } from '../utils/valuePerPerson';
 import useProofViewer from '../hooks/useProofViewer';
 
 type ExpenseQuota = {
@@ -42,6 +43,12 @@ type ExpenseQuota = {
   // O cast `decimal:2` do backend serializa número como string ("292.40"),
   // mesmo caso de `total_value` abaixo — sempre passar por Number().
   value_quota: string | number;
+  /**
+   * Quanto cabe a cada pagador desta parcela, calculado pelo servidor
+   * (`round(valor / max(pagadores, 1), 2)`). Ausente num backend anterior à feature
+   * 20261215-web-usa-rateio-do-backend; a tela então usa `valuePerPersonFallback`.
+   */
+  value_per_person?: number;
 };
 
 type ExpenseDetail = {
@@ -56,6 +63,8 @@ type ExpenseDetail = {
   quotas: ExpenseQuota[];
   /** Categoria sugerida pelo criador (feature 20261211-categoria-sugerida-da-despesa); ausente ou nula = sem sugestão. */
   suggested_category?: string | null;
+  /** Cota de cada pagador no total da despesa, calculada pelo servidor; ausente → `valuePerPersonFallback`. */
+  value_per_person?: number;
 };
 
 /**
@@ -126,16 +135,6 @@ const parseLocalDate = (dateStr: string): Date => {
  */
 const formatMonth = (dateStr: string): string =>
   parseLocalDate(dateStr).toLocaleDateString('pt-BR', { month: '2-digit', year: 'numeric' });
-
-/**
- * O rateio é sempre igualitário: não existe coluna de valor nem de percentual
- * na pivot `ex_expenses_payers`. Mesmo cálculo que o backend usa para
- * `valuePerPerson` no summary — `round($entry['value'] / max($payers->count(), 1), 2)`
- * —, inclusive o `max(…, 1)`, que evita divisão por zero numa despesa sem
- * pagador.
- */
-const perPersonValue = (value: number, payersCount: number): number =>
-  Math.round((value / Math.max(payersCount, 1)) * 100) / 100;
 
 /**
  * Mesmos rótulos do modal "Detalhes da despesa" do ExpenseManager
@@ -531,7 +530,7 @@ const ExpenseView: React.FC = () => {
                       <Box textAlign="right">
                         <Typography variant="body2">R$ {formatMoney(Number(quota.value_quota))}</Typography>
                         <Typography variant="caption" color="text.secondary" display="block">
-                          R$ {formatMoney(perPersonValue(Number(quota.value_quota), expense.payers.length))} por pessoa
+                          R$ {formatMoney(quota.value_per_person ?? valuePerPersonFallback(Number(quota.value_quota), expense.payers.length))} por pessoa
                         </Typography>
                       </Box>
                       <Chip
@@ -570,7 +569,7 @@ const ExpenseView: React.FC = () => {
                     )}
                   </Typography>
                   <Typography variant="body2" fontWeight={600}>
-                    R$ {formatMoney(perPersonValue(Number(expense.total_value), expense.payers.length))}
+                    R$ {formatMoney(expense.value_per_person ?? valuePerPersonFallback(Number(expense.total_value), expense.payers.length))}
                   </Typography>
                 </Box>
               ))}

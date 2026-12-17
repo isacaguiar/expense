@@ -154,13 +154,14 @@ describe('ExpenseView', () => {
     expense_type: 'IN_INSTALLMENTS' as const,
     installments: 6,
     total_value: '1754.40',
+    value_per_person: 877.2,
     quotas: [
-      { number: 3, date_expected: '2026-07-01T00:00:00.000000Z', paid: false, payment_proof_url: null, value_quota: '292.40' },
-      { number: 1, date_expected: '2026-05-01T00:00:00.000000Z', paid: true, payment_proof_url: null, value_quota: '292.40' },
-      { number: 6, date_expected: '2026-10-01T00:00:00.000000Z', paid: false, payment_proof_url: null, value_quota: '292.40' },
-      { number: 2, date_expected: '2026-06-01T00:00:00.000000Z', paid: true, payment_proof_url: null, value_quota: '292.40' },
-      { number: 5, date_expected: '2026-09-01T00:00:00.000000Z', paid: false, payment_proof_url: null, value_quota: '292.40' },
-      { number: 4, date_expected: '2026-08-01T00:00:00.000000Z', paid: false, payment_proof_url: null, value_quota: '292.40' },
+      { number: 3, date_expected: '2026-07-01T00:00:00.000000Z', paid: false, payment_proof_url: null, value_quota: '292.40', value_per_person: 146.2 },
+      { number: 1, date_expected: '2026-05-01T00:00:00.000000Z', paid: true, payment_proof_url: null, value_quota: '292.40', value_per_person: 146.2 },
+      { number: 6, date_expected: '2026-10-01T00:00:00.000000Z', paid: false, payment_proof_url: null, value_quota: '292.40', value_per_person: 146.2 },
+      { number: 2, date_expected: '2026-06-01T00:00:00.000000Z', paid: true, payment_proof_url: null, value_quota: '292.40', value_per_person: 146.2 },
+      { number: 5, date_expected: '2026-09-01T00:00:00.000000Z', paid: false, payment_proof_url: null, value_quota: '292.40', value_per_person: 146.2 },
+      { number: 4, date_expected: '2026-08-01T00:00:00.000000Z', paid: false, payment_proof_url: null, value_quota: '292.40', value_per_person: 146.2 },
     ],
   };
 
@@ -194,7 +195,7 @@ describe('ExpenseView', () => {
     expect(screen.queryByText('04/2026')).not.toBeInTheDocument();
 
     expect(screen.getAllByText('R$ 292,40')).toHaveLength(6);
-    // 2 pagadores na fixture → 292,40 / 2.
+    // 2 pagadores na fixture → 292,40 / 2; o valor vem da API (value_per_person da quota).
     expect(screen.getAllByText(/R\$ 146,20 por pessoa/)).toHaveLength(6);
 
     expect(screen.getAllByText('Paga')).toHaveLength(2);
@@ -247,6 +248,99 @@ describe('ExpenseView', () => {
 
     const section = (await screen.findByText('Pagadores')).parentElement as HTMLElement;
     expect(within(section).getAllByText('R$ 300,00')).toHaveLength(3);
+  });
+
+  // O servidor devolve o valor por pessoa (`value_per_person`, por quota e na despesa) e a tela o
+  // usa sempre que ele vem — inclusive `0`. O cálculo local (`valuePerPersonFallback`) só cobre o
+  // campo ausente (janela de deploy em que o web novo fala com um backend ainda sem o campo).
+  describe('valor por pessoa: a API manda, o cálculo local só cobre o campo ausente (feature 20261215-web-usa-rateio-do-backend)', () => {
+    const renderView = () =>
+      render(
+        <MemoryRouter>
+          <ExpenseView />
+        </MemoryRouter>
+      );
+
+    const payersSection = async () => (await screen.findByText('Pagadores')).parentElement as HTMLElement;
+
+    // 2 parcelas de R$ 292,40 e 2 pagadores; `perPerson` entra nas quotas só quando informado.
+    const twoInstallments = (perPerson?: number, valueQuota = '292.40', total = '584.80') => ({
+      ...expenseDetail,
+      expense_type: 'IN_INSTALLMENTS' as const,
+      installments: 2,
+      total_value: total,
+      quotas: [1, 2].map(number => ({
+        number,
+        date_expected: `2026-0${number + 4}-01T00:00:00.000000Z`,
+        paid: false,
+        payment_proof_url: null,
+        value_quota: valueQuota,
+        ...(perPerson === undefined ? {} : { value_per_person: perPerson }),
+      })),
+    });
+
+    it('shows the value_per_person of the expense for every payer, even when it differs from the local split', async () => {
+      mockGetResponses({ expense: { ...expenseDetail, total_value: '1200.00', value_per_person: 0.2 } });
+
+      renderView();
+
+      const section = await payersSection();
+      expect(within(section).getAllByText('R$ 0,20')).toHaveLength(2);
+      expect(within(section).queryByText('R$ 600,00')).not.toBeInTheDocument();
+    });
+
+    it('keeps a value_per_person of 0 sent by the API instead of falling back to the local split', async () => {
+      mockGetResponses({ expense: { ...expenseDetail, total_value: '1200.00', value_per_person: 0 } });
+
+      renderView();
+
+      const section = await payersSection();
+      expect(within(section).getAllByText('R$ 0,00')).toHaveLength(2);
+      expect(within(section).queryByText('R$ 600,00')).not.toBeInTheDocument();
+    });
+
+    it('falls back to the local split when the API sends no value_per_person, rounding half a cent up like the server', async () => {
+      // 0,29 / 2 = 0,145 → o servidor (round() do PHP) dá 0,15; a conta em ponto flutuante dava 0,14.
+      mockGetResponses({ expense: { ...expenseDetail, total_value: '0.29' } });
+
+      renderView();
+
+      const section = await payersSection();
+      expect(within(section).getAllByText('R$ 0,15')).toHaveLength(2);
+      expect(within(section).queryByText('R$ 0,14')).not.toBeInTheDocument();
+      expect(document.body.textContent).not.toContain('NaN');
+    });
+
+    it('shows the value_per_person of each installment from the API, even when it differs from the local split', async () => {
+      mockGetResponses({ expense: twoInstallments(0.2) });
+
+      renderView();
+
+      await screen.findByText('Parcelas');
+      expect(screen.getAllByText(/R\$ 0,20 por pessoa/)).toHaveLength(2);
+      expect(screen.queryByText(/R\$ 146,20 por pessoa/)).not.toBeInTheDocument();
+    });
+
+    it('keeps a value_per_person of 0 on an installment instead of falling back to the local split', async () => {
+      mockGetResponses({ expense: twoInstallments(0) });
+
+      renderView();
+
+      await screen.findByText('Parcelas');
+      expect(screen.getAllByText(/R\$ 0,00 por pessoa/)).toHaveLength(2);
+      expect(screen.queryByText(/R\$ 146,20 por pessoa/)).not.toBeInTheDocument();
+    });
+
+    it('falls back to the local split per installment when the API sends no value_per_person', async () => {
+      mockGetResponses({ expense: twoInstallments(undefined, '0.29', '0.58') });
+
+      renderView();
+
+      await screen.findByText('Parcelas');
+      expect(screen.getAllByText(/R\$ 0,15 por pessoa/)).toHaveLength(2);
+      expect(screen.queryByText(/R\$ 0,14 por pessoa/)).not.toBeInTheDocument();
+      expect(document.body.textContent).not.toContain('NaN');
+    });
   });
 
   it('does not list installments for an IN_CASH expense', async () => {
