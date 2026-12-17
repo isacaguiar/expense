@@ -98,6 +98,7 @@ class AccountLifecycleService
 
             // Antes de sair: o conjunto de grupos dela depende da participação e da autoria que a saída apaga.
             $this->trocarNomeNosFechamentos($user);
+            $this->trocarNomeNasNotificacoes($user);
             $this->sairDosGrupos($user, $groupIds);
             $this->apagarDadosPessoais($user);
 
@@ -180,6 +181,24 @@ class AccountLifecycleService
     }
 
     /**
+     * Os grupos em que ela esteve: membro atual, ou criadora, credora ou participante de uma despesa. Precisa ser
+     * lido antes de ela sair, porque a saída apaga a participação.
+     *
+     * @return \Illuminate\Support\Collection<int, int>
+     */
+    private function gruposDela(User $user): \Illuminate\Support\Collection
+    {
+        return collect()
+            ->merge(DB::table('ex_groups_members')->where('user_id', $user->id)->pluck('group_id'))
+            ->merge(DB::table('ex_expenses')->where(fn ($q) => $q
+                ->where('user_creator_id', $user->id)->orWhere('user_payer_id', $user->id))->pluck('group_id'))
+            ->merge(DB::table('ex_expenses_payers')
+                ->join('ex_expenses', 'ex_expenses.id', '=', 'ex_expenses_payers.expense_id')
+                ->where('ex_expenses_payers.user_id', $user->id)->pluck('ex_expenses.group_id'))
+            ->unique()->values();
+    }
+
+    /**
      * D3-B: troca o nome dela pelo rótulo nos JSON de `ex_group_cycle_snapshots` dos grupos em que ela esteve
      * (membro atual, ou criadora, credora ou participante de uma despesa). Só `balances` e `expenses` mudam, pelo
      * `SnapshotNameScrubber`; valores, ids e `settlements` ficam. Atrás de `config('account.scrub_snapshots')`
@@ -192,14 +211,7 @@ class AccountLifecycleService
             return;
         }
 
-        $groupIds = collect()
-            ->merge(DB::table('ex_groups_members')->where('user_id', $user->id)->pluck('group_id'))
-            ->merge(DB::table('ex_expenses')->where(fn ($q) => $q
-                ->where('user_creator_id', $user->id)->orWhere('user_payer_id', $user->id))->pluck('group_id'))
-            ->merge(DB::table('ex_expenses_payers')
-                ->join('ex_expenses', 'ex_expenses.id', '=', 'ex_expenses_payers.expense_id')
-                ->where('ex_expenses_payers.user_id', $user->id)->pluck('ex_expenses.group_id'))
-            ->unique()->values();
+        $groupIds = $this->gruposDela($user);
 
         if ($groupIds->isEmpty()) {
             return;
@@ -215,6 +227,30 @@ class AccountLifecycleService
                 $snapshot->forceFill($scrubbed)->save();
             }
         });
+    }
+
+    /**
+     * R12: nas notificações dos grupos dela, `data.actorName`, `data.debtorName` e `data.paidByName` **iguais ao nome
+     * antigo** viram o rótulo. Não há id nessas chaves, então a troca é por nome (comparação exata, `BINARY`) dentro
+     * dos grupos dela: um homônimo no mesmo grupo também seria trocado (RK12). Não depende da D3.
+     */
+    private function trocarNomeNasNotificacoes(User $user): void
+    {
+        $groupIds = $this->gruposDela($user)->all();
+        if ($groupIds === []) {
+            return;
+        }
+
+        $label = self::rotulo($user->id);
+        $in = implode(',', array_fill(0, count($groupIds), '?'));
+
+        foreach (['actorName', 'debtorName', 'paidByName'] as $key) {
+            DB::update(
+                "UPDATE ex_notifications SET data = JSON_SET(data, '$.{$key}', ?) "
+                ."WHERE group_id IN ({$in}) AND JSON_UNQUOTE(JSON_EXTRACT(data, '$.{$key}')) = BINARY ?",
+                [$label, ...$groupIds, $user->name],
+            );
+        }
     }
 
     /**
