@@ -29,7 +29,7 @@ Ordem e dependências:
 | TASK-862 | Exibir os valores por pessoa que vêm da API no detalhe da despesa, com o fallback só na ausência do campo | frontend | plan.md §4 | nenhum | Concluída |
 | TASK-863 | Criar `installmentPreview` e usá-lo na dica de parcelas de Meus gastos | frontend | plan.md §5 | nenhum | Concluída |
 | TASK-864 | Remover `frontend/src/utils/installments.ts` | frontend | plan.md §6 | nenhum | Concluída |
-| TASK-865 | Atualizar os comentários do backend que dizem que o web monta o rateio | backend | plan.md §6 | nenhum | Pendente |
+| TASK-865 | Atualizar os comentários do backend que dizem que o web monta o rateio | backend | plan.md §6 | nenhum | Concluída |
 | TASK-866 | Acrescentar a nota datada "Atualizações" ao ADR-010 | doc | plan.md §6 | antes do merge | Pendente |
 | TASK-867 | Acrescentar a nota datada aos 19 documentos concluídos que citam o rateio do cliente | doc | plan.md §6 | nenhum | Pendente |
 | TASK-868 | Rodar as suítes completas do backend e do frontend na branch da feature | infra | plan.md §8 | nenhum | Pendente |
