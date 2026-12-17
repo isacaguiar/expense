@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ExpenseClassificationController;
 use App\Http\Controllers\ExpenseController;
@@ -59,6 +60,7 @@ Route::middleware(['jwt.auth', 'account.active'])->group(function () {
     Route::put('/user/password', [UserController::class, 'changePassword']);
     Route::post('/user/photo', [UserController::class, 'uploadPhoto']);
     Route::delete('/user/photo', [UserController::class, 'deletePhoto']);
+    Route::post('/user/deactivate', [AccountController::class, 'deactivate'])->middleware('throttle:account');
     Route::get('/user/google/redirect-url', [GoogleAuthController::class, 'redirectUrl']);
     Route::get('/pix/generate', [PixController::class, 'gerarPix']);
 
