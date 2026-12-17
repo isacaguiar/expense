@@ -61,6 +61,7 @@ Route::middleware(['jwt.auth', 'account.active'])->group(function () {
     Route::post('/user/photo', [UserController::class, 'uploadPhoto']);
     Route::delete('/user/photo', [UserController::class, 'deletePhoto']);
     Route::post('/user/deactivate', [AccountController::class, 'deactivate'])->middleware('throttle:account');
+    Route::get('/user/account-impact', [AccountController::class, 'impact'])->middleware('throttle:account');
     Route::get('/user/google/redirect-url', [GoogleAuthController::class, 'redirectUrl']);
     Route::get('/pix/generate', [PixController::class, 'gerarPix']);
 

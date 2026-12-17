@@ -29,7 +29,7 @@ Escopo: `backend/`, `frontend/`, `site/` e documentação. Origem: backlog **072
 | TASK-869 | Criar `AccountLifecycleService::deactivate`, `POST /api/user/deactivate` e o aviso ao desativar | backend | plan.md §3, §4, §6 | antes do merge | Concluída |
 | TASK-870 | Criar `PersonalSpendingPurger::countForUser` (contar "Meus gastos" sem apagar) | backend | plan.md §0 (C7), §3 | nenhum | Concluída |
 | TASK-871 | Criar a fase 1 do `anonymize` (levantar bloqueios nos grupos) e o `dry-run`, com as contagens de "Meus gastos" | backend | plan.md §3 | nenhum | Concluída |
-| TASK-872 | Criar `GET /api/user/account-impact` | backend | plan.md §4 | antes do merge | Pendente |
+| TASK-872 | Criar `GET /api/user/account-impact` | backend | plan.md §4 | antes do merge | Concluída |
 | TASK-873 | Fazer o `anonymize` sair dos grupos, soltar `created_by` e apagar os dados pessoais | backend | plan.md §3 | antes do merge (hard delete aprovado) | Pendente |
 | TASK-874 | Chamar o `PersonalSpendingPurger` no `anonymize` e trocar o teste de "ninguém chama o purger" | backend | plan.md §0 (C7, C8), §3 | antes do merge (hard delete aprovado, D9-A) | Pendente |
 | TASK-875 | Fazer o `anonymize` anonimizar a linha de `ex_users` e apagar a foto depois do commit | backend | plan.md §3 | antes do merge | Pendente |
