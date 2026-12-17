@@ -4,11 +4,13 @@ namespace App\Services;
 
 use App\Mail\AccountDeactivatedMail;
 use App\Models\Group;
+use App\Models\GroupCycleSnapshot;
 use App\Models\GroupInvitation;
 use App\Models\Notification;
 use App\Models\User;
 use App\Models\UserPreCreate;
 use App\Support\AvatarStorage;
+use App\Support\SnapshotNameScrubber;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -94,6 +96,8 @@ class AccountLifecycleService
                 return $report;
             }
 
+            // Antes de sair: o conjunto de grupos dela depende da participação e da autoria que a saída apaga.
+            $this->trocarNomeNosFechamentos($user);
             $this->sairDosGrupos($user, $groupIds);
             $this->apagarDadosPessoais($user);
 
@@ -173,6 +177,44 @@ class AccountLifecycleService
         }
 
         Group::where('created_by', $user->id)->update(['created_by' => null]);
+    }
+
+    /**
+     * D3-B: troca o nome dela pelo rótulo nos JSON de `ex_group_cycle_snapshots` dos grupos em que ela esteve
+     * (membro atual, ou criadora, credora ou participante de uma despesa). Só `balances` e `expenses` mudam, pelo
+     * `SnapshotNameScrubber`; valores, ids e `settlements` ficam. Atrás de `config('account.scrub_snapshots')`
+     * (a sonda da TASK-860 fixou `true`); com `false` (D3-A) nenhum snapshot é tocado. Precisa rodar com o nome
+     * ainda antigo em `$user`, antes de `anonimizarLinha`.
+     */
+    private function trocarNomeNosFechamentos(User $user): void
+    {
+        if (! config('account.scrub_snapshots')) {
+            return;
+        }
+
+        $groupIds = collect()
+            ->merge(DB::table('ex_groups_members')->where('user_id', $user->id)->pluck('group_id'))
+            ->merge(DB::table('ex_expenses')->where(fn ($q) => $q
+                ->where('user_creator_id', $user->id)->orWhere('user_payer_id', $user->id))->pluck('group_id'))
+            ->merge(DB::table('ex_expenses_payers')
+                ->join('ex_expenses', 'ex_expenses.id', '=', 'ex_expenses_payers.expense_id')
+                ->where('ex_expenses_payers.user_id', $user->id)->pluck('ex_expenses.group_id'))
+            ->unique()->values();
+
+        if ($groupIds->isEmpty()) {
+            return;
+        }
+
+        $label = self::rotulo($user->id);
+
+        GroupCycleSnapshot::whereIn('group_id', $groupIds)->each(function (GroupCycleSnapshot $snapshot) use ($user, $label) {
+            $content = ['balances' => $snapshot->balances, 'expenses' => $snapshot->expenses];
+            $scrubbed = SnapshotNameScrubber::scrub($content, $user->id, $user->name, $label);
+
+            if ($scrubbed !== $content) {
+                $snapshot->forceFill($scrubbed)->save();
+            }
+        });
     }
 
     /**

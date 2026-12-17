@@ -33,7 +33,7 @@ Escopo: `backend/`, `frontend/`, `site/` e documentação. Origem: backlog **072
 | TASK-873 | Fazer o `anonymize` sair dos grupos, soltar `created_by` e apagar os dados pessoais | backend | plan.md Â§3 | antes do merge (hard delete aprovado) | Concluída |
 | TASK-874 | Chamar o `PersonalSpendingPurger` no `anonymize` e trocar o teste de "ninguÃ©m chama o purger" | backend | plan.md Â§0 (C7, C8), Â§3 | antes do merge (hard delete aprovado, D9-A) | Concluída |
 | TASK-875 | Fazer o `anonymize` anonimizar a linha de `ex_users` e apagar a foto depois do commit | backend | plan.md §3 | antes do merge | Concluída |
-| TASK-876 | Aplicar o scrubber nos fechamentos selados dentro do `anonymize` (D3-B) | backend | plan.md §3.1 | antes do merge | Pendente |
+| TASK-876 | Aplicar o scrubber nos fechamentos selados dentro do `anonymize` (D3-B) | backend | plan.md §3.1 | antes do merge | Concluída |
 | TASK-877 | Trocar o nome dela nas notificações dos outros (R12) | backend | plan.md §3.1 | antes do merge | Pendente |
 | TASK-878 | Criar `DELETE /api/user` com o 422 `blocking` e o aviso ao excluir | backend | plan.md §4, §6 | antes do merge | Pendente |
 | TASK-879 | Escrever o teste de varredura de resíduos (R16) | backend | plan.md §11 | nenhum | Pendente |
