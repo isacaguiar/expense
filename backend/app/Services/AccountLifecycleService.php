@@ -8,9 +8,12 @@ use App\Models\GroupInvitation;
 use App\Models\Notification;
 use App\Models\User;
 use App\Models\UserPreCreate;
+use App\Support\AvatarStorage;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -78,38 +81,89 @@ class AccountLifecycleService
             return $this->levantar($user, lock: false)['report'];
         }
 
-        return DB::transaction(function () use ($user) {
+        // Capturados antes da fase 2: depois dela a linha já não os tem (a foto sai do disco só após o commit).
+        $photoPath = $user->photo_path;
+        $blocked = false;
+
+        $report = DB::transaction(function () use ($user, &$blocked) {
             ['report' => $report, 'groupIds' => $groupIds] = $this->levantar($user, lock: true);
 
             if ($report['blocking'] !== []) {
+                $blocked = true;
+
                 return $report;
             }
 
             $this->sairDosGrupos($user, $groupIds);
             $this->apagarDadosPessoais($user);
 
-            // "Meus gastos" na mesma transa��o (R17, D9-A): se algo falhar depois, volta tudo. O retorno passa a
-            // trazer o que foi de fato apagado. O adiantamento (`ex_quota_prepayments`) n�o � tocado (CA-40).
+            // "Meus gastos" na mesma transação (R17, D9-A): se algo falhar depois, volta tudo. O retorno passa a
+            // trazer o que foi de fato apagado. O adiantamento (`ex_quota_prepayments`) não é tocado (CA-40).
             $report['counts'] = array_merge(
                 $report['counts'],
                 app(PersonalSpendingPurger::class)->forUser($user->id),
             );
 
+            $this->anonimizarLinha($user);
+
             return $report;
         });
+
+        if (! $blocked) {
+            $this->apagarFoto($user->id, $photoPath);
+        }
+
+        return $report;
+    }
+
+    /** O rótulo único da conta excluída (R1), o mesmo da troca de nome nas notificações e nos fechamentos. */
+    public static function rotulo(int $userId): string
+    {
+        return 'Conta excluída #'.$userId;
     }
 
     /**
-     * Fase 2, parte dos grupos (R2, R3): tira a conta de cada grupo (j� travado na fase 1) pela sa�da do 086 (que apaga os
-     * v�nculos "quem paga por quem" e marca `deleted` o grupo que ficou sem membros) e solta `created_by` de todo
-     * grupo que ela criou. Despesas, parcelas, acertos e o adiantamento n�o s�o tocados.
+     * Último passo da fase 2 (R1, R7, C1, C2): a linha de `ex_users` fica só para os registros dos outros. Rótulo
+     * único, e-mail `.invalid` único por `id` (libera o e-mail real e o `google_id`), hash bcrypt de custo 4 de
+     * uma senha aleatória descartada (nunca nulo, para `Auth::attempt` não lançar) e todo dado pessoal nulo.
+     */
+    private function anonimizarLinha(User $user): void
+    {
+        $user->forceFill([
+            'name' => self::rotulo($user->id),
+            'email' => 'excluida-'.$user->id.'@excluida.invalid',
+            'password' => Hash::driver('bcrypt')->make(Str::random(64), ['rounds' => 4]),
+            'pix' => null,
+            'whatsapp' => null,
+            'google_id' => null,
+            'avatar_url' => null,
+            'photo_path' => null,
+            'notify_whatsapp' => false,
+            'anonymized_at' => now(),
+        ])->save();
+    }
+
+    /** Depois do commit: falha vira log só com o `user_id` e não desfaz a exclusão. */
+    private function apagarFoto(int $userId, ?string $photoPath): void
+    {
+        try {
+            AvatarStorage::delete($photoPath);
+        } catch (Throwable $e) {
+            Log::error('Falha ao apagar a foto da conta excluída', ['user_id' => $userId, 'exception' => $e::class]);
+        }
+    }
+
+    /**
+     * Fase 2, parte dos grupos (R2, R3): tira a conta de cada grupo (já travado na fase 1) pela saída do 086 (que apaga os
+     * vínculos "quem paga por quem" e marca `deleted` o grupo que ficou sem membros) e solta `created_by` de todo
+     * grupo que ela criou. Despesas, parcelas, acertos e o adiantamento não são tocados.
      *
      * @param  list<int>  $groupIds
      */
     private function sairDosGrupos(User $user, array $groupIds): void
     {
         foreach ($groupIds as $groupId) {
-            // J� travado pela fase 1, na mesma transa��o: reler sem novo `FOR UPDATE` (uma trava por grupo).
+            // Já travado pela fase 1, na mesma transação: reler sem novo `FOR UPDATE` (uma trava por grupo).
             $locked = Group::find($groupId);
             if ($locked === null) {
                 continue;
@@ -122,8 +176,8 @@ class AccountLifecycleService
     }
 
     /**
-     * Fase 2, dados pessoais soltos (R4): notifica��es dela, convites **pendentes** em que ela � a convidada e as
-     * linhas de pr�-cadastro com o e-mail dela. Convites j� respondidos ou que ela enviou ficam como est�o.
+     * Fase 2, dados pessoais soltos (R4): notificações dela, convites **pendentes** em que ela é a convidada e as
+     * linhas de pré-cadastro com o e-mail dela. Convites já respondidos ou que ela enviou ficam como estão.
      */
     private function apagarDadosPessoais(User $user): void
     {
