@@ -75,13 +75,57 @@ class AccountLifecycleService
     public function anonymize(User $user, bool $dryRun = false): array
     {
         if ($dryRun) {
-            return $this->levantar($user, lock: false);
+            return $this->levantar($user, lock: false)['report'];
         }
 
-        return DB::transaction(fn () => $this->levantar($user, lock: true));
+        return DB::transaction(function () use ($user) {
+            ['report' => $report, 'groupIds' => $groupIds] = $this->levantar($user, lock: true);
+
+            if ($report['blocking'] !== []) {
+                return $report;
+            }
+
+            $this->sairDosGrupos($user, $groupIds);
+            $this->apagarDadosPessoais($user);
+
+            return $report;
+        });
     }
 
-    /** @return array{groups_count: int, blocking: list<array<string, mixed>>, counts: array<string, int>} */
+    /**
+     * Fase 2, parte dos grupos (R2, R3): tira a conta de cada grupo (já travado na fase 1) pela saída do 086 (que apaga os
+     * vínculos "quem paga por quem" e marca `deleted` o grupo que ficou sem membros) e solta `created_by` de todo
+     * grupo que ela criou. Despesas, parcelas, acertos e o adiantamento não são tocados.
+     *
+     * @param  list<int>  $groupIds
+     */
+    private function sairDosGrupos(User $user, array $groupIds): void
+    {
+        foreach ($groupIds as $groupId) {
+            // Já travado pela fase 1, na mesma transação: reler sem novo `FOR UPDATE` (uma trava por grupo).
+            $locked = Group::find($groupId);
+            if ($locked === null) {
+                continue;
+            }
+
+            app(MemberExitService::class)->exit($locked, $user->id);
+        }
+
+        Group::where('created_by', $user->id)->update(['created_by' => null]);
+    }
+
+    /**
+     * Fase 2, dados pessoais soltos (R4): notificações dela, convites **pendentes** em que ela é a convidada e as
+     * linhas de pré-cadastro com o e-mail dela. Convites já respondidos ou que ela enviou ficam como estão.
+     */
+    private function apagarDadosPessoais(User $user): void
+    {
+        Notification::where('user_id', $user->id)->delete();
+        GroupInvitation::where('user_id', $user->id)->where('status', GroupInvitation::STATUS_PENDING)->delete();
+        UserPreCreate::where('email', $user->email)->delete();
+    }
+
+    /** @return array{report: array{groups_count: int, blocking: list<array<string, mixed>>, counts: array<string, int>}, groupIds: list<int>} */
     private function levantar(User $user, bool $lock): array
     {
         $groupIds = DB::table('ex_groups_members')
@@ -105,7 +149,7 @@ class AccountLifecycleService
             }
         }
 
-        return [
+        return ['groupIds' => $groupIds, 'report' => [
             'groups_count' => count($groupIds),
             'blocking' => $blocking,
             'counts' => [
@@ -115,6 +159,6 @@ class AccountLifecycleService
                     ->where('status', GroupInvitation::STATUS_PENDING)->count(),
                 'pre_registrations' => UserPreCreate::where('email', $user->email)->count(),
             ] + app(PersonalSpendingPurger::class)->countForUser($user->id),
-        ];
+        ]];
     }
 }
