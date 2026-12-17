@@ -23,7 +23,6 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import ArrowBackIosNewIcon from '@mui/icons-material/ArrowBackIosNew';
 import { brandColors } from '../theme/brandColors';
 import DespesasThemeScope from '../theme/DespesasThemeScope';
-import { buildInstallmentQuotas } from '../utils/installments';
 import UserAvatar from '../components/UserAvatar';
 import SuggestedCategoryField from '../components/SuggestedCategoryField';
 import type { ExpenseType } from '../types/expense';
@@ -265,7 +264,14 @@ const ExpenseView: React.FC = () => {
     // O tipo só é editável (e só entra no payload) pra despesas que já não são
     // Fixa — ver isso espelhado em §R2 do specify: mudar de/para Fixa não é
     // suportado, então nem mostramos o campo pra ela (ver JSX abaixo).
-    let typeFields: { expense_type: ExpenseType; installments: number; quotas: ReturnType<typeof buildInstallmentQuotas> } | null = null;
+    //
+    // O rateio das parcelas é do servidor (backlog 071): o payload leva o tipo
+    // e a quantidade só quando o usuário os mudou, nunca `quotas`. Reenviar o
+    // que já está gravado fazia o servidor recriar as quotas (trocava os IDs) e,
+    // numa À Vista, o `installments: 1` era recusado (a regra exige min:2).
+    // `total_value` e `date_payment` seguem em todo salvamento; o servidor só
+    // refaz as quotas se algum deles ou a quantidade mudou de fato.
+    let typeFields: { expense_type?: ExpenseType; installments?: number } = {};
 
     if (expense.expense_type !== 'FIXED') {
       if (expenseType === 'IN_INSTALLMENTS') {
@@ -274,13 +280,13 @@ const ExpenseView: React.FC = () => {
           setSaveError('Informe uma quantidade de parcelas válida (mínimo 2 — para 1 parcela use À Vista).');
           return;
         }
-        typeFields = { expense_type: 'IN_INSTALLMENTS', installments: count, quotas: buildInstallmentQuotas(valueNumber, count, date) };
-      } else {
-        typeFields = {
-          expense_type: 'IN_CASH',
-          installments: 1,
-          quotas: [{ number: 1, date_expected: date, paid: false, value_quota: valueNumber }]
-        };
+        if (expense.expense_type !== 'IN_INSTALLMENTS') {
+          typeFields = { expense_type: 'IN_INSTALLMENTS', installments: count };
+        } else if (count !== expense.installments) {
+          typeFields = { installments: count };
+        }
+      } else if (expense.expense_type !== 'IN_CASH') {
+        typeFields = { expense_type: 'IN_CASH' };
       }
     }
 
