@@ -88,6 +88,13 @@ class AccountLifecycleService
             $this->sairDosGrupos($user, $groupIds);
             $this->apagarDadosPessoais($user);
 
+            // "Meus gastos" na mesma transação (R17, D9-A): se algo falhar depois, volta tudo. O retorno passa a
+            // trazer o que foi de fato apagado. O adiantamento (`ex_quota_prepayments`) não é tocado (CA-40).
+            $report['counts'] = array_merge(
+                $report['counts'],
+                app(PersonalSpendingPurger::class)->forUser($user->id),
+            );
+
             return $report;
         });
     }
