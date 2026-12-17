@@ -1,5 +1,7 @@
 # Specify — Resumo do Grupo (Dashboard)
 
+> Atualização 2026-12-17: o rateio no cliente (`installments.ts`, `perPersonValue()`) foi removido pela feature `20261215-web-usa-rateio-do-backend`; a regra vive em `InstallmentSchedule`.
+
 > Feature: fechamento mensal de contas por grupo — cada grupo tem uma data de fechamento configurável (estilo fatura de cartão de crédito); ao virar o ciclo, a tela "Resumo do grupo" mostra o ciclo fechado mais recente com cards de totais e, principalmente, quanto cada pessoa precisa pagar ou tem a receber dos demais membros. Origem: pedido novo do usuário nesta conversa (sem task/épico prévio em `03-tasks.md`); escopo revisado após o primeiro rascunho deste `specify.md` mostrar um "resumo ao vivo do mês corrente" que não era o objetivo real.
 
 Versão: 1.1 · Criado em: 20260818
