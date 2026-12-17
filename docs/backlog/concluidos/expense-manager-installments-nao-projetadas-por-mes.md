@@ -1,5 +1,7 @@
 # Despesas Parceladas não aparecem nos meses seguintes ao de criação, e valor exibido é o total, não a parcela
 
+> Atualização 2026-12-17: o rateio no cliente (`installments.ts`, `perPersonValue()`) foi removido pela feature `20261215-web-usa-rateio-do-backend`; a regra vive em `InstallmentSchedule`.
+
 ID: 012
 Origem: docs/feature/concluidas/202608/20260818-resumo-grupo-dashboard/specify.md (achado durante investigação da feature "Resumo do Grupo")
 Criado em: 2026-08-18

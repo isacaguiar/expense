@@ -31,7 +31,7 @@ Ordem e dependências:
 | TASK-864 | Remover `frontend/src/utils/installments.ts` | frontend | plan.md §6 | nenhum | Concluída |
 | TASK-865 | Atualizar os comentários do backend que dizem que o web monta o rateio | backend | plan.md §6 | nenhum | Concluída |
 | TASK-866 | Acrescentar a nota datada "Atualizações" ao ADR-010 | doc | plan.md §6 | antes do merge | Concluída |
-| TASK-867 | Acrescentar a nota datada aos 19 documentos concluídos que citam o rateio do cliente | doc | plan.md §6 | nenhum | Pendente |
+| TASK-867 | Acrescentar a nota datada aos 19 documentos concluídos que citam o rateio do cliente | doc | plan.md §6 | nenhum | Concluída |
 | TASK-868 | Rodar as suítes completas do backend e do frontend na branch da feature | infra | plan.md §8 | nenhum | Pendente |
 | TASK-869 | Conduzir a validação local do usuário na stack isolada | infra | plan.md §8 | antes do push e do PR | Pendente |
 | TASK-870 | Fechar o item 071 do backlog e atualizar o item 074 | doc | plan.md §8 | nenhum | Pendente |
