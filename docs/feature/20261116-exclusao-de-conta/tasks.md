@@ -37,7 +37,7 @@ Escopo: `backend/`, `frontend/`, `site/` e documentação. Origem: backlog **072
 | TASK-877 | Trocar o nome dela nas notificações dos outros (R12) | backend | plan.md §3.1 | antes do merge | Concluída |
 | TASK-878 | Criar `DELETE /api/user` com o 422 `blocking` e o aviso ao excluir | backend | plan.md §4, §6 | antes do merge | Concluída |
 | TASK-879 | Escrever o teste de varredura de resíduos (R16) | backend | plan.md §11 | nenhum | Concluída |
-| TASK-880 | Escrever a matriz de autorização, rodar o `security-reviewer` e a suíte cheia do backend | backend | plan.md §11, §12 | antes do merge | Pendente |
+| TASK-880 | Escrever a matriz de autorização, rodar o `security-reviewer` e a suíte cheia do backend | backend | plan.md §11, §12 | antes do merge | Concluída |
 | TASK-881 | Criar o comando `account:delete` com `--dry-run` | backend | plan.md §7 | antes do merge | Pendente |
 | TASK-882 | Escrever o runbook do operador | doc | plan.md §7 | nenhum | Pendente |
 | TASK-883 | Criar o hook `useAccountActions` e os tipos | frontend | plan.md §8 | nenhum | Pendente |

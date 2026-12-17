@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Models\UserPreCreate;
 use App\Support\AvatarStorage;
 use App\Support\SnapshotNameScrubber;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -127,6 +128,7 @@ class AccountLifecycleService
         if (! $blocked) {
             Log::info('Conta excluída', ['user_id' => $user->id]);
             $this->apagarFoto($user->id, $photoPath);
+            $this->esquecerTokensDoCache($email);
             $this->avisarExclusao($user->id, $email, $name);
         }
 
@@ -158,6 +160,18 @@ class AccountLifecycleService
             'notify_whatsapp' => false,
             'anonymized_at' => now(),
         ])->save();
+    }
+
+    /**
+     * Os tokens de recuperação de senha e de convite vivem no cache, presos ao e-mail (`InvitationController`,
+     * `GroupInvitationService`). A exclusão libera esse e-mail; sem isto, quem ainda tem o link antigo
+     * redefiniria a senha de uma conta nova aberta com o mesmo e-mail (achado MÉDIO-1 do `security-reviewer`).
+     */
+    private function esquecerTokensDoCache(string $email): void
+    {
+        foreach (['password-reset-token:', 'invitation-token:', 'password-reset-rate:'] as $prefix) {
+            Cache::forget($prefix.$email);
+        }
     }
 
     /** Aviso único (R13) ao endereço de antes da anonimização; falha vira log só com `user_id` e não desfaz. */
