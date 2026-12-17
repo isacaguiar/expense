@@ -284,6 +284,7 @@ class AccountLifecycleService
         Notification::where('user_id', $user->id)->delete();
         GroupInvitation::where('user_id', $user->id)->where('status', GroupInvitation::STATUS_PENDING)->delete();
         UserPreCreate::where('email', $user->email)->delete();
+        DB::table('ex_password_reset_tokens')->where('email', $user->email)->delete();
     }
 
     /** @return array{report: array{groups_count: int, blocking: list<array<string, mixed>>, counts: array<string, int>}, groupIds: list<int>} */
