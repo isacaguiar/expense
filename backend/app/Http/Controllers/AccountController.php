@@ -36,4 +36,29 @@ class AccountController extends Controller
 
         return response()->json(['message' => 'Conta desativada.']);
     }
+
+    /**
+     * Exclusão definitiva (R1 a R4): anonimiza a conta. Com bloqueio nos grupos responde 422 e **nada** muda; sem
+     * bloqueio devolve 200 e o token usado entra na blacklist. O 401 de conta desativada ou já excluída vem do
+     * middleware `account.active`.
+     */
+    public function destroy(AccountConfirmationRequest $request, AccountLifecycleService $accounts)
+    {
+        $report = $accounts->anonymize($request->user('api'));
+
+        if ($report['blocking'] !== []) {
+            return response()->json([
+                'message' => 'Resolva as pendências dos seus grupos antes de excluir a conta.',
+                'blocking' => $report['blocking'],
+            ], 422);
+        }
+
+        if (! empty($report['already_anonymized'])) {
+            return response()->json(['message' => 'Não autenticado.'], 401);
+        }
+
+        auth('api')->logout();
+
+        return response()->json(['message' => 'Conta excluída.']);
+    }
 }

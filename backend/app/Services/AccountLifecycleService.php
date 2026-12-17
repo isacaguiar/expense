@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Mail\AccountDeactivatedMail;
+use App\Mail\AccountDeletedMail;
 use App\Models\Group;
 use App\Models\GroupCycleSnapshot;
 use App\Models\GroupInvitation;
@@ -85,9 +86,18 @@ class AccountLifecycleService
 
         // Capturados antes da fase 2: depois dela a linha já não os tem (a foto sai do disco só após o commit).
         $photoPath = $user->photo_path;
+        $email = $user->email;
+        $name = $user->name;
         $blocked = false;
 
         $report = DB::transaction(function () use ($user, &$blocked) {
+            // Trava a linha da conta: duas exclusões ao mesmo tempo não passam as duas (a segunda vê `anonymized_at`).
+            if (User::lockForUpdate()->find($user->id)?->isAnonymized()) {
+                $blocked = true;
+
+                return ['groups_count' => 0, 'blocking' => [], 'counts' => [], 'already_anonymized' => true];
+            }
+
             ['report' => $report, 'groupIds' => $groupIds] = $this->levantar($user, lock: true);
 
             if ($report['blocking'] !== []) {
@@ -115,7 +125,9 @@ class AccountLifecycleService
         });
 
         if (! $blocked) {
+            Log::info('Conta excluída', ['user_id' => $user->id]);
             $this->apagarFoto($user->id, $photoPath);
+            $this->avisarExclusao($user->id, $email, $name);
         }
 
         return $report;
@@ -146,6 +158,16 @@ class AccountLifecycleService
             'notify_whatsapp' => false,
             'anonymized_at' => now(),
         ])->save();
+    }
+
+    /** Aviso único (R13) ao endereço de antes da anonimização; falha vira log só com `user_id` e não desfaz. */
+    private function avisarExclusao(int $userId, string $email, string $name): void
+    {
+        try {
+            Mail::to($email)->send(new AccountDeletedMail($name));
+        } catch (Throwable $e) {
+            Log::error('Falha ao enviar o aviso de conta excluída', ['user_id' => $userId, 'exception' => $e::class]);
+        }
     }
 
     /** Depois do commit: falha vira log só com o `user_id` e não desfaz a exclusão. */

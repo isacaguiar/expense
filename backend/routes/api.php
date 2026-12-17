@@ -60,6 +60,7 @@ Route::middleware(['jwt.auth', 'account.active'])->group(function () {
     Route::put('/user/password', [UserController::class, 'changePassword']);
     Route::post('/user/photo', [UserController::class, 'uploadPhoto']);
     Route::delete('/user/photo', [UserController::class, 'deletePhoto']);
+    Route::delete('/user', [AccountController::class, 'destroy'])->middleware('throttle:account');
     Route::post('/user/deactivate', [AccountController::class, 'deactivate'])->middleware('throttle:account');
     Route::get('/user/account-impact', [AccountController::class, 'impact'])->middleware('throttle:account');
     Route::get('/user/google/redirect-url', [GoogleAuthController::class, 'redirectUrl']);
