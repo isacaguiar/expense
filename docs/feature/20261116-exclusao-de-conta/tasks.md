@@ -27,7 +27,7 @@ Escopo: `backend/`, `frontend/`, `site/` e documentação. Origem: backlog **072
 | TASK-867 | Criar o limiter `account`, a confirmação da D1-A e o campo `has_password` em `GET /api/me` | backend | plan.md §4 | antes do merge | Concluída |
 | TASK-868 | Criar os mailables e as views dos dois e-mails de aviso | backend | plan.md §6 | nenhum | Concluída |
 | TASK-869 | Criar `AccountLifecycleService::deactivate`, `POST /api/user/deactivate` e o aviso ao desativar | backend | plan.md §3, §4, §6 | antes do merge | Concluída |
-| TASK-870 | Criar `PersonalSpendingPurger::countForUser` (contar "Meus gastos" sem apagar) | backend | plan.md §0 (C7), §3 | nenhum | Pendente |
+| TASK-870 | Criar `PersonalSpendingPurger::countForUser` (contar "Meus gastos" sem apagar) | backend | plan.md §0 (C7), §3 | nenhum | Concluída |
 | TASK-871 | Criar a fase 1 do `anonymize` (levantar bloqueios nos grupos) e o `dry-run`, com as contagens de "Meus gastos" | backend | plan.md §3 | nenhum | Pendente |
 | TASK-872 | Criar `GET /api/user/account-impact` | backend | plan.md §4 | antes do merge | Pendente |
 | TASK-873 | Fazer o `anonymize` sair dos grupos, soltar `created_by` e apagar os dados pessoais | backend | plan.md §3 | antes do merge (hard delete aprovado) | Pendente |

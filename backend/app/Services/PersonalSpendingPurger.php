@@ -23,6 +23,21 @@ use Illuminate\Support\Facades\DB;
 class PersonalSpendingPurger
 {
     /**
+     * Conta o que `forUser` apagaria, **sem apagar** e sem abrir transação (feature 20261116-exclusao-de-conta,
+     * plan C7): é o que o dry-run da exclusão de conta relata. As chaves são as mesmas de `forUser`, e as
+     * linhas excluídas logicamente entram, como em `forUser`.
+     *
+     * @return array{personal_expenses: int, classifications: int}
+     */
+    public function countForUser(int $userId): array
+    {
+        return [
+            'personal_expenses' => PersonalExpense::where('user_id', $userId)->count(),
+            'classifications' => ExpenseClassification::where('user_id', $userId)->count(),
+        ];
+    }
+
+    /**
      * @return array{personal_expenses: int, classifications: int}
      */
     public function forUser(int $userId): array
