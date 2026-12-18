@@ -1,7 +1,7 @@
 # Log de produção sem prazo de retenção
 
 ID: 201
-Origem: conferência do mantenedor na TASK-903 da feature `docs/feature/20261116-exclusao-de-conta/`, em 2026-12-18: em produção o `.env` não define `LOG_CHANNEL`, então vale o padrão de `backend/config/logging.php` (`stack` com o canal `single`)
+Origem: conferência do mantenedor na TASK-903 da feature `docs/feature/concluidas/202611/20261116-exclusao-de-conta/`, em 2026-12-18: em produção o `.env` não define `LOG_CHANNEL`, então vale o padrão de `backend/config/logging.php` (`stack` com o canal `single`)
 Criado em: 2026-12-18
 Prioridade: MEDIA
 Status: Aberto

@@ -1,7 +1,7 @@
 # Membro com a conta desativada: selo no grupo e confirmação de parcelas por outro membro
 
 ID: 189
-Origem: feature `docs/feature/20261116-exclusao-de-conta/` (D6-B e D7-C do specify, RK10, conversa de 2026-11-16); item 072
+Origem: feature `docs/feature/concluidas/202611/20261116-exclusao-de-conta/` (D6-B e D7-C do specify, RK10, conversa de 2026-11-16); item 072
 Criado em: 2026-11-16
 Prioridade: BAIXA
 Status: Aberto

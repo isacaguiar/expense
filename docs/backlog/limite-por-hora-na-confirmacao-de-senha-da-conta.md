@@ -1,7 +1,7 @@
 # Limite por hora e contador próprio na confirmação de senha da conta
 
 ID: 195
-Origem: achado BAIXO-1 do `security-reviewer` na TASK-895 da feature `docs/feature/20261116-exclusao-de-conta/`; `backend/app/Providers/RouteServiceProvider.php` (limiter `account`) e `backend/routes/api.php`
+Origem: achado BAIXO-1 do `security-reviewer` na TASK-895 da feature `docs/feature/concluidas/202611/20261116-exclusao-de-conta/`; `backend/app/Providers/RouteServiceProvider.php` (limiter `account`) e `backend/routes/api.php`
 Criado em: 2026-12-17
 Prioridade: BAIXA
 Status: Aberto

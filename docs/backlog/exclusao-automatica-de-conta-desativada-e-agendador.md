@@ -1,7 +1,7 @@
 # Exclusão automática de conta desativada depois de N meses (e o agendador que isso exige)
 
 ID: 188
-Origem: feature `docs/feature/20261116-exclusao-de-conta/` (D8-B do specify, conversa de 2026-11-16); item 072
+Origem: feature `docs/feature/concluidas/202611/20261116-exclusao-de-conta/` (D8-B do specify, conversa de 2026-11-16); item 072
 Criado em: 2026-11-16
 Prioridade: BAIXA
 Status: Aberto

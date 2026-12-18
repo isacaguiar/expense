@@ -1,7 +1,7 @@
 # Nome em notificação de grupo que a conta excluída já tinha deixado sem despesa
 
 ID: 196
-Origem: achado BAIXO-3 do `security-reviewer` na TASK-895 da feature `docs/feature/20261116-exclusao-de-conta/`; `backend/app/Services/AccountLifecycleService.php` (`trocarNomeNasNotificacoes`, `gruposDela`)
+Origem: achado BAIXO-3 do `security-reviewer` na TASK-895 da feature `docs/feature/concluidas/202611/20261116-exclusao-de-conta/`; `backend/app/Services/AccountLifecycleService.php` (`trocarNomeNasNotificacoes`, `gruposDela`)
 Criado em: 2026-12-17
 Prioridade: BAIXA
 Status: Aberto
