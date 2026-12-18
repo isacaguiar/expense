@@ -32,7 +32,7 @@ O mantenedor perguntou se, no estado atual da plataforma, vale começar o app. R
 Contexto dado pelo mantenedor: base de **dezenas de usuários, no círculo próximo**; motivos para querer o app: presença na Google Play, notificações push e experiência melhor que o web.
 
 **Por que adiar (evidências de 2026-11-16):**
-- `app/` não existe e os pré-requisitos seguem abertos: 071 (o web ainda tem `frontend/src/utils/installments.ts`), 072 (não há rota de exclusão de conta), 073 (não há `app-config`), 075 e 076. A Play exige a 072 e a LGPD também.
+- `app/` não existe e os pré-requisitos seguem abertos (estado de 2026-11-16): 071 (o web ainda tinha `frontend/src/utils/installments.ts`; **atualização 2026-12-17:** o item foi concluído pela feature `20261215-web-usa-rateio-do-backend`, que removeu o arquivo, e só conta como pré-requisito cumprido quando estiver em produção), 072 (não há rota de exclusão de conta), 073 (não há `app-config`), 075 e 076. A Play exige a 072 e a LGPD também.
 - A API ainda muda rápido: 70 PRs mergeados (#217 a #286) e 18 commits em `backend/routes/api.php` desde 20/10. O app só atualiza pela loja e cada tela é feita duas vezes (o web tem 55 páginas e 73 componentes).
 - O esboço de v1 acima deixa o push (FCM) de fora, então a v1 seria o web numa casca nativa. Push na v1 aumenta o escopo (tokens de dispositivo e envio no backend, Firebase, declaração no Data safety).
 - Com dezenas de usuários e a aquisição (063, 065, 066, 153) ainda aberta, a presença na Play traz pouco retorno agora.

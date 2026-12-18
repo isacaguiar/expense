@@ -34,7 +34,7 @@ Ordem e dependências:
 | TASK-867 | Acrescentar a nota datada aos 19 documentos concluídos que citam o rateio do cliente | doc | plan.md §6 | nenhum | Concluída |
 | TASK-868 | Rodar as suítes completas do backend e do frontend na branch da feature | infra | plan.md §8 | nenhum | Concluída |
 | TASK-869 | Conduzir a validação local do usuário na stack isolada | infra | plan.md §8 | antes do push e do PR | Concluída |
-| TASK-870 | Fechar o item 071 do backlog e atualizar o item 074 | doc | plan.md §8 | nenhum | Pendente |
+| TASK-870 | Fechar o item 071 do backlog e atualizar o item 074 | doc | plan.md §8 | nenhum | Concluída |
 | TASK-871 | Rodar o `pr-readiness-checker`, abrir o PR único contra `dev` e simular o sync do board | infra | plan.md §8 | antes do merge | Pendente |
 
 ## Critérios de aceite
