@@ -122,6 +122,25 @@ describe('LoginPage', () => {
     ).toBeInTheDocument();
   });
 
+  it('shows the server message of a deactivated account and keeps the "Esqueci minha senha" shortcut', async () => {
+    const message = 'Conta desativada. Use "Esqueci minha senha" para reativá-la e definir uma nova senha.';
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 403, json: async () => ({ error: message }) }));
+    const user = userEvent.setup();
+
+    render(
+      <MemoryRouter>
+        <LoginPage />
+      </MemoryRouter>
+    );
+
+    await user.type(screen.getByLabelText(/E-mail/), 'user@example.com');
+    await user.type(screen.getByLabelText(/^Senha/), 'secret123');
+    await user.click(screen.getByRole('button', { name: 'Entrar' }));
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Esqueci minha senha' })).toHaveAttribute('href', '/recuperar-acesso');
+  });
+
   it('falls back to the generic message when an unexpected status has no JSON body', async () => {
     vi.stubGlobal(
       'fetch',
