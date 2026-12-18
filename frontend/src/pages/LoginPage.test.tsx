@@ -320,3 +320,14 @@ describe('LoginPage', () => {
     });
   });
 });
+
+describe('LoginPage: aviso vindo do perfil', () => {
+  it('shows the notice that the profile sends in the navigation state', () => {
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/', state: { notice: 'Conta desativada.' } }]}>
+        <LoginPage />
+      </MemoryRouter>
+    );
+    expect(screen.getByText('Conta desativada.')).toBeInTheDocument();
+  });
+});

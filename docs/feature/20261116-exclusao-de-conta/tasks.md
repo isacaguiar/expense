@@ -42,7 +42,7 @@ Escopo: `backend/`, `frontend/`, `site/` e documentação. Origem: backlog **072
 | TASK-882 | Escrever o runbook do operador | doc | plan.md §7 | nenhum | Concluída |
 | TASK-883 | Criar o hook `useAccountActions` e os tipos | frontend | plan.md §8 | nenhum | Concluída |
 | TASK-884 | Criar o `AccountActionDialog` (desativar e excluir) | frontend | plan.md §8 | antes do merge | Concluída |
-| TASK-885 | Ligar os dois blocos no `Profile` e a saída da sessão | frontend | plan.md §8 | antes do merge | Pendente |
+| TASK-885 | Ligar os dois blocos no `Profile` e a saída da sessão | frontend | plan.md §8 | antes do merge | Concluída |
 | TASK-886 | Fixar o 403 da conta desativada no login e a mensagem de reativação | frontend | plan.md §8 | nenhum | Pendente |
 | TASK-887 | Criar `excluir-conta.php` e ligá-la no rodapé, no sitemap e no contato | site | plan.md §9 | antes do merge | Pendente |
 | TASK-888 | Reescrever §5 e §6 de `privacidade.php` (R15) | site | plan.md §9 | antes do merge (conferências do mantenedor) | Pendente |
