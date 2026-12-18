@@ -4,7 +4,7 @@ ID: 072
 Origem: análise do app na Google Play (conversa de 2026-10-06); política de dados de usuário da Google Play; specify, plan e tasks em `docs/feature/20261116-exclusao-de-conta/` (conversa de 2026-11-16)
 Criado em: 2026-10-06
 Prioridade: ALTA
-Status: Promovido para TASK-872
+Status: Concluído (ver "Resolução")
 
 ## Descrição
 Hoje não há como excluir a conta: só existe `DELETE /user/photo` e não há nenhuma ocorrência de exclusão de conta no backend, no frontend, no site nem no backlog. A Google Play exige, para apps que permitem criar conta, um caminho dentro do app **e** uma URL web pública para pedir a exclusão da conta e dos dados, informada no formulário Data safety; desativar ou "congelar" a conta não vale (política da Play, conferir a versão vigente: https://support.google.com/googleplay/android-developer/answer/13327111). A LGPD (art. 18) também prevê a eliminação dos dados, e a política de privacidade do site (`site/src/legal/privacidade.php`, §5 e §6) já promete a exclusão por e-mail **sem que o operador tenha ferramenta para atendê-la**.
@@ -117,3 +117,9 @@ Vindos da feature `docs/feature/concluidas/202612/20261206-controle-de-gastos-pe
 
 - **Requisito (dados novos):** a exclusão deve chamar o `PersonalSpendingPurger::forUser($userId)`, serviço que a feature do item 170 entrega pronto e testado. Ele apaga fisicamente os lançamentos pessoais e as classificações privadas do usuário, e nada mais. Esses dados são privados: nos dados compartilhados, **nunca anonimizar os lançamentos pessoais para o grupo; apagar**. A primeira execução do serviço sobre dado real é deste item, e o hard delete é gate humano.
 - **Decisão pendente (trava por dívida):** a conta só pode ser excluída se não houver dívida em aberto? O sistema hoje não tem exclusão de conta. O mais próximo é a saída de grupo, que só bloqueia o credor com parcela alheia não paga e quem participa de despesa fixa ativa (`MemberExitBlockers`); quem apenas deve uma parcela pode sair. A trava da exclusão de conta é uma regra à parte, a decidir no specify deste item, e não faz parte do serviço de remoção do item 170.
+
+## Resolução
+Concluído em: 2026-12-18
+Feature: docs/feature/20261116-exclusao-de-conta/   (a pasta migra para `concluidas/` quando o PR mergeia em `dev`, ADR-009)
+Tasks: TASK-872 a TASK-906
+PRs: a registrar na abertura do PR
