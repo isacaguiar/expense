@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\AccountLifecycleService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -211,6 +212,12 @@ class GoogleAuthController extends Controller
                 $user->avatar_url = $user->avatar_url ?: $googleUser->getAvatar();
                 $user->email_verified_at = $user->email_verified_at ?? now();
                 $user->save();
+
+                // Conta desativada (feature 20261116-exclusao-de-conta): entrar com o Google é prova de posse
+                // e reativa, antes de emitir o token (que vale: a recusa é por `iat` estritamente menor).
+                if ($user->isDeactivated()) {
+                    app(AccountLifecycleService::class)->reactivate($user);
+                }
             } else {
                 $user = new User([
                     'name' => $googleUser->getName(),

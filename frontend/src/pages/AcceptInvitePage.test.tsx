@@ -197,6 +197,20 @@ describe('AcceptInvitePage com mode="reset" (recuperação de senha)', () => {
     await vi.waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/'), { timeout: 3000 });
   });
 
+  it('shows the reset success and goes to the login when the server answers a reactivation', async () => {
+    vi.mocked(axios.post).mockResolvedValue({ data: { message: 'Conta reativada e senha definida.' } });
+    const user = userEvent.setup();
+
+    renderResetWithQuery('?email=pessoa%40example.com&token=xyz789');
+
+    await user.type(screen.getByLabelText(/^Nova senha/), 'senha-nova-123');
+    await user.type(screen.getByLabelText(/^Confirmar senha/), 'senha-nova-123');
+    await user.click(screen.getByRole('button', { name: 'Redefinir senha' }));
+
+    expect(await screen.findByText(/Senha redefinida com sucesso/)).toBeInTheDocument();
+    await vi.waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/'), { timeout: 3000 });
+  });
+
   it('shows the recovery alert (not the invite one) when email or token is missing', () => {
     renderResetWithQuery('');
 

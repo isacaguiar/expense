@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\AccountLifecycleService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
@@ -36,10 +37,18 @@ class InvitationController extends Controller
             return response()->json(['message' => 'Token inválido ou expirado.'], 401);
         }
 
+        // Conta desativada (feature 20261116-exclusao-de-conta): só o token de RECUPERAÇÃO reativa. O de convite
+        // define a senha e a conta continua desativada.
+        $reactivating = $isResetTokenValid && $user->isDeactivated();
+
         // Atualiza senha final e confirma e-mail
         $user->password = Hash::make($request->password);
         $user->email_verified_at = $user->email_verified_at ?? now();
         $user->save();
+
+        if ($reactivating) {
+            app(AccountLifecycleService::class)->reactivate($user);
+        }
 
         // Limpa o token usado (uso único)
         if ($isResetTokenValid) {
@@ -56,7 +65,9 @@ class InvitationController extends Controller
             $mail->to($user->email)->subject('Conta ativada com sucesso');
         });
 
-        return response()->json(['message' => 'Senha definida com sucesso.']);
+        return response()->json([
+            'message' => $reactivating ? 'Conta reativada e senha definida.' : 'Senha definida com sucesso.',
+        ]);
     }
 
     public function forgotPassword(Request $request)

@@ -43,6 +43,18 @@ class AuthController extends Controller
             ], 403);
         }
 
+        // Conta desativada (feature 20261116-exclusao-de-conta): só chega aqui quem acertou a senha, então a
+        // mensagem não revela nada a quem não a sabe (senha errada já saiu em 401). O token recém-emitido é
+        // invalidado e o log leva só o id (sem e-mail).
+        if (Auth::guard('api')->user()->isDeactivated()) {
+            Log::warning('Falha no login: conta desativada', ['user_id' => Auth::guard('api')->user()->id]);
+            Auth::guard('api')->logout();
+
+            return response()->json([
+                'error' => 'Conta desativada. Use "Esqueci minha senha" para reativá-la e definir uma nova senha.',
+            ], 403);
+        }
+
         Log::info('Login bem-sucedido para o usuário', [
             'user_id' => Auth::guard('api')->user()->id,
             'email' => Auth::guard('api')->user()->email,
@@ -65,6 +77,9 @@ class AuthController extends Controller
                 // `User::$hidden` (não pode sair na lista de membros), mas quem a fez precisa vê-la de volta no perfil
                 // (feature 20261212-privacidade-do-pix-e-whatsapp-aos-membros).
                 'share_contact' => $user->share_contact,
+                // Se a conta tem senha (as criadas pelo Google nascem sem): o diálogo de desativar/excluir escolhe por ele
+                // entre pedir a senha ou o e-mail. `password` está em `User::$hidden`, então não sai por `toArray()`.
+                'has_password' => $user->password !== null,
             ],
         ));
     }

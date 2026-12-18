@@ -12,7 +12,8 @@ use Illuminate\Support\Facades\Log;
 /**
  * Traduz um evento de comprovante de pagamento em mensagens de WhatsApp para
  * as contrapartes que optaram por receber (`whatsapp` preenchido +
- * `notify_whatsapp = true`).
+ * `notify_whatsapp = true`) e cuja conta está ativa (`User::receivesNotices()`: conta desativada ou
+ * anonimizada não recebe, feature 20261116-exclusao-de-conta).
  *
  * - `expenseProofPaid`: o credor anexou o comprovante ao marcar a despesa
  *   como paga (`ExpenseController@pay`) → avisa os pagadores, menos o credor.
@@ -100,7 +101,7 @@ class WhatsAppNotifier
     private static function optedIn(Collection $users): Collection
     {
         return $users
-            ->filter(fn (User $u) => filled($u->whatsapp) && $u->notify_whatsapp === true)
+            ->filter(fn (User $u) => $u->receivesNotices() && filled($u->whatsapp) && $u->notify_whatsapp === true)
             ->values();
     }
 

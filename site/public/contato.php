@@ -64,7 +64,8 @@ require __DIR__ . '/../src/templates/nav.php';
     <p>
       Pedidos sobre os seus dados pessoais — acesso, correção ou exclusão — podem ser feitos
       pelo mesmo e-mail. O que coletamos e por quê está na
-      <a href="/privacidade.php">Política de Privacidade</a>.
+      <a href="/privacidade.php">Política de Privacidade</a>. Para desativar ou excluir a sua conta,
+      veja <a href="/excluir-conta.php">como fazer e o que acontece com os seus dados</a>.
     </p>
     <p>
       Esta página não tem formulário e não coleta nada: ela só te mostra para onde escrever.

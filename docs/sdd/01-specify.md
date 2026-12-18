@@ -42,6 +42,7 @@ Permitir que um grupo de pessoas (família, república, grupo de amigos) registr
 - `POST /login` — autentica via `tymon/jwt-auth`, retorna `access_token` (bearer) + TTL. Público.
 - `GET /me`, `POST /logout`, `GET /dashboard` — autenticados. `GET /me` traz também `pix_status` e `share_contact` (3.6).
 - `POST /user/pix` — usuário autenticado define/atualiza a própria chave Pix (só a forma limpa; regras e `422` em 3.6).
+- **Desativar e excluir a própria conta** (`POST /user/deactivate`, `DELETE /user`, `GET /user/account-impact`): cada ação confirma a pessoa pela senha, ou pelo e-mail da conta quando ela não tem senha (`has_password` em `GET /me`), com limite de 5 por minuto. **Desativar** é reversível: a conta não entra nem recebe aviso, continua nos grupos, e volta por "Esqueci minha senha" ou pelo Google. **Excluir** é imediato e irreversível: anonimiza a linha de `ex_users` (`Conta excluída #<id>`), apaga os dados pessoais, a foto e "Meus gastos", tira a pessoa dos grupos e troca o nome dela nos fechamentos e nas notificações dos outros; o adiantamento de parcela que ela enviou fica. Exclusão é impedida por despesa fixa ativa ou parcelas a receber em aberto (422 com `blocking`). Detalhe: `docs/feature/concluidas/202611/20261116-exclusao-de-conta/`.
 
 ### 3.2 Convite de usuário — **dois fluxos distintos e independentes**
 1. `POST /invitations` (`InvitationController::invite`, autenticado): cria o `User` diretamente com senha temporária aleatória, envia e-mail com link contendo `email` + `token` em query string; `POST /invitations/verify` (público) valida o token (comparado por hash) e define a senha definitiva.
@@ -150,6 +151,7 @@ Feature `docs/feature/concluidas/202612/20261206-controle-de-gastos-pessoais/` (
 8. **A única exclusão física é a da linha atual do comprovante de responsável**, por quem o enviou ou pelo devedor ("Retirar"), enquanto não aceito e com o ciclo não encerrado (hard delete aprovado à parte em 2026-11-10; a regra 5 não muda para o resto). **O arquivo nunca é apagado nessa retirada nem no reenvio**: vai para o histórico, que é só de acréscimo.
 9. **O histórico não muda o acerto.** O complemento acrescenta foto e justificativa sem alterar o comprovante, o selo nem o fechamento, e é a única ação que vale em ciclo encerrado. O teto de arquivos é dividido por quem age (10 do devedor, 10 de quem paga por ele): nenhum pagador tranca o devedor.
 10. **"Meus gastos" é privado e não é saldo.** Só o titular vê e altera os lançamentos privados e as categorias que deu; nada disso entra em acerto, em ciclo nem em relatório de grupo, e a categoria de uma despesa é de cada usuário, não do grupo (seção 3.8).
+11. **Conta excluída nunca some da linha de `ex_users`.** Ela vira "Conta excluída #<id>" e não pode entrar de novo; o que a pessoa lançou em grupo fica, o que é só dela ("Meus gastos") é apagado. Conta desativada é pausa reversível e continua no grupo (seção 3.1).
 
 ## 5. Fora de escopo hoje / backlog de negócio
 

@@ -78,22 +78,57 @@ declare(strict_types=1);
   <section>
     <h2>5. Retenção e exclusão</h2>
     <p>
-      Mantemos seus dados enquanto sua conta estiver ativa. Registros de negócio excluídos (grupos,
-      despesas) são marcados como removidos e deixam de aparecer no aplicativo. Solicitações de
-      exclusão definitiva de conta ou dados pessoais podem ser feitas pelo contato abaixo.
+      Mantemos seus dados enquanto sua conta existir. Você tem duas escolhas, no fim do seu
+      <strong>Perfil</strong> no aplicativo, e a página
+      <a href="/excluir-conta.php">Desativar ou excluir a sua conta</a> explica como fazer cada uma.
     </p>
     <p>
-      Comprovantes de pagamento substituídos ou retirados de um acerto não são apagados: ficam
-      em um histórico visível ao credor, ao devedor e a quem os enviou, enquanto o grupo e a
-      sua conta existirem.
+      <strong>Desativar</strong> é uma pausa: você não consegue entrar e não recebe e-mail nem
+      WhatsApp, mas nada é apagado e você continua nos grupos. A conta volta ao normal quando você
+      pede para reativá-la. Não há prazo para a desativação acabar sozinha em exclusão.
+    </p>
+    <p>
+      <strong>Excluir</strong> é imediato e não pode ser desfeito. Ao excluir, apagamos o seu nome,
+      e-mail, chave Pix, número de WhatsApp, foto e a vinculação com o login do Google; os avisos
+      do aplicativo que eram seus; os convites pendentes e o cadastro ainda não concluído feitos
+      com o seu e-mail; e tudo o que você lançou em <strong>Meus gastos</strong> (lançamentos
+      privados e classificações). Você sai dos grupos de que participava.
+    </p>
+    <p>
+      <strong>O que fica para as outras pessoas.</strong> Os grupos continuam existindo para quem
+      ficou, e eles precisam do histórico para as contas fecharem. Por isso permanecem as despesas,
+      parcelas, acertos e os fechamentos de ciclo de que você participou, o adiantamento de parcela
+      que você enviou e os comprovantes e observações que você anexou. Neles, o seu nome é
+      substituído por &ldquo;Conta excluída #número&rdquo;, e o número não leva de volta a você.
+      Comprovantes de pagamento substituídos ou retirados de um acerto não são apagados: ficam em
+      um histórico visível ao credor, ao devedor e a quem os enviou, enquanto o grupo existir.
+    </p>
+    <p>
+      <strong>Uma limitação importante.</strong> Quem participava do grupo conhece o contexto de
+      uma despesa (a descrição, o valor, a data) e ainda pode deduzir quem era a conta excluída.
+      Por isso, dentro do grupo, a exclusão se aproxima mais de uma pseudonimização do que de uma
+      eliminação total: tiramos o dado pessoal direto, mas não conseguimos apagar o que os outros
+      já sabem.
+    </p>
+    <p>
+      <strong>Registros técnicos e cópias de segurança.</strong> O servidor guarda registros
+      técnicos de funcionamento, usados para diagnosticar falhas. Eles não têm prazo de expiração
+      automático, e uma linha antiga pode conter o e-mail usado numa tentativa de entrada que
+      falhou; esses registros não são editados um a um quando uma conta é excluída. Hoje não
+      mantemos cópias de segurança periódicas do banco de dados. Se isso mudar, esta política será
+      atualizada com o prazo em que uma cópia pode reter dados, e uma restauração nunca devolve a
+      conta que você excluiu.
     </p>
   </section>
 
   <section>
     <h2>6. Seus direitos</h2>
     <p>
-      Você pode solicitar acesso, correção ou exclusão dos seus dados pessoais a qualquer momento,
-      entrando em contato pelo e-mail informado abaixo.
+      Você pode solicitar acesso, correção ou exclusão dos seus dados pessoais a qualquer momento.
+      A exclusão você faz sozinho no aplicativo, como descrito no item 5. Se não conseguir entrar,
+      peça pelo e-mail informado abaixo, escrevendo <strong>a partir do e-mail cadastrado na
+      conta</strong>. Para proteger a sua conta, podemos pedir uma confirmação a mais antes de
+      apagar qualquer coisa, e não agimos em nome de quem não conseguiu se identificar.
     </p>
     <p>
       A medição de uso descrita no item 2 depende do seu consentimento, e esse consentimento é

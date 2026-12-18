@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import Box from '@mui/material/Box';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { API_BASE_URL } from '../config';
 import { trackEvent } from '../analytics/trackEvent';
 import { setSession } from '../auth/session';
@@ -14,6 +14,8 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
+  const location = useLocation();
+  const notice = (location.state as { notice?: string } | null)?.notice ?? null;
   const [searchParams, setSearchParams] = useSearchParams();
 
   useEffect(() => {
@@ -102,6 +104,7 @@ export default function LoginPage() {
             email={email}
             password={password}
             error={error}
+            notice={notice}
             onEmailChange={setEmail}
             onPasswordChange={setPassword}
             onSubmit={handleSubmit}

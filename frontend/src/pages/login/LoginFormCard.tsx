@@ -24,6 +24,8 @@ interface LoginFormCardProps {
   email: string;
   password: string;
   error?: string | null;
+  /** Aviso de sucesso vindo de outra tela (ex.: conta desativada ou excluída no perfil). */
+  notice?: string | null;
   onEmailChange: (value: string) => void;
   onPasswordChange: (value: string) => void;
   onSubmit: (event: React.FormEvent<HTMLFormElement>) => void;
@@ -33,6 +35,7 @@ export default function LoginFormCard({
   email,
   password,
   error,
+  notice,
   onEmailChange,
   onPasswordChange,
   onSubmit,
@@ -64,6 +67,11 @@ export default function LoginFormCard({
       </Typography>
 
       <Box component="form" onSubmit={onSubmit} noValidate sx={{ mt: 3, width: '100%' }}>
+        {notice && (
+          <Alert severity="info" sx={{ mb: 1, fontSize: '0.8rem' }}>
+            {notice}
+          </Alert>
+        )}
         {error && (
           <Alert severity="error" sx={{ mb: 1, fontSize: '0.8rem' }}>
             {error}
