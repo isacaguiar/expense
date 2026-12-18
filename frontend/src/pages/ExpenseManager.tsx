@@ -45,7 +45,7 @@ import ReceiptOutlinedIcon from '@mui/icons-material/ReceiptOutlined';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import SavingsOutlinedIcon from '@mui/icons-material/SavingsOutlined';
 import ImageOutlinedIcon from '@mui/icons-material/ImageOutlined';
-import { useGroupCycle, SummaryExpense } from '../hooks/useGroupCycle';
+import { useGroupCycle, cycleStatusChip, SummaryExpense } from '../hooks/useGroupCycle';
 import { usePaymentActions } from '../hooks/usePaymentActions';
 import SummarySidePanel from '../components/SummarySidePanel';
 import CycleClosingAlert from '../components/CycleClosingAlert';
@@ -609,6 +609,18 @@ const ExpenseManager: React.FC = () => {
           <Alert severity="error" sx={{ maxWidth: 480 }}>
             {closeReopenError}
           </Alert>
+        </Box>
+      )}
+
+      {/* Selo de status do ciclo exibido (a Home do grupo foi absorvida pela Despesas). */}
+      {!loading && !error && summary && (
+        <Box display="flex" justifyContent="center" mb={3}>
+          <Chip
+            label={cycleStatusChip[summary.cycle.status].label}
+            color={cycleStatusChip[summary.cycle.status].color}
+            variant={cycleStatusChip[summary.cycle.status].variant}
+            size="small"
+          />
         </Box>
       )}
 

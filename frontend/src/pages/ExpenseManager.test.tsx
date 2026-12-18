@@ -2824,3 +2824,93 @@ describe('ExpenseManager - aba Saldo com o usuário logado primeiro', () => {
     );
   });
 });
+
+describe('ExpenseManager - selo de status do ciclo (Home unificada)', () => {
+  beforeEach(() => {
+    navigateMock.mockClear();
+    vi.mocked(axios.get).mockReset();
+  });
+
+  const renderManager = () =>
+    render(
+      <MemoryRouter>
+        <ExpenseManager />
+      </MemoryRouter>
+    );
+
+  it.each([
+    ['open', 'Ciclo em andamento'],
+    ['closed_manually', 'Fechado (revisável)'],
+    ['closed', 'Ciclo fechado'],
+  ])('mostra o selo "%s" do ciclo exibido com o rótulo "%s"', async (status, label) => {
+    mockGetResponses([], { status });
+    renderManager();
+
+    expect(await screen.findByText(label)).toBeInTheDocument();
+  });
+
+  it('põe o selo depois do seletor de ciclo e antes dos filtros', async () => {
+    mockGetResponses([], { status: 'open' });
+    renderManager();
+
+    const chip = await screen.findByText('Ciclo em andamento');
+    const nextCycle = screen.getByRole('button', { name: 'Próxima competência' });
+    const search = screen.getByRole('textbox', { name: /buscar/i });
+    expect(nextCycle.compareDocumentPosition(chip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(chip.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('atualiza o selo ao trocar de ciclo pelas setas', async () => {
+    const user = userEvent.setup();
+    vi.mocked(axios.get).mockImplementation((url: string, config?: { params?: { cycles_ago?: number } }) => {
+      if (url.includes('/expenses/summary')) {
+        const previous = config?.params?.cycles_ago === 1;
+        return Promise.resolve({ data: summaryResponse([], { status: previous ? 'closed' : 'open' }) });
+      }
+      if (url.includes('/api/me')) return Promise.resolve({ data: { id: CURRENT_USER_ID } });
+      return Promise.reject(new Error(`unexpected GET ${url}`));
+    });
+    renderManager();
+
+    expect(await screen.findByText('Ciclo em andamento')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Competência anterior' }));
+    expect(await screen.findByText('Ciclo fechado')).toBeInTheDocument();
+    expect(screen.queryByText('Ciclo em andamento')).not.toBeInTheDocument();
+  });
+
+  it('esconde o selo enquanto o ciclo vizinho carrega, mesmo com o resumo anterior em memória', async () => {
+    const user = userEvent.setup();
+    vi.mocked(axios.get).mockImplementation((url: string, config?: { params?: { cycles_ago?: number } }) => {
+      if (url.includes('/expenses/summary')) {
+        if (config?.params?.cycles_ago === 1) return new Promise(() => {});
+        return Promise.resolve({ data: summaryResponse([], { status: 'open' }) });
+      }
+      if (url.includes('/api/me')) return Promise.resolve({ data: { id: CURRENT_USER_ID } });
+      return Promise.reject(new Error(`unexpected GET ${url}`));
+    });
+    renderManager();
+
+    expect(await screen.findByText('Ciclo em andamento')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Competência anterior' }));
+    await waitFor(() => expect(screen.queryByText('Ciclo em andamento')).not.toBeInTheDocument());
+  });
+
+  it('não mostra o selo no erro de carregamento', async () => {
+    vi.mocked(axios.get).mockImplementation((url: string) => {
+      if (url.includes('/api/me')) return Promise.resolve({ data: { id: CURRENT_USER_ID } });
+      return Promise.reject(new Error('falhou'));
+    });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    renderManager();
+
+    expect(await screen.findByText('Falha ao carregar o resumo do grupo.')).toBeInTheDocument();
+    expect(screen.queryByText('Ciclo em andamento')).not.toBeInTheDocument();
+  });
+
+  it('não mostra o selo enquanto carrega', () => {
+    vi.mocked(axios.get).mockImplementation(() => new Promise(() => {}));
+    renderManager();
+
+    expect(screen.queryByText('Ciclo em andamento')).not.toBeInTheDocument();
+  });
+});
