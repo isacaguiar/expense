@@ -22,7 +22,7 @@ Tipo sugerido: frontend
 Concluído em: 2026-12-17
 Feature: docs/feature/concluidas/202612/20261215-web-usa-rateio-do-backend/   (hoje a pasta está em `docs/feature/20261215-web-usa-rateio-do-backend/`; ela migra para lá quando o PR da feature mergear em `dev`, ADR-009)
 Tasks: TASK-857 a TASK-871
-PRs: a preencher na TASK-871, quando o PR único contra `dev` for aberto
+PRs: https://github.com/isacaguiar/expense/pull/490
 
 Entregue como descrito: o web não monta nem envia mais `quotas`, no cadastro (TASK-859) nem na edição (TASK-860). `frontend/src/utils/installments.ts` (`buildInstallmentQuotas`, `addMonthsClamped`) foi removido (TASK-864) e o `perPersonValue()` do `ExpenseView.tsx` também (TASK-862). O valor por pessoa vem do `value_per_person` da API, por parcela e, o que o item não previa, também no nível da despesa (`show()`, TASK-858, decisão D4-B). O web guarda só um fallback em centavos inteiros (`valuePerPerson.ts`, TASK-861), usado quando a resposta não traz o campo (a janela entre o deploy do web e o do backend); ele foi conferido contra o `round()` do PHP em 1.600.008 combinações, com 0 divergências. A dica de parcelas de Meus gastos passou a usar `installmentPreview.ts` (TASK-863).
 
