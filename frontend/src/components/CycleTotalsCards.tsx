@@ -19,6 +19,8 @@ const percentOf = (part: number, total: number): number =>
 type CycleTotalsCardsProps = {
   totals: SummaryTotals;
   cycle: Pick<SummaryCycle, 'start' | 'end'>;
+  /** Mostra o intervalo de datas sob o total. Padrão `true`; a Despesas o esconde porque o seletor de ciclo já o mostra. */
+  showCycleRange?: boolean;
 };
 
 /**
@@ -26,7 +28,7 @@ type CycleTotalsCardsProps = {
  * `CycleDetailPanel.tsx` para serem reaproveitados pelo Relatório de Fechamento
  * sem copiar o markup.
  */
-const CycleTotalsCards: React.FC<CycleTotalsCardsProps> = ({ totals, cycle }) => (
+const CycleTotalsCards: React.FC<CycleTotalsCardsProps> = ({ totals, cycle, showCycleRange = true }) => (
   <Grid container spacing={2} mb={3}>
     <Grid size={{ xs: 12, md: 4 }}>
       <Card>
@@ -35,9 +37,11 @@ const CycleTotalsCards: React.FC<CycleTotalsCardsProps> = ({ totals, cycle }) =>
             Total de despesas
           </Typography>
           <Typography variant="h5">R$ {formatMoney(totals.total)}</Typography>
-          <Typography variant="caption" color="text.secondary" textTransform="capitalize">
-            {formatDate(cycle.start)} – {formatDate(cycle.end)}
-          </Typography>
+          {showCycleRange && (
+            <Typography variant="caption" color="text.secondary" textTransform="capitalize">
+              {formatDate(cycle.start)} – {formatDate(cycle.end)}
+            </Typography>
+          )}
         </CardContent>
       </Card>
     </Grid>

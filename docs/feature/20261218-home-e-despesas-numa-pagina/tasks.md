@@ -22,7 +22,7 @@ Escopo: só `frontend/` e documentação. Nenhuma task toca `backend/`, migratio
 | ID | Título | Tipo | Plan ref | Gate humano | Status |
 |---|---|---|---|---|---|
 | TASK-907 | Criar o hook `usePersistedFlag` (preferência guardada no navegador, tolerante a armazenamento bloqueado) | frontend | plan.md §2 | nenhum | Concluída |
-| TASK-908 | Adicionar a prop `showCycleRange` ao `CycleTotalsCards` (padrão `true`) | frontend | plan.md §1 | nenhum | Pendente |
+| TASK-908 | Adicionar a prop `showCycleRange` ao `CycleTotalsCards` (padrão `true`) | frontend | plan.md §1 | nenhum | Concluída |
 | TASK-909 | Mostrar o selo de status do ciclo na Despesas | frontend | plan.md §1 | nenhum | Pendente |
 | TASK-910 | Mostrar na Despesas os cartões de totais do ciclo, sem a data repetida | frontend | plan.md §1 | nenhum | Pendente |
 | TASK-911 | Criar o botão "Ocultar totais" / "Mostrar totais" na Despesas, com a escolha guardada | frontend | plan.md §2 | nenhum | Pendente |

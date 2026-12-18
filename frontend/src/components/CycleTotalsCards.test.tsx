@@ -73,4 +73,21 @@ describe('CycleTotalsCards', () => {
     // TZ do Vitest é America/Sao_Paulo: `new Date('2026-09-01')` cairia em 31/08.
     expect(within(cardOf('Total de despesas')).getByText(/^01 de set\.? – 30 de set\.?$/)).toBeInTheDocument();
   });
+
+  it('hides the period under the total when showCycleRange is false, keeping the amounts', () => {
+    render(
+      <CycleTotalsCards totals={{ total: 10, paid: 0, pending: 10 }} cycle={cycle} showCycleRange={false} />
+    );
+
+    expect(within(cardOf('Total de despesas')).queryByText(/set\.?\s*$/)).not.toBeInTheDocument();
+    expect(within(cardOf('Total de despesas')).getByText('R$ 10,00')).toBeInTheDocument();
+  });
+
+  it('shows the period when showCycleRange is true, as when the prop is omitted', () => {
+    render(
+      <CycleTotalsCards totals={{ total: 10, paid: 0, pending: 10 }} cycle={cycle} showCycleRange />
+    );
+
+    expect(within(cardOf('Total de despesas')).getByText(/^01 de set\.? – 30 de set\.?$/)).toBeInTheDocument();
+  });
 });
