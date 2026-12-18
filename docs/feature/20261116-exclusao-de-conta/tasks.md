@@ -47,7 +47,7 @@ Escopo: `backend/`, `frontend/`, `site/` e documentação. Origem: backlog **072
 | TASK-887 | Criar `excluir-conta.php` e ligá-la no rodapé, no sitemap e no contato | site | plan.md §9 | antes do merge | Concluída |
 | TASK-888 | Reescrever §5 e §6 de `privacidade.php` (R15) | site | plan.md §9 | antes do merge (conferências do mantenedor) | Pendente |
 | TASK-889 | Registrar a convenção de dado pessoal e a regra de conta em `06-context-backend.md` e `01-specify.md` | doc | plan.md §10 | nenhum | Concluída |
-| TASK-890 | Descrever desativar e excluir no `MANUAL.md` e no `manual.html` | doc | plan.md §10 | nenhum | Pendente |
+| TASK-890 | Descrever desativar e excluir no `MANUAL.md` e no `manual.html` | doc | plan.md §10 | nenhum | Concluída |
 | TASK-891 | Fechar a feature: suítes cheias, `pr-readiness-checker`, `implementation.md`, backlog 072 e desmontagem do ambiente | doc | plan.md §12, §13 | antes do merge | Pendente |
 
 ## Critérios de aceite
