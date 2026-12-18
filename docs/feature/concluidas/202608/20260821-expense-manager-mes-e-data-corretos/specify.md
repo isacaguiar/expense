@@ -1,5 +1,7 @@
 # Specify — ExpenseManager: mês e data corretos
 
+> Atualização 2026-12-17: o rateio no cliente (`installments.ts`, `perPersonValue()`) foi removido pela feature `20261215-web-usa-rateio-do-backend`; a regra vive em `InstallmentSchedule`.
+
 > Feature: corrige dois bugs de exibição de despesas na tela "Despesas do Grupo" (`ExpenseManager.tsx` + `ExpenseController::indexByGroup`) — parcelas que não aparecem nos meses seguintes ao de criação (com valor total em vez do valor da parcela), e data exibida com 1 dia a menos em fusos negativos. Promove os itens 012 e 013 do backlog, agrupados por tocarem a mesma tela e terem sido descobertos na mesma investigação (`docs/feature/concluidas/202608/20260818-resumo-grupo-dashboard/`).
 
 Versão: 1.0 · Criado em: 20260821

@@ -1,5 +1,7 @@
 # Specify — Pagamento no cadastro de despesa
 
+> Atualização 2026-12-17: o rateio no cliente (`installments.ts`, `perPersonValue()`) foi removido pela feature `20261215-web-usa-rateio-do-backend`; a regra vive em `InstallmentSchedule`.
+
 > Feature: ao cadastrar uma despesa, o credor pode anexar a foto do comprovante e/ou escrever a descrição do pagamento, e a despesa já nasce paga, numa única requisição e sem estado intermediário. Na compra parcelada (modelo "compra no cartão") o pagamento vale para todas as parcelas. Pedido novo do usuário (2026-10-27), sem task prévia em `docs/sdd/03-tasks.md` e sem item equivalente no backlog (001–109 conferidos), por isso `/nova-feature`. Complementa as features `20261021-comprovante-ao-marcar-paga` e `20261022-editar-comprovante-depois-de-paga`.
 
 Versão: 1.3 · Criado em: 20261027

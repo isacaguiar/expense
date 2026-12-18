@@ -73,3 +73,9 @@ O `ADR-001` já tinha considerado Flutter e o descartou porque "dobraria o esfor
 - Backlog: itens 070 (rateio de parcelas no backend), 071 (web usa o contrato novo), 072 (exclusão de conta), 073 (versão mínima da API) e 074 (app Flutter na Google Play). A trilha é 070 → 071 → 074; 072 e 073 precisam estar prontos antes do release do app.
 - Disfagia APP, projeto Flutter do mantenedor fora deste repositório.
 - Requisito de publicação na Google Play (não é decisão de stack): https://developer.android.com/google/play/requirements/target-sdk
+
+## Atualizações
+
+Notas datadas, acrescentadas depois da decisão. O texto acima descreve o estado da época em que o ADR foi escrito e não foi reescrito.
+
+- **2026-12-17 — o rateio de parcelas saiu do cliente (itens 070 e 071).** Onde este ADR diz que o rateio "hoje" é montado no web (`frontend/src/utils/installments.ts`), isso descreve o estado da época. O item 070 (feature `20261008-rateio-parcelas-no-backend`) levou a divisão para o servidor (`InstallmentSchedule`) e a feature `20261215-web-usa-rateio-do-backend` (item 071) removeu o arquivo do web: o web não manda mais `quotas` e o servidor gera as parcelas. O web mantém só duas contas de exibição, que não decidem dinheiro: `installmentPreview.ts` (a dica de parcelas de Meus gastos) e `valuePerPerson.ts` (fallback transitório do valor por pessoa, usado só quando a API não manda `value_per_person`). Com isso a pré-condição do ponto 4 da Decisão, o rateio fora do cliente antes de o app começar, está cumprida.

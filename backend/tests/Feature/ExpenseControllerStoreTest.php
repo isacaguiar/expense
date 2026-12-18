@@ -715,8 +715,10 @@ class ExpenseControllerStoreTest extends TestCase
             'date_payment' => '2026-08-31',
         ];
 
-        // O que o web monta hoje (utils/installments.ts) para 1000,01 em 7 a partir
-        // de 31/08: seis de 142,85, a última de 142,91, e as datas com clamp de mês curto.
+        // O que o web montava (utils/installments.ts, removido pela feature
+        // `web-usa-rateio-do-backend`) para 1000,01 em 7 a partir de 31/08: seis de 142,85,
+        // a última de 142,91, e as datas com clamp de mês curto. A API segue aceitando
+        // `quotas` no corpo (bundle antigo em cache, outros clientes): o servidor gera as mesmas.
         $clientQuotas = [];
         foreach (['2026-08-31', '2026-09-30', '2026-10-31', '2026-11-30', '2026-12-31', '2027-01-31', '2027-02-28'] as $i => $date) {
             $clientQuotas[] = ['date_expected' => $date, 'number' => $i + 1, 'paid' => false, 'value_quota' => $i === 6 ? 142.91 : 142.85];

@@ -1,5 +1,7 @@
 # Specify — Editar Tipo de Despesa (com trava para parcelada já iniciada)
 
+> Atualização 2026-12-17: o rateio no cliente (`installments.ts`, `perPersonValue()`) foi removido pela feature `20261215-web-usa-rateio-do-backend`; a regra vive em `InstallmentSchedule`.
+
 > Feature: permite trocar o tipo de uma despesa (À Vista ↔ Parcelada) na tela de edição (`ExpenseView.tsx`), desde que ainda não paga; para despesas parceladas especificamente, bloqueia a edição inteira assim que a primeira parcela já foi paga. Origem: pedido novo do usuário nesta conversa, sem task/épico prévio em `03-tasks.md`. Planejado em modo `/plan` — plano aprovado em `C:\Users\Isac Aguiar\.claude\plans\recursive-puzzling-wirth.md`.
 
 Versão: 1.0 · Criado em: 20260826
