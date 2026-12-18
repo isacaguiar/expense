@@ -13,11 +13,13 @@ vi.mock('axios');
 // `trackEvent` envia ao GA já é coberto em `analytics/trackEvent.test.ts`).
 vi.mock('../analytics/trackEvent', () => ({ trackEvent: vi.fn() }));
 
+// O formulário não monta mais as parcelas: o corpo do cadastro não tem `quotas` e o servidor as gera
+// (feature 20261215-web-usa-rateio-do-backend).
 type ExpensePayload = {
   expense_type: string;
   installments: number;
+  total_value: number;
   payers: number[];
-  quotas: { number: number; date_expected: string; paid: boolean; value_quota: number }[];
 };
 
 function lastPostCall<T>(): [string, T] {
@@ -79,7 +81,7 @@ describe('ExpenseForm', () => {
     mockGetResponses();
   });
 
-  it('creates an "à vista" expense with a single paid quota (regression) and returns to the listing', async () => {
+  it('creates an "à vista" expense with installments 1 and no quotas (the server generates them) and returns to the listing', async () => {
     await renderForm();
 
     await userEvent.type(screen.getByLabelText('Descrição'), 'Mercado');
@@ -92,11 +94,10 @@ describe('ExpenseForm', () => {
     expect(payload).toMatchObject({
       expense_type: 'IN_CASH',
       installments: 1,
+      total_value: 150,
       payers: [1, 2],
     });
-    expect(payload.quotas).toEqual([
-      { number: 1, date_expected: expect.any(String), paid: true, value_quota: 150 },
-    ]);
+    expect(payload).not.toHaveProperty('quotas');
     expect(navigateMock).toHaveBeenCalledWith('/groups/1/expenses');
   });
 
@@ -145,7 +146,7 @@ describe('ExpenseForm', () => {
     });
   });
 
-  it('creates an "parcelada" expense with N quotas, rounding absorbed in the last one', async () => {
+  it('creates a "parcelada" expense sending only the number of installments, and the server splits it', async () => {
     await renderForm();
 
     await userEvent.type(screen.getByLabelText('Descrição'), 'Sofá');
@@ -161,13 +162,11 @@ describe('ExpenseForm', () => {
     const [, payload] = lastPostCall<ExpensePayload>();
     expect(payload.expense_type).toBe('IN_INSTALLMENTS');
     expect(payload.installments).toBe(3);
-    expect(payload.quotas).toHaveLength(3);
-    expect(payload.quotas.every(q => q.paid === false)).toBe(true);
-    const total = payload.quotas.reduce((sum, q) => sum + q.value_quota, 0);
-    expect(total).toBeCloseTo(100, 2);
+    expect(payload.total_value).toBe(100);
+    expect(payload).not.toHaveProperty('quotas');
   });
 
-  it('creates a "fixa" expense with a single unpaid quota', async () => {
+  it('creates a "fixa" expense with installments 1 and no quotas', async () => {
     await renderForm();
 
     await userEvent.type(screen.getByLabelText('Descrição'), 'Aluguel');
@@ -180,9 +179,8 @@ describe('ExpenseForm', () => {
     const [, payload] = lastPostCall<ExpensePayload>();
     expect(payload.expense_type).toBe('FIXED');
     expect(payload.installments).toBe(1);
-    expect(payload.quotas).toEqual([
-      { number: 1, date_expected: expect.any(String), paid: false, value_quota: 1200 },
-    ]);
+    expect(payload.total_value).toBe(1200);
+    expect(payload).not.toHaveProperty('quotas');
   });
 
   it('lets the user uncheck a participant so payers[] excludes them', async () => {
@@ -350,7 +348,6 @@ describe('ExpenseForm', () => {
         'group_id',
         'installments',
         'payers',
-        'quotas',
         'total_value',
         'user_creator_id',
         'user_payer_id',
@@ -372,7 +369,7 @@ describe('ExpenseForm', () => {
       expect(body.description).toBe('Mercado');
     });
 
-    it('sends multipart with comprovante, payers[] and quotas[i][...] when there is a photo (CA-F3)', async () => {
+    it('sends multipart with comprovante and payers[], and no quotas[i][...], when there is a photo (CA-F3)', async () => {
       await renderForm();
       await fillBasics();
       pickFile(photo());
@@ -387,9 +384,7 @@ describe('ExpenseForm', () => {
       expect(body.get('description')).toBe('Mercado');
       expect(body.get('total_value')).toBe('150');
       expect(body.get('user_payer_id')).toBe('1');
-      expect(body.get('quotas[0][number]')).toBe('1');
-      expect(body.get('quotas[0][value_quota]')).toBe('150');
-      expect(body.get('quotas[0][date_expected]')).toEqual(expect.any(String));
+      expect(Array.from(body.keys()).filter(name => name.startsWith('quotas'))).toEqual([]);
       expect(body.get('client_request_id')).toMatch(UUID_V4);
       expect(body.has('descricao_pagamento')).toBe(false);
       // O navegador define o Content-Type com o boundary; fixá-lo quebraria o multipart.

@@ -136,8 +136,8 @@ describe('NotificationsMenu', () => {
 
   // Convite pendente (feature 20261103-convite-pendente-no-grupo): o convidado ainda não é
   // membro, então abrir o grupo daria 404. O aviso não traz `group_id` nem `groupId` e o clique
-  // leva a Meus Grupos, onde ele aceita ou recusa.
-  it('lists an invitation notice and, on click, marks it as read and goes to Meus Grupos', async () => {
+  // leva ao Painel (antes, Meus Grupos), onde ele aceita ou recusa.
+  it('lists an invitation notice and, on click, marks it as read and goes to the Painel', async () => {
     vi.mocked(axios.get).mockResolvedValue({
       data: {
         data: [paidItem({ id: 8, type: 'group_invitation', group_id: null, data: { actorName: 'Ana', groupName: 'Casa' } })]
@@ -153,12 +153,12 @@ describe('NotificationsMenu', () => {
       expect.anything()
     );
     expect(navigateMock).toHaveBeenCalledTimes(1);
-    expect(navigateMock).toHaveBeenCalledWith('/meus-grupos');
+    expect(navigateMock).toHaveBeenCalledWith('/painel');
     expect(onClose).toHaveBeenCalled();
     await waitFor(() => expect(onRead).toHaveBeenCalled());
   });
 
-  it('sends an invitation notice to Meus Grupos even if its payload carries a group', async () => {
+  it('sends an invitation notice to the Painel even if its payload carries a group', async () => {
     vi.mocked(axios.get).mockResolvedValue({
       data: {
         data: [
@@ -170,7 +170,7 @@ describe('NotificationsMenu', () => {
 
     await userEvent.click(await screen.findByText('Ana convidou você para o grupo "Casa"'));
 
-    expect(navigateMock).toHaveBeenCalledWith('/meus-grupos');
+    expect(navigateMock).toHaveBeenCalledWith('/painel');
     expect(navigateMock).not.toHaveBeenCalledWith('/groups/7/summary');
   });
 

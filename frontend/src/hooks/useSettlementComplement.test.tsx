@@ -6,7 +6,7 @@ import { useSettlementComplement } from './useSettlementComplement';
 /**
  * TASK-634 (feature 20261114-historico-de-comprovantes-e-justificativa, plan §11): o complemento é um multipart
  * para `POST .../settlements/complement` com o par, `cycles_ago`, `comprovante` e `justificativa`, o mesmo
- * cabeçalho de `useConfirmSettlement`; uma ação por vez; a mensagem `error` do servidor vai à tela.
+ * cabeçalho do envio do comprovante do devedor (`Payments.tsx`); uma ação por vez; a mensagem `error` do servidor vai à tela.
  */
 vi.mock('axios');
 

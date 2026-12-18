@@ -96,6 +96,27 @@ describe('GroupForm', () => {
     expect(await screen.findByText('Você já atingiu o limite de 3 grupos criados.')).toBeInTheDocument();
   });
 
+  // O "Cancelar" volta para a lista de grupos, que agora é o Painel (feature
+  // 20261214-painel-unificado-meus-grupos, TASK-831), sem gravar nada.
+  it('goes back to the Painel on Cancelar, without saving or measuring anything', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <MemoryRouter>
+        <GroupForm />
+      </MemoryRouter>
+    );
+
+    await user.type(screen.getByLabelText(/^Nome/), 'Casa dos Amigos');
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+
+    expect(mockNavigate).toHaveBeenCalledTimes(1);
+    expect(mockNavigate).toHaveBeenCalledWith('/painel');
+    expect(axios.post).not.toHaveBeenCalled();
+    expect(axios.put).not.toHaveBeenCalled();
+    expect(trackEvent).not.toHaveBeenCalled();
+  });
+
   describe('medição da criação de grupo (group_created)', () => {
     // Pega a medição que não existe, ou que dispara depois do navigate.
     it('mede group_created, uma vez, antes de voltar para a lista de grupos', async () => {
@@ -111,7 +132,7 @@ describe('GroupForm', () => {
       await user.type(screen.getByLabelText(/^Descrição/), 'grupo de teste');
       await user.click(screen.getByRole('button', { name: 'Criar Grupo' }));
 
-      await vi.waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/meus-grupos'));
+      await vi.waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/painel'));
       expect(trackEvent).toHaveBeenCalledTimes(1);
       expect(trackEvent).toHaveBeenCalledWith('group_created');
       expect(vi.mocked(trackEvent).mock.invocationCallOrder[0]).toBeLessThan(
@@ -160,7 +181,7 @@ describe('GroupForm', () => {
       await screen.findByDisplayValue('Casa dos Amigos');
       await user.click(screen.getByRole('button', { name: 'Atualizar Grupo' }));
 
-      await vi.waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/meus-grupos'));
+      await vi.waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/painel'));
       expect(axios.put).toHaveBeenCalledTimes(1);
       expect(trackEvent).not.toHaveBeenCalled();
     });

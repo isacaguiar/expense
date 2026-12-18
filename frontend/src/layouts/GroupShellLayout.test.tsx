@@ -95,7 +95,7 @@ describe('GroupShellLayout', () => {
     expect(links[1]).toHaveAttribute('href', '/meus-gastos');
   });
 
-  it('nests "Meus Grupos", "Minha Conta" and "Alterar Senha" under "Configurações" instead of linking straight to the group edit page', async () => {
+  it('nests "Minha Conta" and "Alterar Senha" under "Configurações" instead of linking straight to the group edit page, and no longer offers "Meus Grupos"', async () => {
     const user = userEvent.setup();
     renderShell('/groups/1/summary');
 
@@ -106,9 +106,15 @@ describe('GroupShellLayout', () => {
 
     await user.click(screen.getByText('Configurações'));
 
-    expect(screen.getByRole('link', { name: 'Meus Grupos' })).toHaveAttribute('href', '/meus-grupos');
     expect(screen.getByRole('link', { name: 'Minha Conta' })).toHaveAttribute('href', '/profile');
     expect(screen.getByRole('link', { name: 'Alterar Senha' })).toHaveAttribute('href', '/change-password');
+    // A lista de grupos é o Painel, o 1º item do menu (feature 20261214-painel-unificado-meus-grupos, TASK-832).
+    expect(screen.queryByRole('link', { name: 'Meus Grupos' })).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole('navigation'))
+        .getAllByRole('link')
+        .map(link => link.getAttribute('href'))
+    ).not.toContain('/meus-grupos');
   });
 
   it('shows the logged-in user name and initials from GET /api/me', async () => {

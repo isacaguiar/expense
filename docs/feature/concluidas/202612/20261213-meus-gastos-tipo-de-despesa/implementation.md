@@ -1,5 +1,7 @@
 # Implementation — Meus gastos: tipo de despesa e exclusão por mês
 
+> Atualização 2026-12-17: o rateio no cliente (`installments.ts`, `perPersonValue()`) foi removido pela feature `20261215-web-usa-rateio-do-backend`; a regra vive em `InstallmentSchedule`.
+
 > Como as tasks de `tasks.md` viram código. O fluxo (branch, checklist pré-PR, gates) é o de `docs/sdd/04-implementation.md` — só documente aqui um desvio específico desta feature, se houver.
 
 Versão: 1.0 · Criado em: 20261213

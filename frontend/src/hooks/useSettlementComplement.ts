@@ -16,7 +16,7 @@ const GENERIC_ERROR = 'Não foi possível enviar a justificativa. Tente novament
  * Justificativa com foto de quem paga pelo devedor sobre o comprovante que o próprio devedor enviou (`POST
  * /groups/{id}/settlements/complement`, multipart com `from_user_id`, `to_user_id`, `cycles_ago`, `comprovante`
  * e `justificativa`; feature 20261114-historico-de-comprovantes-e-justificativa, plan §11). Mesmo cabeçalho e
- * mesmo `cycles_ago` de `useConfirmSettlement`. Uma ação por vez (`busy`); a mensagem `error` do servidor
+ * mesmo `cycles_ago` do envio do comprovante do devedor (`POST .../settlements/confirm`, em `Payments.tsx`). Uma ação por vez (`busy`); a mensagem `error` do servidor
  * (422: ciclo, estado, limite) vai à tela, e sem ela o texto genérico.
  */
 export function useSettlementComplement(

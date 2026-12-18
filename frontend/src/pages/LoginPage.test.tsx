@@ -222,7 +222,7 @@ describe('LoginPage', () => {
     });
 
     expect(fetch).toHaveBeenCalledWith(`${API_BASE_URL}/api/auth/google/exchange?code=abc123`);
-    expect(mockNavigate).toHaveBeenCalledWith('/meus-grupos');
+    expect(mockNavigate).toHaveBeenCalledWith('/painel');
   });
 
   it('shows an error message when google_error is present', async () => {
@@ -262,7 +262,7 @@ describe('LoginPage', () => {
 
       renderWithGoogleCode();
 
-      await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/meus-grupos'));
+      await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/painel'));
       expect(trackEvent).toHaveBeenCalledTimes(1);
       expect(trackEvent).toHaveBeenCalledWith('sign_up', { method: 'google' });
       expect(vi.mocked(trackEvent).mock.invocationCallOrder[0]).toBeLessThan(
@@ -276,7 +276,7 @@ describe('LoginPage', () => {
 
       renderWithGoogleCode();
 
-      await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/meus-grupos'));
+      await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/painel'));
       expect(trackEvent).not.toHaveBeenCalled();
     });
 
@@ -287,7 +287,7 @@ describe('LoginPage', () => {
 
       renderWithGoogleCode();
 
-      await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/meus-grupos'));
+      await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/painel'));
       expect(trackEvent).not.toHaveBeenCalled();
     });
 
@@ -315,7 +315,7 @@ describe('LoginPage', () => {
       await user.type(screen.getByLabelText(/^Senha/), 'secret123');
       await user.click(screen.getByRole('button', { name: 'Entrar' }));
 
-      await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/meus-grupos'));
+      await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/painel'));
       expect(trackEvent).not.toHaveBeenCalled();
     });
   });

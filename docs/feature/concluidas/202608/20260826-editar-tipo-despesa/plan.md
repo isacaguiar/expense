@@ -1,5 +1,7 @@
 # Plan — Editar Tipo de Despesa (com trava para parcelada já iniciada)
 
+> Atualização 2026-12-17: o rateio no cliente (`installments.ts`, `perPersonValue()`) foi removido pela feature `20261215-web-usa-rateio-do-backend`; a regra vive em `InstallmentSchedule`.
+
 > Traduz `specify.md` em decisão técnica, item por item. Toda task em `tasks.md` aponta para uma seção daqui. Mesmo conteúdo do plano aprovado em `/plan` (`C:\Users\Isac Aguiar\.claude\plans\recursive-puzzling-wirth.md`), reorganizado no formato padrão do SDD.
 
 Versão: 1.0 · Criado em: 20260826

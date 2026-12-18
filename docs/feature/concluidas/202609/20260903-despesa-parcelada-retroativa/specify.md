@@ -1,5 +1,7 @@
 # Specify — Despesa parcelada retroativa
 
+> Atualização 2026-12-17: o rateio no cliente (`installments.ts`, `perPersonValue()`) foi removido pela feature `20261215-web-usa-rateio-do-backend`; a regra vive em `InstallmentSchedule`.
+
 > Feature: permitir cadastrar uma despesa **Parcelada** cujo mês de início cai numa competência já fechada — a despesa é criada, as parcelas dos ciclos fechados nascem quitadas, e a pendência passa a ser contabilizada só a partir do menor ciclo ainda aberto. Pedido novo do usuário (conversa de 2026-09-03), sem épico correspondente em `docs/sdd/03-tasks.md`.
 
 Versão: 1.0 · Criado em: 20260903

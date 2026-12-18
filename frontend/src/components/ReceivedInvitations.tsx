@@ -25,8 +25,9 @@ const isReceivedInvitation = (item: unknown): item is ReceivedGroupInvitation =>
 };
 
 /**
- * Convites que o usuário recebeu para entrar em grupos, em Meus Grupos (feature
- * 20261103-convite-pendente-no-grupo, plan §10). Autocontido: busca, lista e responde.
+ * Convites que o usuário recebeu para entrar em grupos, no Painel (feature
+ * 20261103-convite-pendente-no-grupo, plan §10; a lista de grupos virou o Painel na feature
+ * 20261214-painel-unificado-meus-grupos). Autocontido: busca, lista e responde.
  *
  * - **Aceitar** faz o `POST` e leva ao grupo, onde a pessoa já é membro.
  * - **Recusar** faz o `POST` e tira o convite da lista.
@@ -35,7 +36,7 @@ const isReceivedInvitation = (item: unknown): item is ReceivedGroupInvitation =>
  *   avisa e mantém o convite, com os botões de volta.
  *
  * Best effort: se a busca falhar, vier algo que não seja uma lista ou a lista for vazia, não
- * mostra nada. Um problema aqui não pode quebrar Meus Grupos.
+ * mostra nada. Um problema aqui não pode quebrar o Painel.
  */
 const ReceivedInvitations: React.FC = () => {
   const navigate = useNavigate();
@@ -60,7 +61,7 @@ const ReceivedInvitations: React.FC = () => {
         }
       })
       .catch(() => {
-        // best effort: sem a lista, Meus Grupos segue como sempre foi
+        // best effort: sem a lista, o Painel segue como sempre foi
       });
 
     return () => {

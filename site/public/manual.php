@@ -92,13 +92,29 @@ require __DIR__ . '/../src/templates/nav.php';
       Os convites que ainda não foram respondidos aparecem em Participantes, em
       "Convites pendentes". Quem convidou, ou quem criou o grupo, pode <strong>Cancelar</strong>.
     </p>
+    <p>
+      Para sair de um grupo, use <strong>Sair do grupo</strong> em Participantes. Quem criou
+      o grupo também pode <strong>Remover</strong> um membro, e a pessoa removida recebe um
+      aviso. A saída fica bloqueada enquanto a pessoa for credora de uma parcela em aberto ou
+      participar de uma despesa fixa ainda ativa. As despesas já lançadas continuam no
+      histórico do grupo.
+    </p>
   </section>
 
   <section id="chave-pix">
     <h2>4. Cadastrar a sua chave Pix</h2>
     <p>
-      No seu perfil, informe a sua chave Pix. É ela que o sistema usa para gerar o QR Code
-      quando alguém precisar te pagar.
+      No seu perfil, escolha o tipo da chave Pix (CPF, CNPJ, celular, e-mail ou chave
+      aleatória) e digite o valor: a tela aplica a máscara e avisa se a chave não está num
+      formato válido. É ela que o sistema usa para gerar o QR Code quando alguém precisar te
+      pagar.
+    </p>
+    <p>
+      Também no perfil, a opção <strong>Mostrar meu Pix e WhatsApp aos membros dos meus
+      grupos</strong> vem ligada. Se você desligar, o app deixa de mostrar o seu Pix e o seu
+      WhatsApp aos membros dos seus grupos; o e-mail e a foto continuam visíveis. Atenção:
+      qualquer pessoa dos seus grupos ainda consegue gerar um código de pagamento Pix para
+      você, e esse código contém a sua chave.
     </p>
     <p>
       O pagamento em si acontece direto entre as pessoas, pelos bancos delas — o
@@ -118,6 +134,10 @@ require __DIR__ . '/../src/templates/nav.php';
       Depois indique <strong>quem pagou</strong> e <strong>quem são os pagadores</strong> — as
       pessoas que vão dividir aquele valor. Não precisa ser o grupo inteiro: a conta da
       internet pode ser de todos, e o jantar de sábado só de quem foi.
+    </p>
+    <p>
+      O campo <strong>Categoria (sugerida)</strong> é opcional. Cada participante vê a sua
+      sugestão no <strong>Meus gastos</strong> e pode trocar a categoria só para si.
     </p>
   </section>
 
@@ -139,7 +159,20 @@ require __DIR__ . '/../src/templates/nav.php';
     <p>
       Quem deve usa o QR Code ou o copia-e-cola para pagar pelo próprio banco. Feito o
       pagamento, a despesa é marcada como paga e o <strong>comprovante pode ser anexado</strong>,
-      ficando guardado junto do lançamento.
+      ficando guardado junto do lançamento. Para ver um comprovante, use <strong>Ver
+      comprovante</strong>: a imagem abre num modal, sem sair da tela.
+    </p>
+    <p>
+      Se o credor já registrou uma parcela como paga, quem deve pode usar <strong>Adiantar
+      minha parte</strong> para pagar a sua parte antes de o ciclo fechar. O credor aceita ou
+      recusa: enquanto ele não aceita, a parte conta como não paga, e a parte aceita desconta
+      do acerto. Depois de aceito, o adiantamento não pode ser desfeito.
+    </p>
+    <p>
+      Em Participantes, <strong>Quem paga por mim</strong> permite escolher quem pode enviar o
+      comprovante do seu acerto, e <strong>Eu pago por…</strong> permite que você se declare
+      responsável por outra pessoa, sem precisar do aceite dela. As pessoas envolvidas são
+      avisadas, e o devedor pode remover o vínculo.
     </p>
     <p>
       As pessoas envolvidas recebem um aviso no app. Quem preencheu o telefone e optou por
@@ -152,7 +185,18 @@ require __DIR__ . '/../src/templates/nav.php';
     <p>
       Chegado o dia de fechamento do grupo, o ciclo daquele mês se encerra e passa a ser
       histórico. O que ficou pendente não desaparece: continua visível até que o acerto seja
-      confirmado pelas duas partes.
+      confirmado pelas duas partes. O aviso de ciclo fechado diz quem ainda falta acertar e a
+      quem, e as despesas em aberto aparecem primeiro nas listas do ciclo.
+    </p>
+    <p>
+      O comprovante enviado por quem paga por outra pessoa fica <strong>aguardando o aceite</strong>
+      do credor, que pode <strong>Aceitar</strong> ou <strong>Recusar</strong>, com
+      <strong>Motivo (opcional)</strong>. Recusado, o acerto volta a "a pagar", e quem enviou
+      pode reenviar ou usar <strong>Retirar comprovante</strong>. O comprovante substituído ou
+      retirado não se perde: vai para o <strong>Histórico</strong> do acerto, visível ao
+      credor, ao devedor e a quem o enviou. Depois de aceito, ele é definitivo. Quem paga pelo
+      devedor também pode acrescentar uma justificativa com foto ao comprovante do próprio
+      devedor, e isso não muda o estado do acerto.
     </p>
   </section>
 
@@ -219,6 +263,22 @@ require __DIR__ . '/../src/templates/nav.php';
         </p>
       </div>
 
+      <div class="faq-item">
+        <h3>Posso tirar o meu Pix da vista dos outros?</h3>
+        <p>
+          Pode: no perfil, desligue <strong>Mostrar meu Pix e WhatsApp aos membros dos meus
+          grupos</strong>. Mas quem divide um grupo com você ainda consegue gerar um código de
+          pagamento Pix para você, e esse código contém a sua chave.
+        </p>
+      </div>
+      <div class="faq-item">
+        <h3>Alguém pode pagar por mim?</h3>
+        <p>
+          Pode. Em Participantes, <strong>Quem paga por mim</strong> define quem envia o
+          comprovante do seu acerto. O comprovante de quem paga por você fica aguardando o
+          aceite do credor.
+        </p>
+      </div>
       <div class="faq-item">
         <h3>Posso usar no celular?</h3>
         <p>
