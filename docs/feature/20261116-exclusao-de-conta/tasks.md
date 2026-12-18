@@ -50,7 +50,7 @@ Escopo: `backend/`, `frontend/`, `site/` e documentação. Origem: backlog **072
 | TASK-903 | Reescrever §5 e §6 de `privacidade.php` (R15) | site | plan.md §9 | antes do merge (conferências do mantenedor) | Concluída |
 | TASK-904 | Registrar a convenção de dado pessoal e a regra de conta em `06-context-backend.md` e `01-specify.md` | doc | plan.md §10 | nenhum | Concluída |
 | TASK-905 | Descrever desativar e excluir no `MANUAL.md` e no `manual.html` | doc | plan.md §10 | nenhum | Concluída |
-| TASK-906 | Fechar a feature: suítes cheias, `pr-readiness-checker`, `implementation.md`, backlog 072 e desmontagem do ambiente | doc | plan.md §12, §13 | antes do merge | Pendente |
+| TASK-906 | Fechar a feature: suítes cheias, `pr-readiness-checker`, `implementation.md`, backlog 072 e desmontagem do ambiente | doc | plan.md §12, §13 | antes do merge | Em andamento (validação local dele) |
 
 ## Critérios de aceite
 
