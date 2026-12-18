@@ -1,6 +1,6 @@
 # Specify — Web usa o rateio do backend
 
-> Feature: o web (`frontend/`) deixa de montar e enviar `quotas` ao criar e editar despesa, e passa a exibir o valor por pessoa que a API devolve, removendo o rateio de parcelas do cliente. Promovida do item 071 do backlog (`docs/backlog/web-usar-rateio-do-backend.md`, issue [#402](https://github.com/isacaguiar/expense/issues/402)); é a segunda etapa da trilha 070 → 071 → 074 do app na Google Play (`docs/sdd/decisions/ADR-010-app-movel-em-flutter.md`).
+> Feature: o web (`frontend/`) deixa de montar e enviar `quotas` ao criar e editar despesa, e passa a exibir o valor por pessoa que a API devolve, removendo o rateio de parcelas do cliente. Promovida do item 071 do backlog (`docs/backlog/concluidos/web-usar-rateio-do-backend.md`, issue [#402](https://github.com/isacaguiar/expense/issues/402)); é a segunda etapa da trilha 070 → 071 → 074 do app na Google Play (`docs/sdd/decisions/ADR-010-app-movel-em-flutter.md`).
 
 Versão: 1.2 · Criado em: 20261215 (v1.1: D4-B e D5-A aprovadas, R4 e R8 ajustados; v1.2: D6 a D9 aprovadas na revisão do Plan, R2, R4, R6 e R7 ajustados — tudo em 2026-12-15)
 
