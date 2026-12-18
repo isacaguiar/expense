@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 /**
- * A migration de estado da conta (feature 20261116-exclusao-de-conta, TASK-857, plan §1): três `timestamp`
+ * A migration de estado da conta (feature 20261116-exclusao-de-conta, TASK-872, plan §1): três `timestamp`
  * nulos em `ex_users`, sem índice, e o modelo as lê como data.
  */
 class AccountStateMigrationTest extends TestCase

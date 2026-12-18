@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * TASK-879 (feature 20261116-exclusao-de-conta, R16, CA-34): a varredura de resíduos. Semeia uma conta com e-mail,
+ * TASK-894 (feature 20261116-exclusao-de-conta, R16, CA-34): a varredura de resíduos. Semeia uma conta com e-mail,
  * nome, Pix, WhatsApp, `google_id` e a descrição de um lançamento privado distintivos em todo lugar em que eles
  * aparecem, exclui e procura essas strings em **toda coluna de texto ou JSON de toda tabela**. Só sobra o que a
  * lista de exceções abaixo declara. Uma tabela ou JSON novo que copie dado pessoal e não entre na limpeza faz

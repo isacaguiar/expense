@@ -7,7 +7,7 @@ use Carbon\Carbon;
 use Tests\TestCase;
 
 /**
- * Estado da conta (feature 20261116-exclusao-de-conta, TASK-857, plan §1): as marcas de desativada e de
+ * Estado da conta (feature 20261116-exclusao-de-conta, TASK-872, plan §1): as marcas de desativada e de
  * anonimizada e o ponto único `receivesNotices()`, sem consulta ao banco (o cast de data precisa da aplicação no ar).
  */
 class UserAccountStateTest extends TestCase

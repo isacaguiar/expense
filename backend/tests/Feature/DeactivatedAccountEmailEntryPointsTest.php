@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 /**
- * TASK-866 (feature 20261116-exclusao-de-conta): as portas de entrada por e-mail diante de conta desativada.
+ * TASK-881 (feature 20261116-exclusao-de-conta): as portas de entrada por e-mail diante de conta desativada.
  */
 class DeactivatedAccountEmailEntryPointsTest extends TestCase
 {

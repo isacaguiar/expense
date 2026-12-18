@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * TASK-870 (feature 20261116-exclusao-de-conta, plan C7): `PersonalSpendingPurger::countForUser` conta o que
+ * TASK-885 (feature 20261116-exclusao-de-conta, plan C7): `PersonalSpendingPurger::countForUser` conta o que
  * `forUser` apagaria, sem apagar. É o que o dry-run da exclusão usa.
  */
 class PersonalSpendingPurgerCountTest extends TestCase

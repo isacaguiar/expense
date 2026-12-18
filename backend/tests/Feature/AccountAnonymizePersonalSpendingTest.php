@@ -15,7 +15,7 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * TASK-874 (feature 20261116-exclusao-de-conta, plan C7, R17, D9-A): o `anonymize` apaga "Meus gastos" da conta
+ * TASK-889 (feature 20261116-exclusao-de-conta, plan C7, R17, D9-A): o `anonymize` apaga "Meus gastos" da conta
  * (lançamentos privados e classificações) na mesma transação da exclusão e mantém o adiantamento.
  */
 class AccountAnonymizePersonalSpendingTest extends TestCase

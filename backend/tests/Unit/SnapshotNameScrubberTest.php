@@ -7,7 +7,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Troca do nome de uma conta excluída nos JSON de fechamento selado (feature 20261116-exclusao-de-conta,
- * TASK-859, plan §3.1, D3-B). Função pura: recebe o snapshot (`balances`, `expenses`, ...) e devolve o snapshot
+ * TASK-874, plan §3.1, D3-B). Função pura: recebe o snapshot (`balances`, `expenses`, ...) e devolve o snapshot
  * limpo. Valores, ids, `settlements` e os dados dos outros ficam idênticos.
  */
 class SnapshotNameScrubberTest extends TestCase

@@ -6,7 +6,7 @@ import AccountActionDialog from './AccountActionDialog';
 import type { AccountActionResult, AccountBlockingItem, AccountImpactResult } from '../hooks/useAccountActions';
 
 /**
- * TASK-884 (feature 20261116-exclusao-de-conta, plan §8): o diálogo serve a "Desativar conta" e a "Excluir conta
+ * TASK-899 (feature 20261116-exclusao-de-conta, plan §8): o diálogo serve a "Desativar conta" e a "Excluir conta
  * definitivamente". Pede a senha (ou o e-mail da conta sem senha), consulta o impacto ao abrir e mostra o aviso
  * (desativar) ou o bloqueio (excluir). Sessão e navegação ficam com a página (`onDone`).
  */

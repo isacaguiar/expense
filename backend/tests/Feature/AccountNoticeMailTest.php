@@ -7,7 +7,7 @@ use App\Mail\AccountDeletedMail;
 use Tests\TestCase;
 
 /**
- * TASK-868 (feature 20261116-exclusao-de-conta, plan §6): os dois e-mails únicos de aviso.
+ * TASK-883 (feature 20261116-exclusao-de-conta, plan §6): os dois e-mails únicos de aviso.
  */
 class AccountNoticeMailTest extends TestCase
 {

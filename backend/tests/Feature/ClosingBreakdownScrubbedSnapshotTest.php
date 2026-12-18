@@ -7,7 +7,7 @@ use App\Support\SnapshotNameScrubber;
 use Tests\TestCase;
 
 /**
- * A sonda da D3 (feature 20261116-exclusao-de-conta, TASK-860, plan §3.1): trocar o nome de uma conta excluída nos
+ * A sonda da D3 (feature 20261116-exclusao-de-conta, TASK-875, plan §3.1): trocar o nome de uma conta excluída nos
  * fechamentos selados não pode quebrar o Relatório de Fechamento (`ClosingBreakdown::build`, item 103). Semeia um
  * snapshot **novo** e um **antigo** com duas contas que serão excluídas (Ana e Carla), aplica o scrubber e compara
  * o relatório de antes (com as duas ainda no grupo) com o de depois (só o Bruno é membro). O resultado fixa

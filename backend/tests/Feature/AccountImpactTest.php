@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * TASK-872 (feature 20261116-exclusao-de-conta, plan §4 e C6): `GET /api/user/account-impact`, o que a
+ * TASK-887 (feature 20261116-exclusao-de-conta, plan §4 e C6): `GET /api/user/account-impact`, o que a
  * exclusão encontraria hoje, sem gravar e sem travar.
  */
 class AccountImpactTest extends TestCase

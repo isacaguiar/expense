@@ -10,7 +10,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
 
 /**
- * TASK-877 (feature 20261116-exclusao-de-conta, plan §3.1, R12): o nome dela some das notificações dos outros.
+ * TASK-892 (feature 20261116-exclusao-de-conta, plan §3.1, R12): o nome dela some das notificações dos outros.
  * `data.actorName`, `data.debtorName` e `data.paidByName` iguais ao nome antigo, nas notificações dos grupos dela,
  * viram o rótulo. Notificação de outro grupo, ou chave com outro valor, não muda.
  */

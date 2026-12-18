@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 
 /**
- * TASK-880: achados do `security-reviewer` na exclusão de conta. MÉDIO-1: os tokens de recuperação e de convite
+ * TASK-895: achados do `security-reviewer` na exclusão de conta. MÉDIO-1: os tokens de recuperação e de convite
  * vivem no cache, ligados ao e-mail que a exclusão libera; têm de sumir.
  */
 class AccountDeleteSecurityFindingsTest extends TestCase

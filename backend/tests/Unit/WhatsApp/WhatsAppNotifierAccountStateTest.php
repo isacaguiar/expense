@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 /**
- * TASK-865 (feature 20261116-exclusao-de-conta): conta desativada ou anonimizada não recebe WhatsApp.
+ * TASK-880 (feature 20261116-exclusao-de-conta): conta desativada ou anonimizada não recebe WhatsApp.
  */
 class WhatsAppNotifierAccountStateTest extends TestCase
 {

@@ -12,7 +12,7 @@ use Laravel\Socialite\Two\User as SocialiteUser;
 use Tests\TestCase;
 
 /**
- * TASK-864 (feature 20261116-exclusao-de-conta): o login com o Google reativa conta desativada.
+ * TASK-879 (feature 20261116-exclusao-de-conta): o login com o Google reativa conta desativada.
  */
 class GoogleLoginDeactivatedAccountTest extends TestCase
 {

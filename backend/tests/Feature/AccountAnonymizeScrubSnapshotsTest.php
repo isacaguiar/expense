@@ -11,7 +11,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
 
 /**
- * TASK-876 (feature 20261116-exclusao-de-conta, plan §3.1, D3-B): o `anonymize` troca o nome dela, nos
+ * TASK-891 (feature 20261116-exclusao-de-conta, plan §3.1, D3-B): o `anonymize` troca o nome dela, nos
  * `ex_group_cycle_snapshots` dos grupos em que ela esteve, pelo rótulo único. Valores, acertos e os dados dos
  * outros ficam iguais. Atrás de `config('account.scrub_snapshots')`.
  */

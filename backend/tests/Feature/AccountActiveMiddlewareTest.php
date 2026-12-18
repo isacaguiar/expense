@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * O middleware `account.active` (feature 20261116-exclusao-de-conta, TASK-861, plan §2): depois do `jwt.auth`,
+ * O middleware `account.active` (feature 20261116-exclusao-de-conta, TASK-876, plan §2): depois do `jwt.auth`,
  * recusa com 401 a conta desativada ou anonimizada e o token emitido antes de `sessions_valid_after`.
  */
 class AccountActiveMiddlewareTest extends TestCase

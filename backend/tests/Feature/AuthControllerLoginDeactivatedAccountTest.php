@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
 
 /**
- * TASK-862 (feature 20261116-exclusao-de-conta): login por senha de conta desativada.
+ * TASK-877 (feature 20261116-exclusao-de-conta): login por senha de conta desativada.
  */
 class AuthControllerLoginDeactivatedAccountTest extends TestCase
 {

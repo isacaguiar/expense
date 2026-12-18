@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 /**
- * TASK-869 (feature 20261116-exclusao-de-conta, plan §3 e §4): `POST /api/user/deactivate`.
+ * TASK-884 (feature 20261116-exclusao-de-conta, plan §3 e §4): `POST /api/user/deactivate`.
  */
 class AccountDeactivateTest extends TestCase
 {

@@ -14,7 +14,7 @@ use Tests\TestCase;
 
 /**
  * A parte da saída de grupo que roda sob o lock, extraída de `GroupMemberController::destroy` (feature
- * 20261116-exclusao-de-conta, TASK-858, plan §3). Quem chama já travou o grupo e já checou permissão; o serviço
+ * 20261116-exclusao-de-conta, TASK-873, plan §3). Quem chama já travou o grupo e já checou permissão; o serviço
  * confere os bloqueios e, só sem eles, grava. A exclusão de conta o reusa a cada grupo da pessoa.
  */
 class MemberExitServiceTest extends TestCase

@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 /**
- * TASK-881 (feature 20261116-exclusao-de-conta, plan §7, R14, CA-15, CA-31, CA-36): `account:delete {email}
+ * TASK-896 (feature 20261116-exclusao-de-conta, plan §7, R14, CA-15, CA-31, CA-36): `account:delete {email}
  * {--dry-run}`, o caminho do operador para atender o pedido de exclusão feito fora do app.
  */
 class DeleteAccountCommandTest extends TestCase

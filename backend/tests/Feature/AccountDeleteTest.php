@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 /**
- * TASK-878 (feature 20261116-exclusao-de-conta, plan §4 e §6): `DELETE /api/user`, a exclusão definitiva.
+ * TASK-893 (feature 20261116-exclusao-de-conta, plan §4 e §6): `DELETE /api/user`, a exclusão definitiva.
  */
 class AccountDeleteTest extends TestCase
 {

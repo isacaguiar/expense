@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * TASK-871 (feature 20261116-exclusao-de-conta, plan §3): fase 1 do `anonymize` (levantar bloqueios nos
+ * TASK-886 (feature 20261116-exclusao-de-conta, plan §3): fase 1 do `anonymize` (levantar bloqueios nos
  * grupos, travando em ordem crescente) e o `dry-run`, que lê sem travar e sem gravar.
  */
 class AccountAnonymizePhaseOneTest extends TestCase

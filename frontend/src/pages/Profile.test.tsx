@@ -817,7 +817,7 @@ describe('Profile: contato nos grupos', () => {
 });
 
 /**
- * TASK-885 (feature 20261116-exclusao-de-conta, plan §8): os blocos "Desativar conta" e "Excluir conta
+ * TASK-900 (feature 20261116-exclusao-de-conta, plan §8): os blocos "Desativar conta" e "Excluir conta
  * definitivamente" depois de "Privacidade". Em sucesso a sessão é limpa e a pessoa chega ao login com a mensagem.
  */
 describe('Profile: desativar e excluir a conta', () => {

@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 /**
- * TASK-863 (feature 20261116-exclusao-de-conta): reativação pela recuperação de senha.
+ * TASK-878 (feature 20261116-exclusao-de-conta): reativação pela recuperação de senha.
  */
 class AccountReactivationTest extends TestCase
 {

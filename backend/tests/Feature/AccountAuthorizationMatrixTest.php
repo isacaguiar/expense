@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 /**
- * TASK-880 (feature 20261116-exclusao-de-conta, plan §11 e §12): matriz de autorização das três rotas da conta.
+ * TASK-895 (feature 20261116-exclusao-de-conta, plan §11 e §12): matriz de autorização das três rotas da conta.
  * Sem token, token de conta desativada ou excluída: 401. A conta A nunca afeta a B, nem quando o corpo traz o
  * `id` ou o e-mail da B. O limiter `account` é por pessoa.
  */

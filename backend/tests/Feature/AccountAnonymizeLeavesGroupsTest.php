@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * TASK-873 (feature 20261116-exclusao-de-conta, plan §3, R2 a R4): a fase 2 do `anonymize`, parte dos grupos e dos
+ * TASK-888 (feature 20261116-exclusao-de-conta, plan §3, R2 a R4): a fase 2 do `anonymize`, parte dos grupos e dos
  * dados pessoais soltos. Tira a conta de todos os grupos pela saída, solta `created_by` e apaga notificações,
  * convites pendentes e pré-cadastro. Despesas, parcelas e o adiantamento não são tocados.
  */

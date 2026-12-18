@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 /**
- * TASK-867 (feature 20261116-exclusao-de-conta, plan §4): limiter `account`, confirmação da D1-A e `has_password`.
+ * TASK-882 (feature 20261116-exclusao-de-conta, plan §4): limiter `account`, confirmação da D1-A e `has_password`.
  * As rotas reais de desativar e excluir chegam nas tasks 869 e 878; aqui uma rota de teste, com a mesma pilha
  * de middlewares, exercita o `AccountConfirmationRequest` e o limiter.
  */

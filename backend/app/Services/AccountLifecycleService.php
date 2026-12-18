@@ -238,7 +238,7 @@ class AccountLifecycleService
      * D3-B: troca o nome dela pelo rótulo nos JSON de `ex_group_cycle_snapshots` dos grupos em que ela esteve
      * (membro atual, ou criadora, credora ou participante de uma despesa). Só `balances` e `expenses` mudam, pelo
      * `SnapshotNameScrubber`; valores, ids e `settlements` ficam. Atrás de `config('account.scrub_snapshots')`
-     * (a sonda da TASK-860 fixou `true`); com `false` (D3-A) nenhum snapshot é tocado. Precisa rodar com o nome
+     * (a sonda da TASK-875 fixou `true`); com `false` (D3-A) nenhum snapshot é tocado. Precisa rodar com o nome
      * ainda antigo em `$user`, antes de `anonimizarLinha`.
      */
     private function trocarNomeNosFechamentos(User $user): void

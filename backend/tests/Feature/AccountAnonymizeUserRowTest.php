@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
- * TASK-875 (feature 20261116-exclusao-de-conta, plan §3, R1, R7, C1, C2): o `anonymize` conclui a linha de
+ * TASK-890 (feature 20261116-exclusao-de-conta, plan §3, R1, R7, C1, C2): o `anonymize` conclui a linha de
  * `ex_users` (rótulo único, e-mail `.invalid`, hash inutilizável, dados pessoais nulos, `anonymized_at`) e apaga o
  * arquivo da foto depois do commit.
  */
