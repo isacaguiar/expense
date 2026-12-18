@@ -122,4 +122,4 @@ Vindos da feature `docs/feature/concluidas/202612/20261206-controle-de-gastos-pe
 Concluído em: 2026-12-18
 Feature: docs/feature/20261116-exclusao-de-conta/   (a pasta migra para `concluidas/` quando o PR mergeia em `dev`, ADR-009)
 Tasks: TASK-872 a TASK-906
-PRs: a registrar na abertura do PR
+PRs: https://github.com/isacaguiar/expense/pull/497
