@@ -20,6 +20,7 @@ import {
 import { API_BASE_URL } from '../config';
 import { getInitials } from '../layouts/group/getInitials';
 import { openConsentBanner } from '../analytics/consent';
+import AccountActionDialog, { type AccountActionMode } from '../components/AccountActionDialog';
 import { apiErrorMessage } from '../utils/expenseRequest';
 import { useShellOutletContext } from '../layouts/shellOutletContext';
 import {
@@ -93,6 +94,8 @@ const Profile: React.FC = () => {
   const [photoUploading, setPhotoUploading] = useState<boolean>(false);
   const [photoFeedback, setPhotoFeedback] = useState<{ severity: 'success' | 'error'; text: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [hasPassword, setHasPassword] = useState<boolean>(true);
+  const [accountDialog, setAccountDialog] = useState<AccountActionMode | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [linking, setLinking] = useState<boolean>(false);
@@ -114,6 +117,7 @@ const Profile: React.FC = () => {
         notify_whatsapp: boolean;
         share_contact?: boolean;
         avatar_url: string | null;
+        has_password?: boolean;
       }>(`${API_BASE_URL}/api/me`, { headers: { Authorization: token ? `Bearer ${token}` : '' } })
       .then(res => {
         setName(res.data.name);
@@ -136,6 +140,8 @@ const Profile: React.FC = () => {
         // Sem o campo (API antiga), a escolha é Sim, o padrão de todo mundo.
         setShareContact(res.data.share_contact ?? true);
         setAvatarUrl(res.data.avatar_url ?? null);
+        // Sem o campo (API antiga) vale a senha; só `false` troca a confirmação para o e-mail.
+        setHasPassword(res.data.has_password !== false);
       })
       .catch(err => {
         console.error('Erro ao carregar perfil:', err);
@@ -442,8 +448,56 @@ const Profile: React.FC = () => {
               Preferências de cookies
             </Button>
           </Box>
+          <Divider sx={{ my: 3 }} />
+          <Box>
+            <Typography variant="subtitle2" gutterBottom>
+              Desativar conta
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+              Pausa a sua conta: você não consegue entrar e não recebe e-mail nem WhatsApp. Você continua nos
+              grupos, com os seus dados como estão. Para voltar, use "Esqueci minha senha" ou entre com o Google.
+            </Typography>
+            <Button variant="outlined" size="small" onClick={() => setAccountDialog('deactivate')}>
+              Desativar minha conta
+            </Button>
+          </Box>
+          <Divider sx={{ my: 3 }} />
+          <Box>
+            <Typography variant="subtitle2" gutterBottom>
+              Excluir conta definitivamente
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+              Esta ação é imediata e não pode ser desfeita. Seus dados pessoais (nome, e-mail, Pix, WhatsApp, foto)
+              são apagados. As despesas, parcelas e acertos em que você participou continuam nos grupos, e você passa
+              a aparecer como "Conta excluída #&lt;número&gt;". Quem conhece o contexto de uma despesa ainda pode deduzir
+              que era você.
+            </Typography>
+            <Button variant="outlined" color="error" size="small" onClick={() => setAccountDialog('delete')}>
+              Excluir minha conta
+            </Button>
+          </Box>
         </CardContent>
       </Card>
+
+      <AccountActionDialog
+        open={accountDialog !== null}
+        mode={accountDialog ?? 'delete'}
+        hasPassword={hasPassword}
+        onClose={() => setAccountDialog(null)}
+        onDone={(mode) => {
+          // Mesmo caminho de `auth/logout.ts`: o servidor já encerrou a sessão, falta limpar o navegador.
+          localStorage.clear();
+          navigate('/', {
+            replace: true,
+            state: {
+              notice:
+                mode === 'delete'
+                  ? 'Conta excluída. Seus dados pessoais foram apagados.'
+                  : 'Conta desativada. Para voltar, use "Esqueci minha senha" ou entre com o Google.',
+            },
+          });
+        }}
+      />
 
       <Snackbar
         open={success}

@@ -115,19 +115,20 @@ class PersonalSpendingPurgerTest extends TestCase
         $this->assertSame(2, ExpenseClassification::count());
     }
 
-    public function test_nothing_in_the_application_calls_the_purger_yet(): void
+    public function test_only_the_account_lifecycle_service_calls_the_purger(): void
     {
-        // A exclusão de conta é do item 072 (gate humano do hard delete): até lá, só este teste usa o serviço.
+        // Feature 20261116-exclusao-de-conta (plan C8): a exclusão de conta é o único chamador. Qualquer outro
+        // arquivo que passe a usar o serviço é um hard delete novo e precisa de aval (Constitution §5.2).
         $files = Finder::create()->files()->name('*.php')->in([base_path('app'), base_path('routes'), base_path('database'), base_path('config'), base_path('bootstrap')]);
 
         $callers = [];
         foreach ($files as $file) {
             // Uso real: importar, instanciar ou referenciar a classe. Menção em comentário não conta.
             if (preg_match('/(use\s+[\w\\\\]*PersonalSpendingPurger\b|new\s+PersonalSpendingPurger|PersonalSpendingPurger::)/', $file->getContents()) && $file->getFilename() !== 'PersonalSpendingPurger.php') {
-                $callers[] = $file->getRelativePathname();
+                $callers[] = str_replace('\\', '/', $file->getRelativePathname());
             }
         }
 
-        $this->assertSame([], $callers);
+        $this->assertSame(['Services/AccountLifecycleService.php'], $callers);
     }
 }

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ExpenseClassificationController;
 use App\Http\Controllers\ExpenseController;
@@ -41,7 +42,7 @@ Route::post('/pre-register', [PreRegisterController::class, 'store'])->middlewar
 Route::post('/pre-register/verify', [PreRegisterController::class, 'verify'])->middleware('throttle:10,1');
 Route::post('/pre-register/resend', [PreRegisterController::class, 'resend'])->middleware('throttle:5,1');
 
-Route::middleware('jwt.auth')->group(function () {
+Route::middleware(['jwt.auth', 'account.active'])->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::get('/me/overview', [OverviewController::class, 'show'])->middleware('throttle:overview');
     Route::get('/me/spending', [SpendingController::class, 'index'])->middleware('throttle:spending');
@@ -59,6 +60,9 @@ Route::middleware('jwt.auth')->group(function () {
     Route::put('/user/password', [UserController::class, 'changePassword']);
     Route::post('/user/photo', [UserController::class, 'uploadPhoto']);
     Route::delete('/user/photo', [UserController::class, 'deletePhoto']);
+    Route::delete('/user', [AccountController::class, 'destroy'])->middleware('throttle:account');
+    Route::post('/user/deactivate', [AccountController::class, 'deactivate'])->middleware('throttle:account');
+    Route::get('/user/account-impact', [AccountController::class, 'impact'])->middleware('throttle:account');
     Route::get('/user/google/redirect-url', [GoogleAuthController::class, 'redirectUrl']);
     Route::get('/pix/generate', [PixController::class, 'gerarPix']);
 

@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Group;
 use App\Services\GroupInvitationService;
-use App\Services\MemberExitBlockers;
+use App\Services\MemberExitService;
 use App\Services\MemberResponsibleService;
 use App\Support\ContactPrivacy;
 use App\Support\Notifier;
@@ -96,7 +96,7 @@ class GroupMemberController extends Controller
      * O efeito é só tirar a linha de `ex_groups_members` (R3): despesas, quotas,
      * participantes e fechamentos ficam. Quem ainda é credor de parcela aberta de
      * outra pessoa, ou participa de despesa fixa ativa, não sai (D3-B,
-     * `MemberExitBlockers`). O último a sair deixa o grupo `deleted = true`
+     * `MemberExitBlockers`, aplicados por `MemberExitService`). O último a sair deixa o grupo `deleted = true`
      * (exclusão lógica, D5-A).
      */
     public function destroy($groupId, $userId)
@@ -127,22 +127,7 @@ class GroupMemberController extends Controller
             $this->authorizeMembership($locked);
             abort_unless($this->isMember($locked, $userId), 404);
 
-            $blocking = app(MemberExitBlockers::class)->for($locked, (int) $userId);
-            if ($blocking !== []) {
-                return $blocking;
-            }
-
-            $locked->members()->detach($userId);
-
-            // Os vínculos "quem paga por quem" de quem saiu somem, como devedor e como responsável (R12).
-            // Depois do bloqueio acima: o 422 não apaga nada.
-            app(MemberResponsibleService::class)->clearFor($locked->id, (int) $userId);
-
-            if ($locked->members()->count() === 0) {
-                $locked->update(['deleted' => true]);
-            }
-
-            return [];
+            return app(MemberExitService::class)->exit($locked, (int) $userId);
         });
 
         if ($blocking !== []) {

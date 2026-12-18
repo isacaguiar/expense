@@ -815,3 +815,109 @@ describe('Profile: contato nos grupos', () => {
     expect(screen.queryByRole('checkbox', { name: /privacidade/i })).not.toBeInTheDocument();
   });
 });
+
+/**
+ * TASK-900 (feature 20261116-exclusao-de-conta, plan §8): os blocos "Desativar conta" e "Excluir conta
+ * definitivamente" depois de "Privacidade". Em sucesso a sessão é limpa e a pessoa chega ao login com a mensagem.
+ */
+describe('Profile: desativar e excluir a conta', () => {
+  beforeEach(() => {
+    navigateMock.mockClear();
+    vi.mocked(axios.get).mockReset();
+    vi.mocked(axios.post).mockReset();
+    vi.mocked(axios.delete).mockReset();
+    vi.mocked(axios.get).mockImplementation(async (url: string) =>
+      url.includes('/api/user/account-impact')
+        ? { data: { groups_count: 0, blocking: [] } }
+        : { data: { ...me, has_password: true } }
+    );
+    localStorage.setItem('accessToken', 'tok');
+    localStorage.setItem('userName', 'Ana Silva');
+  });
+
+  const open = async (button: string) => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <Profile />
+      </MemoryRouter>
+    );
+    await screen.findByDisplayValue('Ana Silva');
+    await user.click(screen.getByRole('button', { name: button }));
+    return user;
+  };
+
+  it('shows the two blocks after Privacidade, with the warnings of the specify', async () => {
+    render(
+      <MemoryRouter>
+        <Profile />
+      </MemoryRouter>
+    );
+    await screen.findByDisplayValue('Ana Silva');
+
+    const headings = screen.getAllByText(/^(Privacidade|Desativar conta|Excluir conta definitivamente)$/);
+    expect(headings.map((h) => h.textContent)).toEqual(['Privacidade', 'Desativar conta', 'Excluir conta definitivamente']);
+    expect(screen.getByText(/Pausa a sua conta/)).toBeInTheDocument();
+    expect(screen.getByText(/Esta ação é imediata e não pode ser desfeita/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Desativar minha conta' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Excluir minha conta' })).toBeInTheDocument();
+  });
+
+  it('deactivates with the password, clears the session and goes to the login with the message', async () => {
+    vi.mocked(axios.post).mockResolvedValue({ data: { message: 'ok' } });
+    const user = await open('Desativar minha conta');
+
+    await user.type(await screen.findByLabelText('Senha'), 'segredo123');
+    await user.click(screen.getByRole('button', { name: 'Desativar' }));
+
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/', expect.objectContaining({ replace: true })));
+    expect(axios.post).toHaveBeenCalledWith(
+      expect.stringContaining('/api/user/deactivate'),
+      { password: 'segredo123' },
+      expect.anything()
+    );
+    expect(localStorage.getItem('accessToken')).toBeNull();
+    expect(localStorage.getItem('userName')).toBeNull();
+    expect(navigateMock.mock.calls[0][1].state.notice).toMatch(/desativada/i);
+  });
+
+  it('deletes with the password, clears the session and goes to the login with the message', async () => {
+    vi.mocked(axios.delete).mockResolvedValue({ data: { message: 'Conta excluída.' } });
+    const user = await open('Excluir minha conta');
+
+    await user.type(await screen.findByLabelText('Senha'), 'segredo123');
+    await user.click(screen.getByRole('button', { name: 'Excluir definitivamente' }));
+
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/', expect.objectContaining({ replace: true })));
+    expect(axios.delete).toHaveBeenCalledWith(
+      expect.stringContaining('/api/user'),
+      expect.objectContaining({ data: { password: 'segredo123' } })
+    );
+    expect(localStorage.getItem('accessToken')).toBeNull();
+    expect(navigateMock.mock.calls[0][1].state.notice).toMatch(/exclu/i);
+  });
+
+  it('asks for the e-mail when /api/me says the account has no password', async () => {
+    vi.mocked(axios.get).mockImplementation(async (url: string) =>
+      url.includes('/api/user/account-impact')
+        ? { data: { groups_count: 0, blocking: [] } }
+        : { data: { ...me, has_password: false } }
+    );
+    await open('Excluir minha conta');
+
+    expect(await screen.findByLabelText('E-mail da conta')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Senha')).not.toBeInTheDocument();
+  });
+
+  it('keeps the session when the confirmation fails', async () => {
+    vi.mocked(axios.delete).mockRejectedValue({ response: { status: 422, data: { errors: { password: ['Senha incorreta.'] } } } });
+    const user = await open('Excluir minha conta');
+
+    await user.type(await screen.findByLabelText('Senha'), 'errada');
+    await user.click(screen.getByRole('button', { name: 'Excluir definitivamente' }));
+
+    expect(await screen.findByText('Senha incorreta.')).toBeInTheDocument();
+    expect(localStorage.getItem('accessToken')).toBe('tok');
+    expect(navigateMock).not.toHaveBeenCalled();
+  });
+});

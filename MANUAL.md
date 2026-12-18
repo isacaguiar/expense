@@ -153,6 +153,19 @@ permite escolher quem pode enviar o comprovante do seu acerto, e **Eu pago por�
 permite que você se declare responsável por outra pessoa, sem o aceite dela; o
 devedor é avisado e pode remover o vínculo.
 
+### Desativar ou excluir a sua conta
+No fim do **Perfil**, depois de "Privacidade", há dois blocos. Os dois pedem a sua
+senha (ou o e-mail da conta, se ela foi criada pelo Google e não tem senha).
+**Desativar minha conta** é uma pausa: você não consegue entrar e não recebe e-mail
+nem WhatsApp, mas continua nos grupos. Para voltar, use **Esqueci minha senha** na
+tela de entrada ou entre com o Google. Enquanto estiver desativada, as parcelas que
+você recebe não são confirmadas por ninguém. **Excluir minha conta** é imediato e
+**não pode ser desfeito**: seus dados pessoais e o seu **Meus gastos** são apagados
+de vez, e você passa a aparecer nos grupos como "Conta excluída #número". O
+adiantamento de parcela que você enviou continua com os outros envolvidos. A
+exclusão fica bloqueada enquanto você tiver despesa fixa ativa ou parcelas a
+receber em aberto; o app mostra quais são, com o link para cada uma.
+
 ## Ciclo e tipos de despesa
 
 Um **ciclo** é o período das despesas — o mês calendário ou, se o grupo tiver um

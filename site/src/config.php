@@ -146,5 +146,6 @@ return [
         ['label' => 'Ajuda', 'href' => '/manual.php'],
         ['label' => 'Contato', 'href' => '/contato.php'],
         ['label' => 'Sugestões', 'href' => '/sugestoes.php'],
+        ['label' => 'Excluir conta', 'href' => '/excluir-conta.php'],
     ],
 ];

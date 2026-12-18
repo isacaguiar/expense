@@ -56,6 +56,16 @@ class RouteServiceProvider extends ServiceProvider
             return $userId ? Limit::perMinute(30)->by('spending:'.$userId) : Limit::none();
         });
 
+        // Desativar e excluir a própria conta (`/user/deactivate`, `DELETE /user`, `/user/account-impact`): 5 por
+        // minuto por usuário, o que barra o chute de senha na confirmação. Como `overview` e `spending`, resolve o
+        // usuário do token por conta própria (o `ThrottleRequests` roda antes do `jwt.auth`) e uma chamada sem
+        // token não gasta o limite de ninguém. Feature 20261116-exclusao-de-conta, plan §4.
+        RateLimiter::for('account', function (Request $request) {
+            $userId = $request->user('api')?->id;
+
+            return $userId ? Limit::perMinute(5)->by('account:'.$userId) : Limit::none();
+        });
+
         $this->routes(function () {
             Route::middleware('api')
                 ->prefix('api')
