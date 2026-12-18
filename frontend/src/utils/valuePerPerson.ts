@@ -13,7 +13,7 @@
  * `round()` do PHP: dividir em ponto flutuante (`Math.round(valor / n * 100) / 100`) erra
  * casos de meio centavo (0,29 ÷ 2 vira 14,4999… centavos e cai para 0,14 em vez de 0,15).
  * Conferida contra o PHP de R$ 0,00 a R$ 2.000,00 com 1 a 8 pagadores
- * (docs/feature/20261215-web-usa-rateio-do-backend/implementation.md, TASK-861).
+ * (docs/feature/concluidas/202612/20261215-web-usa-rateio-do-backend/implementation.md, TASK-861).
  *
  * `payersCount` menor que 1 (despesa sem pagador) usa divisor 1, como o `max(…, 1)` do backend.
  */

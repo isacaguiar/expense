@@ -20,7 +20,7 @@ Tipo sugerido: frontend
 
 ## Resolução
 Concluído em: 2026-12-17
-Feature: docs/feature/concluidas/202612/20261215-web-usa-rateio-do-backend/   (hoje a pasta está em `docs/feature/20261215-web-usa-rateio-do-backend/`; ela migra para lá quando o PR da feature mergear em `dev`, ADR-009)
+Feature: docs/feature/concluidas/202612/20261215-web-usa-rateio-do-backend/
 Tasks: TASK-857 a TASK-871
 PRs: https://github.com/isacaguiar/expense/pull/490
 
