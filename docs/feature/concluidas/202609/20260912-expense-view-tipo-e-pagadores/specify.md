@@ -1,5 +1,7 @@
 # Specify — Página da despesa: tipo, cronograma de parcelas e pagadores
 
+> Atualização 2026-12-17: o rateio no cliente (`installments.ts`, `perPersonValue()`) foi removido pela feature `20261215-web-usa-rateio-do-backend`; a regra vive em `InstallmentSchedule`.
+
 > Feature: a página `/groups/:id/expenses/:expenseId` (`ExpenseView`) passa a mostrar o tipo real da despesa, o cronograma completo das parcelas e os pagadores com valor individual; junto, os tipos hoje redigitados página a página no frontend web viram um módulo compartilhado. Promoção dos itens de backlog **039** (`expense-view-tipo-e-pagadores.md`) e **003** (`tipos-duplicados-frontend.md`) via `/promover-backlog 039` — agrupamento decidido pelo usuário em 2026-09-12.
 
 Versão: 1.1 · Criado em: 20260912 · Emendado em: 20260912 (§2.9 e §3.6, por decisão do gate do `plan.md` §6)

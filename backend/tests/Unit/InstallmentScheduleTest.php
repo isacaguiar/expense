@@ -7,8 +7,9 @@ use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Rateio de parcelas no backend. Os vetores são os mesmos que a conferência de
- * paridade usa contra `frontend/src/utils/installments.ts` (TASK-398): resto na
+ * Rateio de parcelas no backend. Os vetores são os mesmos da conferência de paridade
+ * que a TASK-398 fez contra `frontend/src/utils/installments.ts`, onde o web montava o
+ * rateio até a feature `web-usa-rateio-do-backend` (que removeu o arquivo): resto na
  * última parcela, em centavos, e meses somados SEMPRE a partir da data inicial,
  * com clamp de fim de mês. Ver docs/feature/concluidas/202610/20261008-rateio-parcelas-no-backend/plan.md §1.
  */

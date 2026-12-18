@@ -1,5 +1,7 @@
 # Plan — Meus gastos: tipo de despesa e exclusão por mês
 
+> Atualização 2026-12-17: o rateio no cliente (`installments.ts`, `perPersonValue()`) foi removido pela feature `20261215-web-usa-rateio-do-backend`; a regra vive em `InstallmentSchedule`.
+
 > Traduz `specify.md` em decisão técnica, item por item. Toda task em `tasks.md` aponta para uma seção daqui.
 
 Versão: 1.0 · Criado em: 20261213

@@ -154,13 +154,14 @@ describe('ExpenseView', () => {
     expense_type: 'IN_INSTALLMENTS' as const,
     installments: 6,
     total_value: '1754.40',
+    value_per_person: 877.2,
     quotas: [
-      { number: 3, date_expected: '2026-07-01T00:00:00.000000Z', paid: false, payment_proof_url: null, value_quota: '292.40' },
-      { number: 1, date_expected: '2026-05-01T00:00:00.000000Z', paid: true, payment_proof_url: null, value_quota: '292.40' },
-      { number: 6, date_expected: '2026-10-01T00:00:00.000000Z', paid: false, payment_proof_url: null, value_quota: '292.40' },
-      { number: 2, date_expected: '2026-06-01T00:00:00.000000Z', paid: true, payment_proof_url: null, value_quota: '292.40' },
-      { number: 5, date_expected: '2026-09-01T00:00:00.000000Z', paid: false, payment_proof_url: null, value_quota: '292.40' },
-      { number: 4, date_expected: '2026-08-01T00:00:00.000000Z', paid: false, payment_proof_url: null, value_quota: '292.40' },
+      { number: 3, date_expected: '2026-07-01T00:00:00.000000Z', paid: false, payment_proof_url: null, value_quota: '292.40', value_per_person: 146.2 },
+      { number: 1, date_expected: '2026-05-01T00:00:00.000000Z', paid: true, payment_proof_url: null, value_quota: '292.40', value_per_person: 146.2 },
+      { number: 6, date_expected: '2026-10-01T00:00:00.000000Z', paid: false, payment_proof_url: null, value_quota: '292.40', value_per_person: 146.2 },
+      { number: 2, date_expected: '2026-06-01T00:00:00.000000Z', paid: true, payment_proof_url: null, value_quota: '292.40', value_per_person: 146.2 },
+      { number: 5, date_expected: '2026-09-01T00:00:00.000000Z', paid: false, payment_proof_url: null, value_quota: '292.40', value_per_person: 146.2 },
+      { number: 4, date_expected: '2026-08-01T00:00:00.000000Z', paid: false, payment_proof_url: null, value_quota: '292.40', value_per_person: 146.2 },
     ],
   };
 
@@ -194,7 +195,7 @@ describe('ExpenseView', () => {
     expect(screen.queryByText('04/2026')).not.toBeInTheDocument();
 
     expect(screen.getAllByText('R$ 292,40')).toHaveLength(6);
-    // 2 pagadores na fixture → 292,40 / 2.
+    // 2 pagadores na fixture → 292,40 / 2; o valor vem da API (value_per_person da quota).
     expect(screen.getAllByText(/R\$ 146,20 por pessoa/)).toHaveLength(6);
 
     expect(screen.getAllByText('Paga')).toHaveLength(2);
@@ -247,6 +248,99 @@ describe('ExpenseView', () => {
 
     const section = (await screen.findByText('Pagadores')).parentElement as HTMLElement;
     expect(within(section).getAllByText('R$ 300,00')).toHaveLength(3);
+  });
+
+  // O servidor devolve o valor por pessoa (`value_per_person`, por quota e na despesa) e a tela o
+  // usa sempre que ele vem — inclusive `0`. O cálculo local (`valuePerPersonFallback`) só cobre o
+  // campo ausente (janela de deploy em que o web novo fala com um backend ainda sem o campo).
+  describe('valor por pessoa: a API manda, o cálculo local só cobre o campo ausente (feature 20261215-web-usa-rateio-do-backend)', () => {
+    const renderView = () =>
+      render(
+        <MemoryRouter>
+          <ExpenseView />
+        </MemoryRouter>
+      );
+
+    const payersSection = async () => (await screen.findByText('Pagadores')).parentElement as HTMLElement;
+
+    // 2 parcelas de R$ 292,40 e 2 pagadores; `perPerson` entra nas quotas só quando informado.
+    const twoInstallments = (perPerson?: number, valueQuota = '292.40', total = '584.80') => ({
+      ...expenseDetail,
+      expense_type: 'IN_INSTALLMENTS' as const,
+      installments: 2,
+      total_value: total,
+      quotas: [1, 2].map(number => ({
+        number,
+        date_expected: `2026-0${number + 4}-01T00:00:00.000000Z`,
+        paid: false,
+        payment_proof_url: null,
+        value_quota: valueQuota,
+        ...(perPerson === undefined ? {} : { value_per_person: perPerson }),
+      })),
+    });
+
+    it('shows the value_per_person of the expense for every payer, even when it differs from the local split', async () => {
+      mockGetResponses({ expense: { ...expenseDetail, total_value: '1200.00', value_per_person: 0.2 } });
+
+      renderView();
+
+      const section = await payersSection();
+      expect(within(section).getAllByText('R$ 0,20')).toHaveLength(2);
+      expect(within(section).queryByText('R$ 600,00')).not.toBeInTheDocument();
+    });
+
+    it('keeps a value_per_person of 0 sent by the API instead of falling back to the local split', async () => {
+      mockGetResponses({ expense: { ...expenseDetail, total_value: '1200.00', value_per_person: 0 } });
+
+      renderView();
+
+      const section = await payersSection();
+      expect(within(section).getAllByText('R$ 0,00')).toHaveLength(2);
+      expect(within(section).queryByText('R$ 600,00')).not.toBeInTheDocument();
+    });
+
+    it('falls back to the local split when the API sends no value_per_person, rounding half a cent up like the server', async () => {
+      // 0,29 / 2 = 0,145 → o servidor (round() do PHP) dá 0,15; a conta em ponto flutuante dava 0,14.
+      mockGetResponses({ expense: { ...expenseDetail, total_value: '0.29' } });
+
+      renderView();
+
+      const section = await payersSection();
+      expect(within(section).getAllByText('R$ 0,15')).toHaveLength(2);
+      expect(within(section).queryByText('R$ 0,14')).not.toBeInTheDocument();
+      expect(document.body.textContent).not.toContain('NaN');
+    });
+
+    it('shows the value_per_person of each installment from the API, even when it differs from the local split', async () => {
+      mockGetResponses({ expense: twoInstallments(0.2) });
+
+      renderView();
+
+      await screen.findByText('Parcelas');
+      expect(screen.getAllByText(/R\$ 0,20 por pessoa/)).toHaveLength(2);
+      expect(screen.queryByText(/R\$ 146,20 por pessoa/)).not.toBeInTheDocument();
+    });
+
+    it('keeps a value_per_person of 0 on an installment instead of falling back to the local split', async () => {
+      mockGetResponses({ expense: twoInstallments(0) });
+
+      renderView();
+
+      await screen.findByText('Parcelas');
+      expect(screen.getAllByText(/R\$ 0,00 por pessoa/)).toHaveLength(2);
+      expect(screen.queryByText(/R\$ 146,20 por pessoa/)).not.toBeInTheDocument();
+    });
+
+    it('falls back to the local split per installment when the API sends no value_per_person', async () => {
+      mockGetResponses({ expense: twoInstallments(undefined, '0.29', '0.58') });
+
+      renderView();
+
+      await screen.findByText('Parcelas');
+      expect(screen.getAllByText(/R\$ 0,15 por pessoa/)).toHaveLength(2);
+      expect(screen.queryByText(/R\$ 0,14 por pessoa/)).not.toBeInTheDocument();
+      expect(document.body.textContent).not.toContain('NaN');
+    });
   });
 
   it('does not list installments for an IN_CASH expense', async () => {
@@ -460,6 +554,10 @@ describe('ExpenseView', () => {
       // ~100) em vez de 1200.
       total_value: 1200,
     });
+    // Fixa não troca de tipo nem tem cronograma: nenhum campo de tipo vai no PUT.
+    expect(payload).not.toHaveProperty('expense_type');
+    expect(payload).not.toHaveProperty('installments');
+    expect(payload).not.toHaveProperty('quotas');
   });
 
   it('does not corrupt total_value when saving without touching the Valor field', async () => {
@@ -724,7 +822,7 @@ describe('ExpenseView', () => {
     expect(screen.queryByLabelText('Tipo de despesa')).not.toBeInTheDocument();
   });
 
-  it('shows a type selector and lets an IN_CASH expense switch to installments, sending expense_type/installments/quotas', async () => {
+  it('shows a type selector and lets an IN_CASH expense switch to installments, sending only expense_type and installments (the server builds the quotas)', async () => {
     const user = userEvent.setup();
     vi.mocked(axios.put).mockResolvedValue({ data: {} });
 
@@ -770,10 +868,136 @@ describe('ExpenseView', () => {
     expect(payload).toMatchObject({
       expense_type: 'IN_INSTALLMENTS',
       installments: 2,
+      total_value: 100,
+      date_payment: '2026-08-01',
+    });
+    expect(payload).not.toHaveProperty('quotas');
+  });
+
+  // O servidor monta o rateio (backlog 071): o PUT leva campo de tipo só quando
+  // o usuário mudou o tipo ou a quantidade de parcelas, e nunca leva `quotas`.
+  // Reenviar o tipo igual ao gravado fazia o servidor recriar as quotas (trocava
+  // os IDs) e, na À Vista, o `installments: 1` antigo era recusado (min:2).
+  describe('edição de despesa não-fixa envia só o que mudou, sem quotas (feature 20261215-web-usa-rateio-do-backend)', () => {
+    const cashExpense = {
+      ...expenseDetail,
+      expense_type: 'IN_CASH' as const,
+      installments: 1,
+      total_value: '100.00',
+      quotas: [{ number: 1, date_expected: '2026-08-01', paid: false, payment_proof_url: null, value_quota: '100.00' }],
+    };
+
+    const threeInstallmentsExpense = {
+      ...expenseDetail,
+      expense_type: 'IN_INSTALLMENTS' as const,
+      installments: 3,
+      total_value: '300.00',
       quotas: [
-        { number: 1, value_quota: 50 },
-        { number: 2, value_quota: 50 },
+        { number: 1, date_expected: '2026-08-01', paid: false, payment_proof_url: null, value_quota: '100.00' },
+        { number: 2, date_expected: '2026-09-01', paid: false, payment_proof_url: null, value_quota: '100.00' },
+        { number: 3, date_expected: '2026-10-01', paid: false, payment_proof_url: null, value_quota: '100.00' },
       ],
+    };
+
+    async function openEditing(expense: unknown) {
+      const user = userEvent.setup();
+      vi.mocked(axios.put).mockResolvedValue({ data: {} });
+      mockGetResponses({ expense });
+      render(
+        <MemoryRouter>
+          <ExpenseView />
+        </MemoryRouter>
+      );
+      await screen.findByText('Aluguel');
+      await user.click(screen.getByRole('button', { name: 'Editar' }));
+      await screen.findByText('Editar despesa');
+      return user;
+    }
+
+    const sentPayload = async () => {
+      await waitFor(() => expect(axios.put).toHaveBeenCalled());
+      return vi.mocked(axios.put).mock.calls[0][1] as Record<string, unknown>;
+    };
+
+    // Quais dos três campos de tipo foram no PUT.
+    const typeFieldsOf = (payload: Record<string, unknown>) =>
+      ['expense_type', 'installments', 'quotas'].filter(name => name in payload);
+
+    const changeTypeTo = async (user: ReturnType<typeof userEvent.setup>, option: 'À Vista' | 'Parcelada') => {
+      await user.click(screen.getByLabelText('Tipo de despesa'));
+      await user.click(await screen.findByRole('option', { name: option }));
+    };
+
+    it('(a) keeps an IN_CASH expense as it is: editing only the description sends no type field', async () => {
+      const user = await openEditing(cashExpense);
+
+      await user.clear(screen.getByLabelText('Descrição'));
+      await user.type(screen.getByLabelText('Descrição'), 'Aluguel ajustado');
+      await user.click(screen.getByRole('button', { name: 'Salvar' }));
+
+      const payload = await sentPayload();
+      expect(payload).toMatchObject({ description: 'Aluguel ajustado', total_value: 100, date_payment: '2026-08-01' });
+      expect(typeFieldsOf(payload)).toEqual([]);
+    });
+
+    it('(c) switching an installments expense to IN_CASH sends only expense_type', async () => {
+      const user = await openEditing(threeInstallmentsExpense);
+
+      await changeTypeTo(user, 'À Vista');
+      await user.click(screen.getByRole('button', { name: 'Salvar' }));
+
+      const payload = await sentPayload();
+      expect(payload).toMatchObject({ expense_type: 'IN_CASH', total_value: 300, date_payment: '2026-08-01' });
+      expect(typeFieldsOf(payload)).toEqual(['expense_type']);
+    });
+
+    it('(d) changing only the number of installments sends only installments', async () => {
+      const user = await openEditing(threeInstallmentsExpense);
+
+      await user.clear(screen.getByLabelText('Quantidade de parcelas'));
+      await user.type(screen.getByLabelText('Quantidade de parcelas'), '4');
+      await user.click(screen.getByRole('button', { name: 'Salvar' }));
+
+      const payload = await sentPayload();
+      expect(payload).toMatchObject({ installments: 4, total_value: 300 });
+      expect(typeFieldsOf(payload)).toEqual(['installments']);
+    });
+
+    it('(e) keeps an installments expense as it is: editing only the description sends no type field', async () => {
+      const user = await openEditing(threeInstallmentsExpense);
+
+      await user.clear(screen.getByLabelText('Descrição'));
+      await user.type(screen.getByLabelText('Descrição'), 'Aluguel parcelado');
+      await user.click(screen.getByRole('button', { name: 'Salvar' }));
+
+      const payload = await sentPayload();
+      expect(payload).toMatchObject({ description: 'Aluguel parcelado', total_value: 300, date_payment: '2026-08-01' });
+      expect(typeFieldsOf(payload)).toEqual([]);
+    });
+
+    it('still refuses fewer than 2 installments, with the same message, and does not send', async () => {
+      const user = await openEditing(cashExpense);
+
+      await changeTypeTo(user, 'Parcelada');
+      await user.type(await screen.findByLabelText('Quantidade de parcelas'), '1');
+      await user.click(screen.getByRole('button', { name: 'Salvar' }));
+
+      expect(
+        await screen.findByText('Informe uma quantidade de parcelas válida (mínimo 2 — para 1 parcela use À Vista).')
+      ).toBeInTheDocument();
+      expect(axios.put).not.toHaveBeenCalled();
+    });
+
+    it('still refuses an installments expense left without a number of installments', async () => {
+      const user = await openEditing(threeInstallmentsExpense);
+
+      await user.clear(screen.getByLabelText('Quantidade de parcelas'));
+      await user.click(screen.getByRole('button', { name: 'Salvar' }));
+
+      expect(
+        await screen.findByText('Informe uma quantidade de parcelas válida (mínimo 2 — para 1 parcela use À Vista).')
+      ).toBeInTheDocument();
+      expect(axios.put).not.toHaveBeenCalled();
     });
   });
 

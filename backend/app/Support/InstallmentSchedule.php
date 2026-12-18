@@ -10,9 +10,11 @@ use InvalidArgumentException;
  * resto na última parcela e soma os meses SEMPRE a partir da data inicial, com
  * clamp de fim de mês (31/01 + 1 mês = 28/02, mas + 2 meses = 31/03).
  *
- * É a regra que o frontend web monta hoje em `frontend/src/utils/installments.ts`
- * (`buildInstallmentQuotas`/`addMonthsClamped`); o resultado precisa ser idêntico
- * enquanto os dois existirem. À Vista e Fixa usam o mesmo caminho com uma parcela.
+ * É a única implementação do rateio de parcelas: o web montava a mesma regra em
+ * `frontend/src/utils/installments.ts` (`buildInstallmentQuotas`/`addMonthsClamped`) até a
+ * feature `web-usa-rateio-do-backend`, que o removeu. O web mantém só duas contas de exibição,
+ * sem datas: `installmentPreview.ts` (a dica de parcelas de Meus gastos) e o fallback
+ * `valuePerPerson.ts`. À Vista e Fixa usam o mesmo caminho com uma parcela.
  * Ver docs/feature/concluidas/202610/20261008-rateio-parcelas-no-backend/plan.md §1.
  */
 class InstallmentSchedule

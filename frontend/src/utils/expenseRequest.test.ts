@@ -19,10 +19,6 @@ const payload = (overrides: Partial<ExpensePayload> = {}): ExpensePayload => ({
   user_creator_id: 1,
   user_payer_id: 1,
   payers: [1, 2],
-  quotas: [
-    { number: 1, date_expected: '2026-08-10', paid: false, value_quota: 150 },
-    { number: 2, date_expected: '2026-09-10', paid: false, value_quota: 150 },
-  ],
   client_request_id: '11111111-2222-4333-8444-555555555555',
   ...overrides,
 });
@@ -35,6 +31,7 @@ describe('buildExpenseBody', () => {
 
     expect(body).not.toBeInstanceOf(FormData);
     expect(body).toEqual(payload());
+    expect(body).not.toHaveProperty('quotas');
     expect((body as ExpensePayload).client_request_id).toBe('11111111-2222-4333-8444-555555555555');
   });
 
@@ -44,7 +41,7 @@ describe('buildExpenseBody', () => {
     expect((body as ExpensePayload).descricao_pagamento).toBe('Cartão final 1234');
   });
 
-  it('builds multipart with the photo, the scalar fields, payers[] and quotas[i][field]', () => {
+  it('builds multipart with the photo, the scalar fields and payers[], and never quotas[i][field]', () => {
     const body = buildExpenseBody(payload({ descricao_pagamento: 'Cartão' }), photo()) as FormData;
 
     expect(body).toBeInstanceOf(FormData);
@@ -62,26 +59,14 @@ describe('buildExpenseBody', () => {
 
     expect(body.getAll('payers[]')).toEqual(['1', '2']);
 
-    expect(body.get('quotas[0][number]')).toBe('1');
-    expect(body.get('quotas[0][date_expected]')).toBe('2026-08-10');
-    expect(body.get('quotas[0][value_quota]')).toBe('150');
-    expect(body.get('quotas[1][number]')).toBe('2');
-    expect(body.get('quotas[1][date_expected]')).toBe('2026-09-10');
+    // O servidor gera as parcelas (feature 20261215-web-usa-rateio-do-backend): nenhuma chave `quotas`.
+    expect(Array.from(body.keys()).filter(name => name.startsWith('quotas'))).toEqual([]);
   });
 
   it('sends a single payer as payers[] as well', () => {
     const body = buildExpenseBody(payload({ payers: [5] }), photo()) as FormData;
 
     expect(body.getAll('payers[]')).toEqual(['5']);
-  });
-
-  it('writes the quota flag as 1 or 0, never as the string "true"', () => {
-    const body = buildExpenseBody(
-      payload({ quotas: [{ number: 1, date_expected: '2026-08-10', paid: true, value_quota: 300 }] }),
-      photo()
-    ) as FormData;
-
-    expect(body.get('quotas[0][paid]')).toBe('1');
   });
 
   it('leaves out an absent note and a missing creator id', () => {

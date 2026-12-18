@@ -1,5 +1,7 @@
 # Rateio de parcelas no backend (`quotas` opcional, regeneração na edição, `value_per_person`)
 
+> Atualização 2026-12-17: o rateio no cliente (`installments.ts`, `perPersonValue()`) foi removido pela feature `20261215-web-usa-rateio-do-backend`; a regra vive em `InstallmentSchedule`.
+
 ID: 070
 Origem: análise do app na Google Play (conversa de 2026-10-06); `frontend/src/utils/installments.ts` e `backend/app/Http/Controllers/ExpenseController.php`
 Criado em: 2026-10-06
