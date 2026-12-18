@@ -16,4 +16,4 @@ Preenchido conforme as tasks de `tasks.md` são executadas. Uma linha por task. 
 
 | Task ID | Status | Data | Responsável | Comandos executados / resultado | Observações |
 |---|---|---|---|---|---|
-| — | — | — | — | — | (nenhuma task executada ainda) |
+| TASK-907 | Concluída | 20261218 | Claude | `npx vitest run src/hooks/usePersistedFlag.test.tsx`: RED executado (`Failed to resolve import "./usePersistedFlag"`, módulo inexistente); depois 6 passed. `npx tsc --noEmit`: limpo. Mutação (3): não gravar no `setItem` → 1 falha; ler sem `try/catch` → 1 falha; não ler na montagem → 3 falhas; restaurado → 6 passed. | Hook em `frontend/src/hooks/usePersistedFlag.ts`; grava `'1'`/`'0'` (o plan dizia só `'1'`): `'0'` permite o valor inicial verdadeiro ser desligado e lembrado. Ainda sem uso na tela (entra na TASK-911). |
