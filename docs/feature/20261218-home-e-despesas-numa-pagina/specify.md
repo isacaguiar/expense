@@ -2,7 +2,9 @@
 
 > Feature: acabar com a tela Home do grupo e levar para a tela de Despesas o que só a Home tinha (cartões de totais do ciclo e selo de status), de modo que o usuário veja os totais, filtre a lista e aja nas despesas **na mesma tela**. Pedido novo do dono do produto em 2026-12-18, previsto como "segunda feature" no §8 de `docs/feature/concluidas/202612/20261214-painel-unificado-meus-grupos/specify.md`. Só frontend; sem mudança de API.
 
-Versão: 1.0 · Criado em: 20261218
+Versão: 1.1 · Criado em: 20261218 · Atualizado em: 20261218
+
+**v1.1 (2026-12-18):** a D4 foi corrigida ao ler `layouts/simpleNavItems.ts` no plan: fora do grupo o item "Despesas" **já existe** (linha 20), então a "Home" é **removida** nos dois menus, em vez de renomeada (renomear deixaria dois itens iguais). A intenção da D4 ("sem item duplicado") não muda. Aprovado por ele em 2026-12-18 na v1.0; a correção está explícita aqui e no plan §4.
 
 **Status: proposta, aguardando aprovação.** O que ele disse com as próprias palavras está em §1 e na tabela de decisões como "pedido dele"; tudo o mais é proposta minha, marcada como tal, para ele aceitar ou trocar.
 
@@ -72,7 +74,7 @@ Todas são **proposta minha**, para ele aprovar ou trocar.
 | D1 | Ocultar os totais | (a) sempre visíveis; (b) botão de ocultar, escolha guardada no navegador; (c) botão sem guardar | **(b)** | Foi a ideia levada ao specify anterior; não exige backend. A chave de `localStorage` fica para o plan. |
 | D2 | Links antigos da Home (`/groups/:id/summary` e `/summary`) | (a) 404; (b) redirecionar para `/groups/:id/expenses` e `/expenses` | **(b)** | Notificações e convites já enviados e favoritos continuam funcionando. |
 | D3 | Origens da §2.4 (notificação, convite, troca de grupo) | (a) abrir a Despesas direto; (b) continuar apontando para a Home e deixar o redirecionamento resolver | **(a)** | Evita um salto extra e deixa de depender do redirecionamento. |
-| D4 | Item "Home" dos menus | (a) remover; (b) renomear para "Despesas" onde não houver o item | **(a) no menu do grupo** (já existe "Despesas"); **(b) no menu fora do grupo** (`simpleNavItems`), onde a Home é o único atalho de entrada | Sem item duplicado. |
+| D4 | Item "Home" dos menus | (a) remover; (b) renomear para "Despesas" | **(a) nos dois menus** (grupo e fora do grupo): "Despesas" já existe em ambos (`GroupSidebar.tsx:36`, `simpleNavItems.ts:20`) | Sem item duplicado. *(v1.1: a v1.0 propunha renomear fora do grupo, o que duplicaria o item.)* |
 | D5 | Barra superior "Resumo" (`Navbar.tsx:23`) | (a) apontar para `/expenses`; (b) remover | **(a)**, com o rótulo "Despesas" | Mantém o atalho. Achado: nenhuma tela fora dos testes importa o `InternalLayout`, que é quem usa o `Navbar`, então ele parece código morto; o plan confirma e, se for, só se acerta o alvo para não deixar link quebrado (a remoção do código morto fica fora desta feature). |
 | D6 | Data repetida: o cartão "Total" mostra o intervalo do ciclo (`CycleTotalsCards`), igual ao seletor logo acima | (a) manter; (b) esconder só na Despesas | **(b)** | Evita ler a mesma data duas vezes na mesma tela; no Relatório de Fechamento continua. Decisão técnica do plan. |
 | D7 | Texto de ajuda | (a) atualizar `MANUAL.md` e `manual.html` e regenerar o PDF; (b) deixar | **(a)**, em task separada e por último | O manual descreve uma tela que deixa de existir. |
@@ -92,7 +94,7 @@ Todas são **proposta minha**, para ele aprovar ou trocar.
 2. Buscar ou filtrar a lista **não altera** os totais.
 3. O botão de ocultar esconde os cartões, e a escolha sobrevive a recarregar a página (D1).
 4. `/groups/:id/summary` e `/summary` abrem a Despesas (D2); notificação, convite e troca de grupo abrem a Despesas (D3).
-5. O menu do grupo não tem mais "Home"; o menu fora do grupo e o `Navbar` apontam para a Despesas (D4, D5).
+5. Nenhum dos dois menus (grupo e fora do grupo) tem mais "Home"; o `Navbar` aponta para a Despesas (D4, D5).
 6. Nenhuma ação da Despesas se perde: ver, editar, marcar como paga, desfazer, comprovante, excluir, remover fixa, fechar e reabrir mês, nova despesa.
 7. O Relatório de Fechamento continua mostrando totais e lista como hoje.
 8. Layout conferido em 320, 360, 390, 768 e 1440 px, com o tema da Despesas.
