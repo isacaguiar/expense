@@ -1,7 +1,7 @@
 # Exclusão de conta com confirmação por e-mail e pedido público no site
 
 ID: 190
-Origem: feature `docs/feature/20261116-exclusao-de-conta/` (D1-B e D5-B do specify, RK4 e RK8, conversa de 2026-11-16); item 072
+Origem: feature `docs/feature/concluidas/202611/20261116-exclusao-de-conta/` (D1-B e D5-B do specify, RK4 e RK8, conversa de 2026-11-16); item 072
 Criado em: 2026-11-16
 Prioridade: MEDIA
 Status: Aberto

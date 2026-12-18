@@ -1,7 +1,7 @@
 # Exclusão de conta (backend, web e página pública)
 
 ID: 072
-Origem: análise do app na Google Play (conversa de 2026-10-06); política de dados de usuário da Google Play; specify, plan e tasks em `docs/feature/20261116-exclusao-de-conta/` (conversa de 2026-11-16)
+Origem: análise do app na Google Play (conversa de 2026-10-06); política de dados de usuário da Google Play; specify, plan e tasks em `docs/feature/concluidas/202611/20261116-exclusao-de-conta/` (conversa de 2026-11-16)
 Criado em: 2026-10-06
 Prioridade: ALTA
 Status: Concluído (ver "Resolução")
@@ -44,9 +44,9 @@ Regras que valem a pena lembrar: o rótulo é único por conta (`Conta excluída
 ## Estado do desenvolvimento (2026-11-16)
 | Documento | Versão | Estado |
 |---|---|---|
-| `docs/feature/20261116-exclusao-de-conta/specify.md` | 1.2 | **Aprovado** (D1 a D8 como recomendado) |
-| `docs/feature/20261116-exclusao-de-conta/plan.md` | 1.0 / 1.1 | v1.0 **aprovado**, com o **aval de hard delete** (só dado pessoal, ver plan §12); v1.1 (C5 e C6) **aguarda aprovação** |
-| `docs/feature/20261116-exclusao-de-conta/tasks.md` | 1.0 | **Aguarda aprovação** (33 tasks) |
+| `docs/feature/concluidas/202611/20261116-exclusao-de-conta/specify.md` | 1.2 | **Aprovado** (D1 a D8 como recomendado) |
+| `docs/feature/concluidas/202611/20261116-exclusao-de-conta/plan.md` | 1.0 / 1.1 | v1.0 **aprovado**, com o **aval de hard delete** (só dado pessoal, ver plan §12); v1.1 (C5 e C6) **aguarda aprovação** |
+| `docs/feature/concluidas/202611/20261116-exclusao-de-conta/tasks.md` | 1.0 | **Aguarda aprovação** (33 tasks) |
 | Código | | **Nada foi codado.** A execução foi **adiada** por decisão do mantenedor |
 
 Promovido para TASK-872 em 2026-12-15 (tasks v1.1, TASK-872 a 906, aprovadas por ele). O arquivo só vai para `concluidos/` no fechamento da execução (TASK-906).
@@ -120,6 +120,6 @@ Vindos da feature `docs/feature/concluidas/202612/20261206-controle-de-gastos-pe
 
 ## Resolução
 Concluído em: 2026-12-18
-Feature: docs/feature/20261116-exclusao-de-conta/   (a pasta migra para `concluidas/` quando o PR mergeia em `dev`, ADR-009)
+Feature: docs/feature/concluidas/202611/20261116-exclusao-de-conta/   (arquivada, ADR-009)
 Tasks: TASK-872 a TASK-906
 PRs: https://github.com/isacaguiar/expense/pull/497

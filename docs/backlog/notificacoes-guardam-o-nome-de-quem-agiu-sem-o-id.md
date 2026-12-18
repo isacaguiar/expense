@@ -1,7 +1,7 @@
 # As notificações guardam o nome de quem agiu como texto, sem o id
 
 ID: 187
-Origem: feature `docs/feature/20261116-exclusao-de-conta/` (specify §2.9 e RK12, conversa de 2026-11-16); `backend/app/Support/Notifier.php`
+Origem: feature `docs/feature/concluidas/202611/20261116-exclusao-de-conta/` (specify §2.9 e RK12, conversa de 2026-11-16); `backend/app/Support/Notifier.php`
 Criado em: 2026-11-16
 Prioridade: BAIXA
 Status: Aberto

@@ -1,7 +1,7 @@
 # Exportar os dados da conta ("Baixar meus dados") antes de excluir
 
 ID: 186
-Origem: feature `docs/feature/20261116-exclusao-de-conta/` (sugestão S7 da conversa de 2026-11-16, fora do escopo); item 072
+Origem: feature `docs/feature/concluidas/202611/20261116-exclusao-de-conta/` (sugestão S7 da conversa de 2026-11-16, fora do escopo); item 072
 Criado em: 2026-11-16
 Prioridade: MEDIA
 Status: Aberto
