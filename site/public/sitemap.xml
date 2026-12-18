@@ -31,6 +31,11 @@
     <priority>0.5</priority>
   </url>
   <url>
+    <loc>https://expense.novemax.com.br/excluir-conta.php</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
     <loc>https://expense.novemax.com.br/privacidade.php</loc>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
