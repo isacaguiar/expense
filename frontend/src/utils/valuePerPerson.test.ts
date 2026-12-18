@@ -5,7 +5,7 @@ import { valuePerPersonFallback } from './valuePerPerson';
 // (`ExpenseController::appendValuePerPerson`). Os vetores abaixo são os casos de meio centavo e de
 // ponto flutuante que a conta `Math.round(valor / n * 100) / 100` errava; a conferência em massa
 // contra o PHP (1.600.008 combinações) roda na TASK-861 com um script fora do repositório e fica
-// registrada em docs/feature/20261215-web-usa-rateio-do-backend/implementation.md.
+// registrada em docs/feature/concluidas/202612/20261215-web-usa-rateio-do-backend/implementation.md.
 describe('valuePerPersonFallback', () => {
   it.each([
     // [valor, pagadores, esperado, por quê]

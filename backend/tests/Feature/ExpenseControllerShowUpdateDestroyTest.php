@@ -876,7 +876,7 @@ class ExpenseControllerShowUpdateDestroyTest extends TestCase
     }
 
     /**
-     * TASK-857 (docs/feature/20261215-web-usa-rateio-do-backend/, plan §1). Caracteriza o corpo exato
+     * TASK-857 (docs/feature/concluidas/202612/20261215-web-usa-rateio-do-backend/, plan §1). Caracteriza o corpo exato
      * que o ExpenseView do web ANTIGO manda ao salvar uma À Vista (`typeFields` de
      * `ExpenseView.tsx`: `installments: 1` e `quotas` com uma quota). O PUT exige `installments`
      * `min:2` (só a Parcelada tem esse campo), então a edição inteira é recusada. Abas com o bundle
@@ -1090,7 +1090,7 @@ class ExpenseControllerShowUpdateDestroyTest extends TestCase
     }
 
     /**
-     * TASK-858 (docs/feature/20261215-web-usa-rateio-do-backend/, plan §2, D4-B): o `show()` também
+     * TASK-858 (docs/feature/concluidas/202612/20261215-web-usa-rateio-do-backend/, plan §2, D4-B): o `show()` também
      * devolve `value_per_person` NO NÍVEL DA DESPESA, round(total_value ÷ max(pagadores, 1), 2), para
      * o web não repetir a conta de dividir o total entre os pagadores.
      */
