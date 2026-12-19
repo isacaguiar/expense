@@ -4,7 +4,7 @@
 
 Versão: 1.0 · Criado em: 20261218
 
-**Status: aprovado por ele em 2026-12-18; TASK-907 a 920 concluídas (a 920 depois da validação local aprovada por ele em 2026-12-18); PR único contra `dev` aberto, o merge é dele.** Estas tasks assumem o `specify.md` v1.1 e o `plan.md` v1.0, ambos aprovados por ele em 2026-12-18.
+**Status: aprovado por ele em 2026-12-18; TASK-907 a 920 concluídas (a 920 depois da validação local aprovada por ele em 2026-12-18); PR #510 mergeado por ele em `dev` em 2026-12-19 (`e1da1b1936`, CI verde); feature arquivada (ADR-009).** Estas tasks assumem o `specify.md` v1.1 e o `plan.md` v1.0, ambos aprovados por ele em 2026-12-18.
 
 Escopo: só `frontend/` e documentação. Nenhuma task toca `backend/`, migration, contrato da API ou `00-constitution.md`.
 
