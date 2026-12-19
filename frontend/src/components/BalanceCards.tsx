@@ -13,8 +13,7 @@ type BalanceCardsProps = {
 /**
  * Card individual por participante (avatar, nome, valor líquido e rótulo
  * "a receber"/"a pagar") — layout de referência em
- * `assets/images/tela-despesas.png`. Reaproveitado pela Home do grupo
- * (`GroupSummary`) e pela tela de despesas (`ExpenseManager`).
+ * `assets/images/tela-despesas.png`. Usado pela tela de despesas (`ExpenseManager`).
  */
 const BalanceCards: React.FC<BalanceCardsProps> = ({ balances }) => (
   <Stack spacing={1.5}>

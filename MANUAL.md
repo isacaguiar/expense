@@ -37,22 +37,24 @@ Grupos**.
 ![Lista de grupos do usuário](docs/manual/images/02-meus-grupos.jpg)
 Ponto de partida. Lista os grupos de que você participa, com o responsável e os
 integrantes. **Novo Grupo** cria um grupo (informe nome, descrição e, se quiser,
-um "dia de fechamento"). Clique no nome do grupo para abrir a Home dele.
+um "dia de fechamento"). Clique no nome do grupo para abrir as Despesas dele.
 Quando alguém convida você para um grupo, o convite aparece no alto da página, em
 **Convites recebidos** (e no sino de notificações): **Aceitar** leva você ao grupo e
 **Recusar** descarta o convite, sem avisar ninguém. O convite vale 7 dias, e
 enquanto você não aceita, você não vê nada do grupo além do nome.
 
-### Home (resumo do grupo)
-![Home do grupo com totais e saldo por pessoa](docs/manual/images/03-resumo.jpg)
-Visão do ciclo selecionado (use as setas **‹ ›** para trocar de período):
-**Total de despesas**, **Pago** e **A pagar**, a lista de despesas e, à direita,
-o painel com duas abas — **Saldo** (líquido de cada pessoa) e **À pagar** (a
-liquidação mínima). O selo *Prévia* indica que os números ainda mudam até o ciclo
-fechar.
-
 ### Despesas
 ![Lista de despesas do ciclo](docs/manual/images/05-despesas.jpg)
+É a tela do grupo: totais, filtros e ações numa página só. Use as setas **‹ ›**
+para trocar de período. No alto ficam o selo do ciclo (*Ciclo em andamento*,
+*Fechado (revisável)* ou *Ciclo fechado*) e os cartões **Total de despesas**,
+**Pago** e **A pagar**, que valem para o ciclo inteiro e não mudam quando você
+busca ou filtra a lista. O botão **Ocultar totais** esconde os cartões (o
+selo fica) e **Mostrar totais** os traz de volta; o navegador lembra a sua
+escolha. À direita, o painel com duas abas — **Saldo** (líquido de cada pessoa) e
+**À pagar** (a liquidação mínima). O selo *Prévia* indica que os números ainda
+mudam até o ciclo fechar.
+
 Todas as despesas do ciclo, com **Tipo**, **Valor**, **Credor** (quem pagou) e
 **Status** (Paga / Pendente). Dá para buscar, filtrar por **Fixas/Variáveis**,
 editar, excluir e **marcar como paga**. Ao clicar em **marcar como paga** (o ✓ da
@@ -193,7 +195,7 @@ daquele ciclo ficam congelados e passam a aparecer em Relatórios.
 4. Em **Despesas**, lance os gastos do mês:
    - contas recorrentes → tipo **Fixa** (uma vez só);
    - compras do dia a dia → **À Vista** ou **Parcelada**.
-5. Acompanhe na **Home** o saldo de cada um e quem paga a quem.
+5. Acompanhe em **Despesas** o saldo de cada um e quem paga a quem.
 6. Em **Pagamentos**, o devedor paga por **Pix** e envia o comprovante; o credor
    **confirma** o recebimento.
 7. No fim do período, use **Fechar mês** e consulte depois em **Relatórios**.

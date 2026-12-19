@@ -171,8 +171,8 @@ type UseGroupCycleResult = {
 /**
  * Busca o resumo de despesas/saldos do grupo na competência selecionada
  * (`GET /groups/{groupId}/expenses/summary`) e expõe a navegação por ciclo
- * (`cyclesAgo`) — compartilhado entre a Home do grupo (`GroupSummary`) e a
- * tela de despesas (`ExpenseManager`), que devem navegar pela mesma noção
+ * (`cyclesAgo`) — compartilhado entre a tela de despesas (`ExpenseManager`) e a
+ * de pagamentos (`Payments`), que devem navegar pela mesma noção
  * real de competência (`BillingCycle` do backend), não por mês calendário.
  *
  * Ao trocar de grupo, resolve primeiro em qual ciclo abrir via

@@ -12,8 +12,7 @@ import ExpenseManager from './pages/ExpenseManager';
 import ExpenseForm from './pages/ExpenseForm';
 import ExpenseView from './pages/ExpenseView';
 import ExpensesEntry from './pages/ExpensesEntry';
-import GroupSummary from './pages/GroupSummary';
-import SummaryEntry from './pages/SummaryEntry';
+import SummaryRedirect from './pages/SummaryRedirect';
 import Payments from './pages/Payments';
 import PaymentsEntry from './pages/PaymentsEntry';
 import MembersEntry from './pages/MembersEntry';
@@ -52,7 +51,7 @@ const App = () => {
         <Route element={<RequireAuth />}>
           {/* Com grupo selecionado: sidebar/navegação de grupo (GroupShellLayout) */}
           <Route element={<GroupShellLayout />}>
-            <Route path="/groups/:id/summary" element={<GroupSummary />} />
+            <Route path="/groups/:id/summary" element={<SummaryRedirect />} />
             <Route path="/groups/:id/payments" element={<Payments />} />
             <Route path="/groups/:id/expenses" element={<ExpenseManager />} />
             <Route path="/groups/:id/expenses/new" element={<ExpenseForm />} />
@@ -71,7 +70,7 @@ const App = () => {
             <Route path="/dashboard" element={<Navigate to="/painel" replace />} />
             <Route path="/groups/new" element={<GroupForm />} />
             <Route path="/expenses" element={<ExpensesEntry />} />
-            <Route path="/summary" element={<SummaryEntry />} />
+            <Route path="/summary" element={<Navigate to="/expenses" replace />} />
             <Route path="/payments" element={<PaymentsEntry />} />
             <Route path="/members" element={<MembersEntry />} />
             <Route path="/reports" element={<ReportsEntry />} />

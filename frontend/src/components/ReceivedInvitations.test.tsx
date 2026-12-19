@@ -64,7 +64,7 @@ describe('ReceivedInvitations', () => {
 
     await userEvent.click(acceptButton('Casa'));
 
-    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/groups/7/summary'));
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/groups/7/expenses'));
     expect(axios.post).toHaveBeenCalledWith(
       expect.stringContaining('/api/me/invitations/5/accept'),
       null,

@@ -23,7 +23,7 @@ describe('NotificationsMenu: aviso do complemento', () => {
     localStorage.setItem('accessToken', 't');
   });
 
-  it('shows the complement text and a click opens the group summary', async () => {
+  it('shows the complement text and a click opens the group Despesas', async () => {
     vi.mocked(axios.get).mockResolvedValue({
       data: {
         data: [
@@ -47,6 +47,6 @@ describe('NotificationsMenu: aviso do complemento', () => {
     await userEvent.click(await screen.findByText(/Maria adicionou uma justificativa e um comprovante ao acerto de João de R\$\s?100,00/));
 
     expect(axios.post).toHaveBeenCalledWith(expect.stringContaining('/api/notifications/read'), { id: 5 }, expect.anything());
-    expect(navigateMock).toHaveBeenCalledWith('/groups/7/summary');
+    expect(navigateMock).toHaveBeenCalledWith('/groups/7/expenses');
   });
 });

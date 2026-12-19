@@ -15,7 +15,7 @@ type CycleExpenseListProps = {
 
 /**
  * "Despesas do ciclo": a lista de despesas de um ciclo, extraída de
- * `CycleDetailPanel.tsx` para ser reaproveitada pelo Relatório de Fechamento.
+ * do painel da Home do grupo (removido) e hoje usada pelo Relatório de Fechamento.
  * Mostra a descrição do pagamento (`paymentNote`) de uma despesa paga, como
  * texto puro e só quando houver: ciclo selado antes da feature
  * `comprovante-ao-marcar-paga` não traz o campo (snapshot congelado).

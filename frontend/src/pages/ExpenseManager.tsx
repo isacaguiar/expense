@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 import axios from 'axios';
 import { API_BASE_URL } from '../config';
 import {
@@ -45,10 +45,12 @@ import ReceiptOutlinedIcon from '@mui/icons-material/ReceiptOutlined';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import SavingsOutlinedIcon from '@mui/icons-material/SavingsOutlined';
 import ImageOutlinedIcon from '@mui/icons-material/ImageOutlined';
-import { useGroupCycle, SummaryExpense } from '../hooks/useGroupCycle';
+import { useGroupCycle, cycleStatusChip, SummaryExpense } from '../hooks/useGroupCycle';
 import { usePaymentActions } from '../hooks/usePaymentActions';
 import SummarySidePanel from '../components/SummarySidePanel';
 import CycleClosingAlert from '../components/CycleClosingAlert';
+import CycleTotalsCards from '../components/CycleTotalsCards';
+import { usePersistedFlag } from '../hooks/usePersistedFlag';
 import PaymentProofDialog, { PaymentProofValue } from '../components/PaymentProofDialog';
 import { brandColors } from '../theme/brandColors';
 import DespesasThemeScope from '../theme/DespesasThemeScope';
@@ -91,6 +93,9 @@ const detailTypeLabel = (exp: SummaryExpense): string => {
   return exp.isFixed ? 'Fixa' : 'Variável';
 };
 
+// Preferência de esconder os cartões de totais ('1' = escondidos). O `Profile` limpa o localStorage ao sair.
+const TOTALS_HIDDEN_KEY = 'expense.despesas.totalsHidden';
+
 const ExpenseManager: React.FC = () => {
   const { id: groupId } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -98,6 +103,9 @@ const ExpenseManager: React.FC = () => {
   const { proofLinkProps, proofViewer } = useProofViewer();
 
   const { summary, loading, error, cyclesAgo, goToPreviousCycle, goToNextCycle, reload } = useGroupCycle(groupId);
+  // Quem prefere a tela só com a lista esconde os totais; a escolha fica no navegador.
+  const [totalsHidden, toggleTotalsHidden] = usePersistedFlag(TOTALS_HIDDEN_KEY, false);
+  const totalsBlockId = useId();
   const expenses = summary?.expenses ?? [];
 
   const currentUserId = useCurrentUserId();
@@ -609,6 +617,36 @@ const ExpenseManager: React.FC = () => {
           <Alert severity="error" sx={{ maxWidth: 480 }}>
             {closeReopenError}
           </Alert>
+        </Box>
+      )}
+
+      {/* Selo de status do ciclo exibido (a Home do grupo foi absorvida pela Despesas). */}
+      {!loading && !error && summary && (
+        <Box display="flex" justifyContent="center" alignItems="center" flexWrap="wrap" gap={1} mb={3}>
+          <Chip
+            label={cycleStatusChip[summary.cycle.status].label}
+            color={cycleStatusChip[summary.cycle.status].color}
+            variant={cycleStatusChip[summary.cycle.status].variant}
+            size="small"
+          />
+          <Button
+            size="small"
+            onClick={toggleTotalsHidden}
+            aria-expanded={!totalsHidden}
+            aria-controls={totalsBlockId}
+          >
+            {totalsHidden ? 'Mostrar totais' : 'Ocultar totais'}
+          </Button>
+        </Box>
+      )}
+
+      {/* Totais do ciclo inteiro: vêm do `summary.totals`, não da lista filtrada, então
+          buscar ou filtrar não os altera (R2). O intervalo de datas já está no seletor. */}
+      {!loading && !error && summary && (
+        <Box id={totalsBlockId}>
+          {!totalsHidden && (
+            <CycleTotalsCards totals={summary.totals} cycle={summary.cycle} showCycleRange={false} />
+          )}
         </Box>
       )}
 

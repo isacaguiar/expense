@@ -62,12 +62,12 @@ describe('GroupShellLayout', () => {
     localStorage.setItem('accessToken', 'a-token');
   });
 
-  it('renders the sidebar with real links for Home/Despesas/Pagamentos/Participantes/Relatórios', async () => {
+  it('renders the sidebar with real links for Despesas/Pagamentos/Participantes/Relatórios, without a Home item', async () => {
     renderShell('/groups/1/summary');
 
     await screen.findByText('Conteúdo Resumo');
 
-    expect(screen.getByRole('link', { name: /Home/ })).toHaveAttribute('href', '/groups/1/summary');
+    expect(screen.queryByRole('link', { name: /Home/ })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Despesas/ })).toHaveAttribute('href', '/groups/1/expenses');
     expect(screen.getByRole('link', { name: /Participantes/ })).toHaveAttribute('href', '/groups/1/members');
     expect(screen.getByRole('link', { name: /Pagamentos/ })).toHaveAttribute('href', '/groups/1/payments');
@@ -182,6 +182,7 @@ describe('GroupShellLayout', () => {
       expect(paper).not.toBeNull();
       return paper as HTMLElement;
     });
+    expect(within(drawerPaper).queryByRole('link', { name: /Home/ })).not.toBeInTheDocument();
     const drawerLink = within(drawerPaper).getByRole('link', { name: /Despesas/ });
 
     await user.click(drawerLink);
@@ -232,11 +233,11 @@ describe('GroupShellLayout: aviso da chave Pix', () => {
 
   it('shows the alert between the header and the page content when the key is invalid, without a second /api/me call', async () => {
     mockMe({ ...currentUser, pix_status: 'invalid' });
-    renderShell('/groups/1/summary');
+    renderShell('/groups/1/expenses');
 
     const alert = await screen.findByText(WARNING);
-    const header = screen.getByRole('heading', { name: 'Home' });
-    const content = screen.getByText('Conteúdo Resumo');
+    const header = screen.getByRole('heading', { name: 'Despesas' });
+    const content = screen.getByText('Conteúdo Despesas');
 
     expect(header.compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(alert.compareDocumentPosition(content) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
