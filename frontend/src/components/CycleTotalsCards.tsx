@@ -25,8 +25,8 @@ type CycleTotalsCardsProps = {
 
 /**
  * Os três cartões de totais de um ciclo (total, pago e a pagar) — extraídos de
- * `CycleDetailPanel.tsx` para serem reaproveitados pelo Relatório de Fechamento
- * sem copiar o markup.
+ * do painel da Home do grupo (removido) e hoje usados pela Despesas e pelo
+ * Relatório de Fechamento, sem copiar o markup.
  */
 const CycleTotalsCards: React.FC<CycleTotalsCardsProps> = ({ totals, cycle, showCycleRange = true }) => (
   <Grid container spacing={2} mb={3}>

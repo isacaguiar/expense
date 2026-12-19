@@ -31,7 +31,7 @@ Escopo: só `frontend/` e documentação. Nenhuma task toca `backend/`, migratio
 | TASK-914 | Apontar o link "Resumo" do `Navbar` para a Despesas | frontend | plan.md §4 | nenhum | Concluída |
 | TASK-915 | Redirecionar `/groups/:id/summary` e `/summary` para a Despesas | frontend | plan.md §3 | nenhum | Concluída |
 | TASK-916 | Remover `GroupSummary`, `SummaryEntry` e `CycleDetailPanel`, migrando os testes que ainda valem | frontend | plan.md §3, §6 | nenhum | Concluída |
-| TASK-917 | Reescrever os comentários que citam os arquivos removidos | frontend | plan.md §5 | nenhum | Pendente |
+| TASK-917 | Reescrever os comentários que citam os arquivos removidos | frontend | plan.md §5 | nenhum | Concluída |
 | TASK-918 | Atualizar o baseline em `docs/sdd/01-specify.md` | doc | plan.md §8 | nenhum | Pendente |
 | TASK-919 | Atualizar o manual (`MANUAL.md`, `manual.html`) e regenerar o `MANUAL.pdf` | doc | plan.md §8 | nenhum (cortável a pedido dele) | Pendente |
 | TASK-920 | Fechar a feature: suítes cheias, `pr-readiness-checker`, validação local dele e PR único | frontend | plan.md §7 | antes do merge (validação local dele; o merge é dele) | Pendente |

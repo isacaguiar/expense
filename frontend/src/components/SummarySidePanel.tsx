@@ -19,7 +19,7 @@ type SummarySidePanelProps = {
 type PanelTab = 'balance' | 'settlement';
 
 /**
- * Painel lateral da tela de Resumo do grupo (`GroupSummary`): concentra
+ * Painel lateral da tela de Despesas do grupo (`ExpenseManager`): concentra
  * "Saldos por pessoa" e "Quem paga a quem" em duas abas de um único card,
  * no lugar dos dois blocos empilhados que existiam antes desta feature
  * (`docs/feature/concluidas/202608/20260822-reestruturacao-resumo/`).
@@ -32,7 +32,7 @@ const SummarySidePanel: React.FC<SummarySidePanelProps> = ({ balances, settlemen
   // (docs/feature/concluidas/202610/20261026-organizacao-despesas-pagamentos/plan.md §6).
   const orderedBalances = useMemo(() => sortBalancesForViewer(balances, currentUserId), [balances, currentUserId]);
 
-  // 'open'/'future': GroupSummary.tsx expõe status calculado ao vivo a cada
+  // 'open'/'future': o resumo do grupo expõe status calculado ao vivo a cada
   // request (ExpenseController::computeCycleSummary), muda até o ciclo
   // fechar — 'closed'/'closed_manually' já são snapshot imutável.
   const isVolatile = cycleStatus === 'open' || cycleStatus === 'future';
