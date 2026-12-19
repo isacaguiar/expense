@@ -4,7 +4,7 @@
 
 Versão: 1.0 · Criado em: 20261218
 
-**Status: aprovado por ele em 2026-12-18; TASK-907 a 919 concluídas e commitadas só localmente; a TASK-920 (fechamento) em andamento.** Estas tasks assumem o `specify.md` v1.1 e o `plan.md` v1.0, ambos aprovados por ele em 2026-12-18.
+**Status: aprovado por ele em 2026-12-18; TASK-907 a 920 concluídas (a 920 depois da validação local aprovada por ele em 2026-12-18); PR único contra `dev` aberto, o merge é dele.** Estas tasks assumem o `specify.md` v1.1 e o `plan.md` v1.0, ambos aprovados por ele em 2026-12-18.
 
 Escopo: só `frontend/` e documentação. Nenhuma task toca `backend/`, migration, contrato da API ou `00-constitution.md`.
 
@@ -34,7 +34,7 @@ Escopo: só `frontend/` e documentação. Nenhuma task toca `backend/`, migratio
 | TASK-917 | Reescrever os comentários que citam os arquivos removidos | frontend | plan.md §5 | nenhum | Concluída |
 | TASK-918 | Atualizar o baseline em `docs/sdd/01-specify.md` | doc | plan.md §8 | nenhum | Concluída |
 | TASK-919 | Atualizar o manual (`MANUAL.md`, `manual.html`) e regenerar o `MANUAL.pdf` | doc | plan.md §8 | nenhum (cortável a pedido dele) | Concluída |
-| TASK-920 | Fechar a feature: suítes cheias, `pr-readiness-checker`, validação local dele e PR único | frontend | plan.md §7 | antes do merge (validação local dele; o merge é dele) | Pendente |
+| TASK-920 | Fechar a feature: suítes cheias, `pr-readiness-checker`, validação local dele e PR único | frontend | plan.md §7 | antes do merge (validação local dele; o merge é dele) | Concluída |
 
 ## Critérios de aceite
 
