@@ -3061,3 +3061,110 @@ describe('ExpenseManager - cartões de totais do ciclo (Home unificada)', () => 
     expect(screen.queryByText('Total de despesas')).not.toBeInTheDocument();
   });
 });
+
+describe('ExpenseManager - ocultar e mostrar os totais (Home unificada)', () => {
+  const KEY = 'expense.despesas.totalsHidden';
+  const fixtures: SummaryExpenseFixture[] = [
+    { id: 1, description: 'Aluguel', value: 1200, date: '2026-08-01', payerName: 'Isac', isFixed: true, expenseType: 'FIXED' },
+  ];
+
+  beforeEach(() => {
+    navigateMock.mockClear();
+    vi.mocked(axios.get).mockReset();
+    localStorage.removeItem(KEY);
+    mockGetResponses(fixtures, {}, { totals: { total: 1200, paid: 0, pending: 1200 } });
+  });
+
+  afterEach(() => {
+    localStorage.removeItem(KEY);
+    vi.restoreAllMocks();
+  });
+
+  const renderManager = () =>
+    render(
+      <MemoryRouter>
+        <ExpenseManager />
+      </MemoryRouter>
+    );
+
+  it('mostra o botão "Ocultar totais" ligado ao bloco dos cartões, com os totais visíveis por padrão', async () => {
+    renderManager();
+
+    const button = await screen.findByRole('button', { name: 'Ocultar totais' });
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    const controlled = document.getElementById(button.getAttribute('aria-controls') ?? '');
+    expect(controlled).not.toBeNull();
+    expect(within(controlled as HTMLElement).getByText('Total de despesas')).toBeInTheDocument();
+  });
+
+  it('ao clicar, esconde os cartões, vira "Mostrar totais" e mantém o selo', async () => {
+    const user = userEvent.setup();
+    renderManager();
+
+    await user.click(await screen.findByRole('button', { name: 'Ocultar totais' }));
+
+    expect(screen.queryByText('Total de despesas')).not.toBeInTheDocument();
+    expect(screen.queryByText('A pagar')).not.toBeInTheDocument();
+    expect(screen.getByText('Ciclo em andamento')).toBeInTheDocument();
+    const show = screen.getByRole('button', { name: 'Mostrar totais' });
+    expect(show).toHaveAttribute('aria-expanded', 'false');
+    expect(localStorage.getItem(KEY)).toBe('1');
+
+    await user.click(show);
+    expect(screen.getByText('Total de despesas')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ocultar totais' })).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('lembra a escolha ao remontar a tela', async () => {
+    const user = userEvent.setup();
+    const first = renderManager();
+    await user.click(await screen.findByRole('button', { name: 'Ocultar totais' }));
+    first.unmount();
+
+    renderManager();
+    expect(await screen.findByRole('button', { name: 'Mostrar totais' })).toBeInTheDocument();
+    expect(screen.queryByText('Total de despesas')).not.toBeInTheDocument();
+  });
+
+  it('abre com os totais escondidos quando a preferência já está gravada, sem piscar', async () => {
+    localStorage.setItem(KEY, '1');
+    renderManager();
+
+    await screen.findByText('Aluguel');
+    expect(screen.queryByText('Total de despesas')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Mostrar totais' })).toBeInTheDocument();
+  });
+
+  it('com o localStorage bloqueado, a tela abre com os totais visíveis e o botão não quebra', async () => {
+    const user = userEvent.setup();
+    const original = Storage.prototype.getItem;
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(function (this: Storage, key: string) {
+      if (key === KEY) throw new Error('bloqueado');
+      return original.call(this, key);
+    });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key: string) {
+      if (key === KEY) throw new Error('bloqueado');
+    });
+    renderManager();
+
+    expect(await screen.findByText('Total de despesas')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Ocultar totais' }));
+    expect(screen.queryByText('Total de despesas')).not.toBeInTheDocument();
+  });
+
+  it('não mostra o botão enquanto carrega nem no erro', async () => {
+    vi.mocked(axios.get).mockImplementation(() => new Promise(() => {}));
+    const { unmount } = renderManager();
+    expect(screen.queryByRole('button', { name: /totais/ })).not.toBeInTheDocument();
+    unmount();
+
+    vi.mocked(axios.get).mockImplementation((url: string) => {
+      if (url.includes('/api/me')) return Promise.resolve({ data: { id: CURRENT_USER_ID } });
+      return Promise.reject(new Error('falhou'));
+    });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    renderManager();
+    expect(await screen.findByText('Falha ao carregar o resumo do grupo.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /totais/ })).not.toBeInTheDocument();
+  });
+});
