@@ -49,6 +49,7 @@ import { useGroupCycle, cycleStatusChip, SummaryExpense } from '../hooks/useGrou
 import { usePaymentActions } from '../hooks/usePaymentActions';
 import SummarySidePanel from '../components/SummarySidePanel';
 import CycleClosingAlert from '../components/CycleClosingAlert';
+import CycleTotalsCards from '../components/CycleTotalsCards';
 import PaymentProofDialog, { PaymentProofValue } from '../components/PaymentProofDialog';
 import { brandColors } from '../theme/brandColors';
 import DespesasThemeScope from '../theme/DespesasThemeScope';
@@ -622,6 +623,12 @@ const ExpenseManager: React.FC = () => {
             size="small"
           />
         </Box>
+      )}
+
+      {/* Totais do ciclo inteiro: vêm do `summary.totals`, não da lista filtrada, então
+          buscar ou filtrar não os altera (R2). O intervalo de datas já está no seletor. */}
+      {!loading && !error && summary && (
+        <CycleTotalsCards totals={summary.totals} cycle={summary.cycle} showCycleRange={false} />
       )}
 
       {/* Grid principal: listagem à esquerda, saldo por pessoa à direita */}
