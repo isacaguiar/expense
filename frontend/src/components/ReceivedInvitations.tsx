@@ -101,7 +101,7 @@ const ReceivedInvitations: React.FC = () => {
     }
 
     if (action === 'accept') {
-      navigate(`/groups/${invitation.group.id}/summary`);
+      navigate(`/groups/${invitation.group.id}/expenses`);
       return;
     }
 

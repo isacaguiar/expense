@@ -57,7 +57,7 @@ export default function GroupShellLayout() {
     const newGroupId = String(event.target.value);
     const nextPath = groupId
       ? location.pathname.replace(`/groups/${groupId}`, `/groups/${newGroupId}`)
-      : `/groups/${newGroupId}/summary`;
+      : `/groups/${newGroupId}/expenses`;
     navigate(nextPath);
   };
 
