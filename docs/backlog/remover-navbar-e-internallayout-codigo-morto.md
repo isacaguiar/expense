@@ -1,7 +1,7 @@
 # Remover o `Navbar` e o `InternalLayout`, código morto do front
 
 ID: 202
-Origem: TASK-914 da feature `docs/feature/20261218-home-e-despesas-numa-pagina/` (ao trocar o link "Resumo" do `Navbar`)
+Origem: TASK-914 da feature `docs/feature/concluidas/202612/20261218-home-e-despesas-numa-pagina/` (ao trocar o link "Resumo" do `Navbar`)
 Criado em: 2026-12-18
 Prioridade: BAIXA
 Status: Aberto
