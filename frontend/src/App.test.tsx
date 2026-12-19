@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import axios from 'axios';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
@@ -30,6 +30,20 @@ describe('App routing', () => {
       }
       if (url.includes('/api/me/spending')) return Promise.reject(new Error('sem rede no teste'));
       if (url.includes('/api/me')) return Promise.resolve({ data: { id: 1, name: 'QA', email: 'qa@example.com' } });
+      // A Despesas de um grupo (destino do redirecionamento de /groups/:id/summary) renderiza de verdade;
+      // sem isto `/api/groups` abaixo responderia `[]` também para o resumo e o ciclo.
+      if (url.includes('/expenses/focus-cycle')) return Promise.resolve({ data: { cycles_ago: 0 } });
+      if (url.includes('/expenses/summary')) {
+        return Promise.resolve({
+          data: {
+            cycle: { start: '2026-08-01', end: '2026-08-31', closes_at: '2026-09-05', status: 'open', settled: false },
+            totals: { total: 0, paid: 0, pending: 0 },
+            expenses: [],
+            balances: [],
+            settlements: [],
+          },
+        });
+      }
       if (url.includes('/api/groups')) return Promise.resolve({ data: [] });
       return Promise.reject(new Error(`unexpected GET ${url}`));
     });
@@ -82,6 +96,68 @@ describe('App routing', () => {
 
       // Com `replace` o histórico fica ['/origem', '/painel'] e voltar chega em '/origem'. Se empilhasse,
       // voltar cairia de novo na rota antiga, que redireciona outra vez para '/painel': o usuário ficaria preso.
+      await user.click(screen.getByRole('button', { name: 'voltar-no-historico' }));
+
+      expect(await screen.findByText('404: Página não encontrada')).toBeInTheDocument();
+      expect(screen.getByTestId('pathname')).toHaveTextContent(/^\/origem$/);
+    }
+  );
+
+  // A Home do grupo foi absorvida pela Despesas (feature 20261218-home-e-despesas-numa-pagina):
+  // `/groups/:id/summary` e `/summary` só sobrevivem como redirecionamento, por causa de link salvo,
+  // e-mail e favorito.
+  it.each(['7', '9'])('redirects /groups/%s/summary to the Despesas of the same group', async groupId => {
+    render(
+      <MemoryRouter initialEntries={[`/groups/${groupId}/summary`]}>
+        <App />
+        <LocationProbe />
+      </MemoryRouter>
+    );
+
+    await waitFor(() =>
+      expect(screen.getByTestId('pathname')).toHaveTextContent(new RegExp(`^/groups/${groupId}/expenses$`))
+    );
+  });
+
+  it('redirects /summary to /expenses, which then opens the Despesas of the most active group', async () => {
+    render(
+      <MemoryRouter initialEntries={['/summary']}>
+        <App />
+        <LocationProbe />
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText('Você ainda não participa de nenhum grupo.')).toBeInTheDocument();
+    expect(screen.getByTestId('pathname')).toHaveTextContent(/^\/expenses$/);
+  });
+
+  it.each(['/groups/7/summary', '/summary'])('keeps %s private: without a token it goes to the login page', async oldPath => {
+    localStorage.removeItem('accessToken');
+
+    render(
+      <MemoryRouter initialEntries={[oldPath]}>
+        <App />
+        <LocationProbe />
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByLabelText(/E-mail/i)).toBeInTheDocument();
+    expect(screen.getByTestId('pathname')).toHaveTextContent(/^\/$/);
+  });
+
+  it.each(['/groups/7/summary', '/summary'])(
+    'replaces %s in the history, so "back" returns to the page before and does not bounce into the redirect',
+    async oldPath => {
+      const user = userEvent.setup();
+      render(
+        <MemoryRouter initialEntries={['/origem', oldPath]} initialIndex={1}>
+          <App />
+          <LocationProbe />
+        </MemoryRouter>
+      );
+      await waitFor(() => expect(screen.getByTestId('pathname')).toHaveTextContent(/expenses$/));
+      await screen.findByRole('button', { name: 'voltar-no-historico' });
+
       await user.click(screen.getByRole('button', { name: 'voltar-no-historico' }));
 
       expect(await screen.findByText('404: Página não encontrada')).toBeInTheDocument();
