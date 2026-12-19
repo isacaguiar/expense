@@ -4,7 +4,7 @@
 
 Versão: 1.0 · Criado em: 20261218
 
-**Status: proposta, aguardando aprovação.** Nada foi implementado. Estas tasks assumem o `specify.md` v1.1 e o `plan.md` v1.0, ambos aprovados por ele em 2026-12-18.
+**Status: aprovado por ele em 2026-12-18; TASK-907 a 919 concluídas e commitadas só localmente; a TASK-920 (fechamento) em andamento.** Estas tasks assumem o `specify.md` v1.1 e o `plan.md` v1.0, ambos aprovados por ele em 2026-12-18.
 
 Escopo: só `frontend/` e documentação. Nenhuma task toca `backend/`, migration, contrato da API ou `00-constitution.md`.
 

@@ -8,7 +8,12 @@ Versão: 1.0 · Criado em: 20261218
 
 ## 1. Desvios do fluxo padrão (se houver)
 
-<Deixe vazio/apague esta seção se a feature segue `04-implementation.md` sem exceção.>
+A feature segue `04-implementation.md`. Desvios (cada um com o porquê na linha da task):
+
+- **TASK-914:** o `Navbar` já tinha "Despesas" → `/expenses`; em vez de renomear "Resumo" (plan §4/D5, que duplicaria o item), o botão "Resumo" foi removido. O `Navbar` é código morto e virou o item de backlog 202, sem ser removido aqui.
+- **TASK-912:** o alvo `/groups/<novo>/expenses` em `GroupShellLayout.tsx` (troca de grupo fora de um grupo) foi trocado sem teste nem mutação, porque o ramo é inalcançável pela interface (o seletor só aparece dentro de um grupo).
+- **TASK-919 antes da 920:** o manual vem antes do fechamento (plan §9 o punha depois), para entrar no PR único. Cortável a pedido dele.
+- **TASK-916:** os testes migrados são de caracterização (comportamento já existente), por isso sem RED; a prova é a mutação.
 
 ## 2. Log de implementação
 
