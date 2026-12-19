@@ -2825,6 +2825,50 @@ describe('ExpenseManager - aba Saldo com o usuário logado primeiro', () => {
   });
 });
 
+describe('ExpenseManager - painel lateral sem chamadas extras (migrado da Home)', () => {
+  beforeEach(() => {
+    vi.mocked(axios.get).mockReset();
+  });
+
+  const balances = [
+    { user_id: 501, name: 'Bia', balance: 100 },
+    { user_id: 500, name: 'Isac', balance: -100 },
+  ];
+
+  it('pede /api/me uma única vez para pôr o usuário logado em primeiro no Saldo', async () => {
+    mockGetResponses([], {}, { balances });
+
+    render(
+      <MemoryRouter>
+        <ExpenseManager />
+      </MemoryRouter>
+    );
+
+    await screen.findByText(/R\$ 100,00 a receber/);
+    await waitFor(() => expect(screen.getAllByText(/^(Bia|Isac)$/).map(el => el.textContent)).toEqual(['Isac', 'Bia']));
+    expect(vi.mocked(axios.get).mock.calls.filter(([url]) => String(url).includes('/api/me'))).toHaveLength(1);
+  });
+
+  it('não faz nova chamada à API ao alternar entre as abas Saldo e À pagar', async () => {
+    const user = userEvent.setup();
+    mockGetResponses([], {}, { balances });
+
+    render(
+      <MemoryRouter>
+        <ExpenseManager />
+      </MemoryRouter>
+    );
+
+    await screen.findByText(/R\$ 100,00 a receber/);
+    const callsBefore = vi.mocked(axios.get).mock.calls.length;
+
+    await user.click(screen.getByRole('tab', { name: 'À pagar' }));
+    await user.click(screen.getByRole('tab', { name: 'Saldo' }));
+
+    expect(vi.mocked(axios.get).mock.calls.length).toBe(callsBefore);
+  });
+});
+
 describe('ExpenseManager - selo de status do ciclo (Home unificada)', () => {
   beforeEach(() => {
     navigateMock.mockClear();
