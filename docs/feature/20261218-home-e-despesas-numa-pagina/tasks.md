@@ -27,7 +27,7 @@ Escopo: só `frontend/` e documentação. Nenhuma task toca `backend/`, migratio
 | TASK-910 | Mostrar na Despesas os cartões de totais do ciclo, sem a data repetida | frontend | plan.md §1 | nenhum | Concluída |
 | TASK-911 | Criar o botão "Ocultar totais" / "Mostrar totais" na Despesas, com a escolha guardada | frontend | plan.md §2 | nenhum | Concluída |
 | TASK-912 | Apontar a notificação, o convite aceito e a troca de grupo para a Despesas | frontend | plan.md §4 | nenhum | Concluída |
-| TASK-913 | Tirar o item "Home" do menu do grupo e do menu fora do grupo | frontend | plan.md §4 | nenhum | Pendente |
+| TASK-913 | Tirar o item "Home" do menu do grupo e do menu fora do grupo | frontend | plan.md §4 | nenhum | Concluída |
 | TASK-914 | Apontar o link "Resumo" do `Navbar` para a Despesas | frontend | plan.md §4 | nenhum | Pendente |
 | TASK-915 | Redirecionar `/groups/:id/summary` e `/summary` para a Despesas | frontend | plan.md §3 | nenhum | Pendente |
 | TASK-916 | Remover `GroupSummary`, `SummaryEntry` e `CycleDetailPanel`, migrando os testes que ainda valem | frontend | plan.md §3, §6 | nenhum | Pendente |

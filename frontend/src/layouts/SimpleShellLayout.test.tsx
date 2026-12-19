@@ -56,7 +56,7 @@ describe('SimpleShellLayout', () => {
     await screen.findByText('Conteúdo Painel');
 
     expect(screen.getByRole('navigation')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Home/ })).toHaveAttribute('href', '/summary');
+    expect(screen.queryByRole('link', { name: /Home/ })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Despesas/ })).toHaveAttribute('href', '/expenses');
     expect(screen.getByRole('link', { name: /Pagamentos/ })).toHaveAttribute('href', '/payments');
     expect(screen.getByRole('link', { name: /Participantes/ })).toHaveAttribute('href', '/members');
