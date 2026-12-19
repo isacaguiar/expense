@@ -9,7 +9,7 @@ Esta pasta existe porque, até 2026-10-22, o HTML que gerava o PDF **não estava
 | Arquivo | O que é |
 |---|---|
 | `manual.html` | A fonte do PDF: um HTML único, com o CSS embutido e as imagens por caminho relativo (`images/...`). |
-| `images/` | As 7 capturas de tela do manual, em JPEG (`01-login`, `02-meus-grupos`, `03-resumo`, `05-despesas`, `06-nova-despesa`, `07-pagamentos`, `08-relatorios`). |
+| `images/` | As capturas de tela do manual, em JPEG (`01-login`, `02-meus-grupos`, `05-despesas`, `06-nova-despesa`, `07-pagamentos`, `08-relatorios`). A `03-resumo` mostra a antiga Home do grupo, que deixou de existir (feature `20261218-home-e-despesas-numa-pagina`): ficou no repositório, mas não aparece mais no texto; a `05-despesas` ainda é a de antes dos totais no alto e pede captura nova. |
 | `gerar-pdf.ps1` | Gera o PDF com o Chrome (ou o Edge) em modo headless. |
 | `README.md` | Este arquivo. |
 
