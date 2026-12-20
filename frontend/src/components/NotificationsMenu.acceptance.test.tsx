@@ -39,7 +39,7 @@ describe('NotificationsMenu: avisos de quem paga se declara e do aceite do credo
     ['payment_responsible_self_declared', { actorName: 'Maria' }, 'Maria agora paga por você no grupo "Casa"'],
     ['settlement_refused', { actorName: 'Ana', debtorName: 'João', amount: '100.00' }, /Ana recusou o comprovante de João de R\$\s?100,00/],
     ['settlement_accepted', { actorName: 'Ana', amount: '100.00' }, /Ana aceitou o comprovante de R\$\s?100,00/]
-  ])('%s shows its text and a click opens the group summary', async (type, data, text) => {
+  ])('%s shows its text and a click opens the group Despesas', async (type, data, text) => {
     vi.mocked(axios.get).mockResolvedValue({ data: { data: [item(4, type, data)] } });
     render(
       <MemoryRouter>
@@ -50,6 +50,6 @@ describe('NotificationsMenu: avisos de quem paga se declara e do aceite do credo
     await userEvent.click(await screen.findByText(text));
 
     expect(axios.post).toHaveBeenCalledWith(expect.stringContaining('/api/notifications/read'), { id: 4 }, expect.anything());
-    expect(navigateMock).toHaveBeenCalledWith('/groups/7/summary');
+    expect(navigateMock).toHaveBeenCalledWith('/groups/7/expenses');
   });
 });

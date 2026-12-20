@@ -2824,3 +2824,391 @@ describe('ExpenseManager - aba Saldo com o usuário logado primeiro', () => {
     );
   });
 });
+
+describe('ExpenseManager - painel lateral sem chamadas extras (migrado da Home)', () => {
+  beforeEach(() => {
+    vi.mocked(axios.get).mockReset();
+  });
+
+  const balances = [
+    { user_id: 501, name: 'Bia', balance: 100 },
+    { user_id: 500, name: 'Isac', balance: -100 },
+  ];
+
+  it('pede /api/me uma única vez para pôr o usuário logado em primeiro no Saldo', async () => {
+    mockGetResponses([], {}, { balances });
+
+    render(
+      <MemoryRouter>
+        <ExpenseManager />
+      </MemoryRouter>
+    );
+
+    await screen.findByText(/R\$ 100,00 a receber/);
+    await waitFor(() => expect(screen.getAllByText(/^(Bia|Isac)$/).map(el => el.textContent)).toEqual(['Isac', 'Bia']));
+    expect(vi.mocked(axios.get).mock.calls.filter(([url]) => String(url).includes('/api/me'))).toHaveLength(1);
+  });
+
+  it('não faz nova chamada à API ao alternar entre as abas Saldo e À pagar', async () => {
+    const user = userEvent.setup();
+    mockGetResponses([], {}, { balances });
+
+    render(
+      <MemoryRouter>
+        <ExpenseManager />
+      </MemoryRouter>
+    );
+
+    await screen.findByText(/R\$ 100,00 a receber/);
+    const callsBefore = vi.mocked(axios.get).mock.calls.length;
+
+    await user.click(screen.getByRole('tab', { name: 'À pagar' }));
+    await user.click(screen.getByRole('tab', { name: 'Saldo' }));
+
+    expect(vi.mocked(axios.get).mock.calls.length).toBe(callsBefore);
+  });
+});
+
+describe('ExpenseManager - selo de status do ciclo (Home unificada)', () => {
+  beforeEach(() => {
+    navigateMock.mockClear();
+    vi.mocked(axios.get).mockReset();
+  });
+
+  const renderManager = () =>
+    render(
+      <MemoryRouter>
+        <ExpenseManager />
+      </MemoryRouter>
+    );
+
+  it.each([
+    ['open', 'Ciclo em andamento'],
+    ['closed_manually', 'Fechado (revisável)'],
+    ['closed', 'Ciclo fechado'],
+  ])('mostra o selo "%s" do ciclo exibido com o rótulo "%s"', async (status, label) => {
+    mockGetResponses([], { status });
+    renderManager();
+
+    expect(await screen.findByText(label)).toBeInTheDocument();
+  });
+
+  it('põe o selo depois do seletor de ciclo e antes dos filtros', async () => {
+    mockGetResponses([], { status: 'open' });
+    renderManager();
+
+    const chip = await screen.findByText('Ciclo em andamento');
+    const nextCycle = screen.getByRole('button', { name: 'Próxima competência' });
+    const search = screen.getByRole('textbox', { name: /buscar/i });
+    expect(nextCycle.compareDocumentPosition(chip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(chip.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('atualiza o selo ao trocar de ciclo pelas setas', async () => {
+    const user = userEvent.setup();
+    vi.mocked(axios.get).mockImplementation((url: string, config?: { params?: { cycles_ago?: number } }) => {
+      if (url.includes('/expenses/summary')) {
+        const previous = config?.params?.cycles_ago === 1;
+        return Promise.resolve({ data: summaryResponse([], { status: previous ? 'closed' : 'open' }) });
+      }
+      if (url.includes('/api/me')) return Promise.resolve({ data: { id: CURRENT_USER_ID } });
+      return Promise.reject(new Error(`unexpected GET ${url}`));
+    });
+    renderManager();
+
+    expect(await screen.findByText('Ciclo em andamento')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Competência anterior' }));
+    expect(await screen.findByText('Ciclo fechado')).toBeInTheDocument();
+    expect(screen.queryByText('Ciclo em andamento')).not.toBeInTheDocument();
+  });
+
+  it('esconde o selo enquanto o ciclo vizinho carrega, mesmo com o resumo anterior em memória', async () => {
+    const user = userEvent.setup();
+    vi.mocked(axios.get).mockImplementation((url: string, config?: { params?: { cycles_ago?: number } }) => {
+      if (url.includes('/expenses/summary')) {
+        if (config?.params?.cycles_ago === 1) return new Promise(() => {});
+        return Promise.resolve({ data: summaryResponse([], { status: 'open' }) });
+      }
+      if (url.includes('/api/me')) return Promise.resolve({ data: { id: CURRENT_USER_ID } });
+      return Promise.reject(new Error(`unexpected GET ${url}`));
+    });
+    renderManager();
+
+    expect(await screen.findByText('Ciclo em andamento')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Competência anterior' }));
+    await waitFor(() => expect(screen.queryByText('Ciclo em andamento')).not.toBeInTheDocument());
+  });
+
+  it('não mostra o selo no erro de carregamento', async () => {
+    vi.mocked(axios.get).mockImplementation((url: string) => {
+      if (url.includes('/api/me')) return Promise.resolve({ data: { id: CURRENT_USER_ID } });
+      return Promise.reject(new Error('falhou'));
+    });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    renderManager();
+
+    expect(await screen.findByText('Falha ao carregar o resumo do grupo.')).toBeInTheDocument();
+    expect(screen.queryByText('Ciclo em andamento')).not.toBeInTheDocument();
+  });
+
+  it('não mostra o selo enquanto carrega', () => {
+    vi.mocked(axios.get).mockImplementation(() => new Promise(() => {}));
+    renderManager();
+
+    expect(screen.queryByText('Ciclo em andamento')).not.toBeInTheDocument();
+  });
+});
+
+describe('ExpenseManager - cartões de totais do ciclo (Home unificada)', () => {
+  beforeEach(() => {
+    navigateMock.mockClear();
+    vi.mocked(axios.get).mockReset();
+  });
+
+  const renderManager = () =>
+    render(
+      <MemoryRouter>
+        <ExpenseManager />
+      </MemoryRouter>
+    );
+
+  // Cartão dos totais (o que tem o valor em destaque), não um selo ou botão de mesmo texto.
+  const totalsCard = (label: string): HTMLElement => {
+    const card = screen
+      .getAllByText(label)
+      .map(el => el.closest('.MuiCard-root'))
+      .find(c => c instanceof HTMLElement && c.querySelector('.MuiTypography-h5'));
+    if (!(card instanceof HTMLElement)) throw new Error(`Cartão "${label}" não encontrado`);
+    return card;
+  };
+
+  const fixtures: SummaryExpenseFixture[] = [
+    { id: 1, description: 'Aluguel', value: 1200, date: '2026-08-01', payerName: 'Isac', isFixed: true, expenseType: 'FIXED' },
+    { id: 2, description: 'Mercado', value: 150, date: '2026-08-05', payerName: 'João', isFixed: false },
+  ];
+  const totals = { total: 1350, paid: 1200, pending: 150 };
+
+  it('mostra Total, Pago e A pagar do ciclo, com valor e % do total', async () => {
+    mockGetResponses(fixtures, {}, { totals });
+    renderManager();
+
+    await screen.findByText('Aluguel');
+    expect(within(totalsCard('Total de despesas')).getByText('R$ 1.350,00')).toBeInTheDocument();
+    expect(within(totalsCard('Pago')).getByText('R$ 1.200,00')).toBeInTheDocument();
+    expect(within(totalsCard('Pago')).getByText('89% do total')).toBeInTheDocument();
+    expect(within(totalsCard('A pagar')).getByText('R$ 150,00')).toBeInTheDocument();
+    expect(within(totalsCard('A pagar')).getByText('11% do total')).toBeInTheDocument();
+  });
+
+  it('não repete o intervalo de datas no cartão Total (o seletor de ciclo já o mostra)', async () => {
+    mockGetResponses(fixtures, {}, { totals });
+    renderManager();
+
+    await screen.findByText('Aluguel');
+    expect(within(totalsCard('Total de despesas')).queryByText(/de ago\.?\s*–/i)).not.toBeInTheDocument();
+    expect(within(totalsCard('Total de despesas')).queryByText(/–/)).not.toBeInTheDocument();
+  });
+
+  it('põe os cartões depois do selo e antes dos filtros', async () => {
+    mockGetResponses(fixtures, {}, { totals });
+    renderManager();
+
+    await screen.findByText('Aluguel');
+    const chip = screen.getByText('Ciclo em andamento');
+    const total = screen.getByText('Total de despesas');
+    const search = screen.getByLabelText('Buscar despesa');
+    expect(chip.compareDocumentPosition(total) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(total.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('atualiza os valores ao trocar de ciclo pelas setas', async () => {
+    const user = userEvent.setup();
+    vi.mocked(axios.get).mockImplementation((url: string, config?: { params?: { cycles_ago?: number } }) => {
+      if (url.includes('/expenses/summary')) {
+        const previous = config?.params?.cycles_ago === 1;
+        return Promise.resolve({
+          data: summaryResponse(fixtures, {}, { totals: previous ? { total: 500, paid: 500, pending: 0 } : totals }),
+        });
+      }
+      if (url.includes('/api/me')) return Promise.resolve({ data: { id: CURRENT_USER_ID } });
+      return Promise.reject(new Error(`unexpected GET ${url}`));
+    });
+    renderManager();
+
+    await screen.findByText('Aluguel');
+    expect(within(totalsCard('Total de despesas')).getByText('R$ 1.350,00')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Competência anterior' }));
+    await waitFor(() => expect(within(totalsCard('Total de despesas')).getByText('R$ 500,00')).toBeInTheDocument());
+    expect(within(totalsCard('Pago')).getByText('R$ 500,00')).toBeInTheDocument();
+    expect(within(totalsCard('A pagar')).getByText('R$ 0,00')).toBeInTheDocument();
+  });
+
+  it('não muda nenhum dos três valores ao buscar nem ao aplicar cada filtro (R2)', async () => {
+    const user = userEvent.setup();
+    mockGetResponses(fixtures, {}, { totals });
+    renderManager();
+
+    await screen.findByText('Aluguel');
+    const snapshot = () =>
+      ['Total de despesas', 'Pago', 'A pagar'].map(label => totalsCard(label).textContent);
+    const before = snapshot();
+    expect(before.every(text => text && text.length > 0)).toBe(true);
+
+    await user.type(screen.getByLabelText('Buscar despesa'), 'merc');
+    expect(screen.queryByText('Aluguel')).not.toBeInTheDocument();
+    expect(snapshot()).toEqual(before);
+
+    await user.clear(screen.getByLabelText('Buscar despesa'));
+    await user.click(screen.getByRole('button', { name: 'Fixas' }));
+    expect(screen.queryByText('Mercado')).not.toBeInTheDocument();
+    expect(snapshot()).toEqual(before);
+
+    await user.click(screen.getByRole('button', { name: 'Todas', pressed: false }));
+    await user.click(screen.getByRole('button', { name: 'Pendentes' }));
+    expect(snapshot()).toEqual(before);
+
+    await user.click(screen.getByRole('button', { name: 'Pagas' }));
+    expect(snapshot()).toEqual(before);
+  });
+
+  it('esconde os cartões enquanto o ciclo vizinho carrega, mesmo com o resumo anterior em memória', async () => {
+    const user = userEvent.setup();
+    vi.mocked(axios.get).mockImplementation((url: string, config?: { params?: { cycles_ago?: number } }) => {
+      if (url.includes('/expenses/summary')) {
+        if (config?.params?.cycles_ago === 1) return new Promise(() => {});
+        return Promise.resolve({ data: summaryResponse(fixtures, {}, { totals }) });
+      }
+      if (url.includes('/api/me')) return Promise.resolve({ data: { id: CURRENT_USER_ID } });
+      return Promise.reject(new Error(`unexpected GET ${url}`));
+    });
+    renderManager();
+
+    await screen.findByText('Aluguel');
+    expect(screen.getByText('Total de despesas')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Competência anterior' }));
+    await waitFor(() => expect(screen.queryByText('Total de despesas')).not.toBeInTheDocument());
+  });
+
+  it('não mostra os cartões enquanto carrega nem no erro', async () => {
+    vi.mocked(axios.get).mockImplementation(() => new Promise(() => {}));
+    const { unmount } = renderManager();
+    expect(screen.queryByText('Total de despesas')).not.toBeInTheDocument();
+    unmount();
+
+    vi.mocked(axios.get).mockImplementation((url: string) => {
+      if (url.includes('/api/me')) return Promise.resolve({ data: { id: CURRENT_USER_ID } });
+      return Promise.reject(new Error('falhou'));
+    });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    renderManager();
+    expect(await screen.findByText('Falha ao carregar o resumo do grupo.')).toBeInTheDocument();
+    expect(screen.queryByText('Total de despesas')).not.toBeInTheDocument();
+  });
+});
+
+describe('ExpenseManager - ocultar e mostrar os totais (Home unificada)', () => {
+  const KEY = 'expense.despesas.totalsHidden';
+  const fixtures: SummaryExpenseFixture[] = [
+    { id: 1, description: 'Aluguel', value: 1200, date: '2026-08-01', payerName: 'Isac', isFixed: true, expenseType: 'FIXED' },
+  ];
+
+  beforeEach(() => {
+    navigateMock.mockClear();
+    vi.mocked(axios.get).mockReset();
+    localStorage.removeItem(KEY);
+    mockGetResponses(fixtures, {}, { totals: { total: 1200, paid: 0, pending: 1200 } });
+  });
+
+  afterEach(() => {
+    localStorage.removeItem(KEY);
+    vi.restoreAllMocks();
+  });
+
+  const renderManager = () =>
+    render(
+      <MemoryRouter>
+        <ExpenseManager />
+      </MemoryRouter>
+    );
+
+  it('mostra o botão "Ocultar totais" ligado ao bloco dos cartões, com os totais visíveis por padrão', async () => {
+    renderManager();
+
+    const button = await screen.findByRole('button', { name: 'Ocultar totais' });
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    const controlled = document.getElementById(button.getAttribute('aria-controls') ?? '');
+    expect(controlled).not.toBeNull();
+    expect(within(controlled as HTMLElement).getByText('Total de despesas')).toBeInTheDocument();
+  });
+
+  it('ao clicar, esconde os cartões, vira "Mostrar totais" e mantém o selo', async () => {
+    const user = userEvent.setup();
+    renderManager();
+
+    await user.click(await screen.findByRole('button', { name: 'Ocultar totais' }));
+
+    expect(screen.queryByText('Total de despesas')).not.toBeInTheDocument();
+    expect(screen.queryByText('A pagar')).not.toBeInTheDocument();
+    expect(screen.getByText('Ciclo em andamento')).toBeInTheDocument();
+    const show = screen.getByRole('button', { name: 'Mostrar totais' });
+    expect(show).toHaveAttribute('aria-expanded', 'false');
+    expect(localStorage.getItem(KEY)).toBe('1');
+
+    await user.click(show);
+    expect(screen.getByText('Total de despesas')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ocultar totais' })).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('lembra a escolha ao remontar a tela', async () => {
+    const user = userEvent.setup();
+    const first = renderManager();
+    await user.click(await screen.findByRole('button', { name: 'Ocultar totais' }));
+    first.unmount();
+
+    renderManager();
+    expect(await screen.findByRole('button', { name: 'Mostrar totais' })).toBeInTheDocument();
+    expect(screen.queryByText('Total de despesas')).not.toBeInTheDocument();
+  });
+
+  it('abre com os totais escondidos quando a preferência já está gravada, sem piscar', async () => {
+    localStorage.setItem(KEY, '1');
+    renderManager();
+
+    await screen.findByText('Aluguel');
+    expect(screen.queryByText('Total de despesas')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Mostrar totais' })).toBeInTheDocument();
+  });
+
+  it('com o localStorage bloqueado, a tela abre com os totais visíveis e o botão não quebra', async () => {
+    const user = userEvent.setup();
+    const original = Storage.prototype.getItem;
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(function (this: Storage, key: string) {
+      if (key === KEY) throw new Error('bloqueado');
+      return original.call(this, key);
+    });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key: string) {
+      if (key === KEY) throw new Error('bloqueado');
+    });
+    renderManager();
+
+    expect(await screen.findByText('Total de despesas')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Ocultar totais' }));
+    expect(screen.queryByText('Total de despesas')).not.toBeInTheDocument();
+  });
+
+  it('não mostra o botão enquanto carrega nem no erro', async () => {
+    vi.mocked(axios.get).mockImplementation(() => new Promise(() => {}));
+    const { unmount } = renderManager();
+    expect(screen.queryByRole('button', { name: /totais/ })).not.toBeInTheDocument();
+    unmount();
+
+    vi.mocked(axios.get).mockImplementation((url: string) => {
+      if (url.includes('/api/me')) return Promise.resolve({ data: { id: CURRENT_USER_ID } });
+      return Promise.reject(new Error('falhou'));
+    });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    renderManager();
+    expect(await screen.findByText('Falha ao carregar o resumo do grupo.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /totais/ })).not.toBeInTheDocument();
+  });
+});

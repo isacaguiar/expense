@@ -1,6 +1,5 @@
 import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalanceWalletOutlined';
 import DashboardOutlinedIcon from '@mui/icons-material/DashboardOutlined';
-import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined';
 import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 import AssessmentOutlinedIcon from '@mui/icons-material/AssessmentOutlined';
 import PeopleOutlineOutlinedIcon from '@mui/icons-material/PeopleOutlineOutlined';
@@ -16,7 +15,6 @@ export function simpleNavItems(navigate: NavigateFunction): GroupNavItem[] {
   return [
     { label: 'Painel', icon: DashboardOutlinedIcon, to: '/painel' },
     { label: 'Meus gastos', icon: AccountBalanceWalletOutlinedIcon, to: '/meus-gastos' },
-    { label: 'Home', icon: HomeOutlinedIcon, to: '/summary' },
     { label: 'Despesas', icon: ReceiptLongOutlinedIcon, to: '/expenses' },
     { label: 'Pagamentos', icon: PaymentsOutlinedIcon, to: '/payments' },
     { label: 'Participantes', icon: PeopleOutlineOutlinedIcon, to: '/members' },

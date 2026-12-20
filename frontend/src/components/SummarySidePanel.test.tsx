@@ -70,3 +70,35 @@ describe('SummarySidePanel - aba À pagar', () => {
     ]);
   });
 });
+
+// Migrados de `GroupSummary.test.tsx` e `CycleDetailPanel.test.tsx`, removidos com a Home
+// (feature 20261218-home-e-despesas-numa-pagina, TASK-916): o painel segue em uso na Despesas.
+describe('SummarySidePanel - abas e selo de volatilidade', () => {
+  it('abre na aba "Saldo"', () => {
+    render(<SummarySidePanel balances={balances} settlements={settlements} cycleStatus="open" currentUserId={3} />);
+
+    expect(screen.getByRole('tab', { name: 'Saldo' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'À pagar' })).toHaveAttribute('aria-selected', 'false');
+  });
+
+  it('mostra o estado vazio na aba "À pagar" quando não há acertos', async () => {
+    const user = userEvent.setup();
+    render(<SummarySidePanel balances={balances} settlements={[]} cycleStatus="open" currentUserId={3} />);
+
+    await user.click(screen.getByRole('tab', { name: 'À pagar' }));
+
+    expect(screen.getByText('Nenhuma pendência entre os membros neste ciclo.')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['closed', 'Definitivo'],
+    ['closed_manually', 'Definitivo'],
+    ['open', 'Prévia'],
+    ['future', 'Prévia'],
+  ] as const)('com o ciclo %s mostra o selo "%s"', (status, badgeLabel) => {
+    render(<SummarySidePanel balances={balances} settlements={settlements} cycleStatus={status} currentUserId={3} />);
+
+    expect(screen.getByText(badgeLabel)).toBeInTheDocument();
+    expect(screen.queryByText(badgeLabel === 'Definitivo' ? 'Prévia' : 'Definitivo')).not.toBeInTheDocument();
+  });
+});

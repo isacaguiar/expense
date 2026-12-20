@@ -116,7 +116,8 @@ const formatMoney = (value: number): string =>
  * America/Sao_Paulo, cai no dia anterior ao formatar — é o bug do item de
  * backlog 013, que a TASK-133 já tirou dos outros arquivos que formatam data
  * (ExpenseManager, GroupSummary, GroupReports, CycleDetailPanel, Payments,
- * CycleClosingAlert, e o GroupGrossDebtsPanel, depois removido). Esta tela tinha ficado
+ * CycleClosingAlert e o GroupGrossDebtsPanel; GroupSummary, CycleDetailPanel e o
+ * GroupGrossDebtsPanel foram removidos depois). Esta tela tinha ficado
  * de fora.
  *
  * Cortar em 10 caracteres monta a data a partir das partes, no fuso local, e

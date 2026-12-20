@@ -103,7 +103,7 @@ const NotificationsMenu: React.FC<NotificationsMenuProps> = ({ anchorEl, open, o
     } else {
       const groupId = item.data?.groupId ?? item.group_id;
       if (groupId != null) {
-        navigate(`/groups/${groupId}/summary`);
+        navigate(`/groups/${groupId}/expenses`);
       }
     }
     onClose();

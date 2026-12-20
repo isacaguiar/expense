@@ -107,7 +107,7 @@ describe('NotificationsMenu', () => {
       { id: 1 },
       expect.anything()
     );
-    expect(navigateMock).toHaveBeenCalledWith('/groups/7/summary');
+    expect(navigateMock).toHaveBeenCalledWith('/groups/7/expenses');
     expect(onClose).toHaveBeenCalled();
     expect(onRead).toHaveBeenCalled();
   });
@@ -171,11 +171,11 @@ describe('NotificationsMenu', () => {
     await userEvent.click(await screen.findByText('Ana convidou você para o grupo "Casa"'));
 
     expect(navigateMock).toHaveBeenCalledWith('/painel');
-    expect(navigateMock).not.toHaveBeenCalledWith('/groups/7/summary');
+    expect(navigateMock).not.toHaveBeenCalledWith('/groups/7/expenses');
   });
 
   // Quem convidou é membro e pode abrir o grupo: o aviso de aceite leva `groupId`.
-  it('lists an acceptance notice and, on click, goes to the group summary', async () => {
+  it('lists an acceptance notice and, on click, goes to the group Despesas', async () => {
     vi.mocked(axios.get).mockResolvedValue({
       data: {
         data: [
@@ -197,7 +197,7 @@ describe('NotificationsMenu', () => {
       { id: 10 },
       expect.anything()
     );
-    expect(navigateMock).toHaveBeenCalledWith('/groups/7/summary');
+    expect(navigateMock).toHaveBeenCalledWith('/groups/7/expenses');
     expect(onClose).toHaveBeenCalled();
   });
 
