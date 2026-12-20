@@ -19,7 +19,7 @@ Escopo: só `frontend/` (remoção de 3 arquivos) e documentação do backlog. N
 
 | ID | Título | Tipo | Plan ref | Gate humano | Status |
 |---|---|---|---|---|---|
-| TASK-921 | Apagar `Navbar.tsx`, `Navbar.test.tsx` e `InternalLayout.tsx` | frontend | plan.md §1, §2 | nenhum | Pendente |
+| TASK-921 | Apagar `Navbar.tsx`, `Navbar.test.tsx` e `InternalLayout.tsx` | frontend | plan.md §1, §2 | nenhum | Concluída |
 | TASK-922 | Fechar o item 202 do backlog e anotar no item 089 que os pontos 2 e 3 foram resolvidos | doc | plan.md §3 | nenhum | Pendente |
 | TASK-923 | Fechar a feature: `pr-readiness-checker`, validação local dele e PR único | frontend | plan.md §1, §4 | antes do merge (validação local dele; o merge é dele) | Pendente |
 
