@@ -23,6 +23,6 @@ Tipo sugerido: frontend
 Concluído em: 2026-12-20
 Feature: docs/feature/20261220-remover-navbar-e-internallayout/   (migra para `docs/feature/concluidas/202612/` quando o PR mergear em `dev`, ADR-009)
 Tasks: TASK-921, TASK-922, TASK-923
-PRs: PR único da feature contra `dev` (número a preencher ao abrir, na TASK-923)
+PRs: https://github.com/isacaguiar/expense/pull/514
 
 Nota: apagados `Navbar.tsx`, `Navbar.test.tsx` e `InternalLayout.tsx`; o `grep` voltou vazio, `tsc` e `build` limpos, suíte em 135 arquivos e 1933 testes. Os pontos 2 e 3 do item 089 eram os mesmos dois arquivos.
