@@ -4,7 +4,7 @@
 
 Versão: 1.0 · Criado em: 20261220
 
-**Status: aprovado por ele em 2026-12-20; TASK-921 em execução.** Estas tasks assumem o `specify.md` v1.0 e o `plan.md` v1.0, ambos aprovados por ele em 2026-12-20 (D1: opção A).
+**Status: aprovado por ele em 2026-12-20; TASK-921, 922 e 923 concluídas (aguardando push e PR único, com o OK dele).** Estas tasks assumem o `specify.md` v1.0 e o `plan.md` v1.0, ambos aprovados por ele em 2026-12-20 (D1: opção A).
 
 Escopo: só `frontend/` (remoção de 3 arquivos) e documentação do backlog. Nenhuma task toca `backend/`, migration, contrato da API, `App.tsx` ou `00-constitution.md`.
 
@@ -21,7 +21,7 @@ Escopo: só `frontend/` (remoção de 3 arquivos) e documentação do backlog. N
 |---|---|---|---|---|---|
 | TASK-921 | Apagar `Navbar.tsx`, `Navbar.test.tsx` e `InternalLayout.tsx` | frontend | plan.md §1, §2 | nenhum | Concluída |
 | TASK-922 | Fechar o item 202 do backlog e anotar no item 089 que os pontos 2 e 3 foram resolvidos | doc | plan.md §3 | nenhum | Concluída (critério 5 pendente: ver implementation.md) |
-| TASK-923 | Fechar a feature: `pr-readiness-checker`, validação local dele e PR único | frontend | plan.md §1, §4 | antes do merge (validação local dele; o merge é dele) | Pendente |
+| TASK-923 | Fechar a feature: `pr-readiness-checker`, validação local dele e PR único | frontend | plan.md §1, §4 | antes do merge (validação local dele; o merge é dele) | Concluída (PR a abrir com o OK dele) |
 
 ## Critérios de aceite
 
