@@ -54,7 +54,6 @@ Route::middleware(['jwt.auth', 'account.active'])->group(function () {
     Route::post('/me/invitations/{invitationId}/accept', [MyInvitationController::class, 'accept']);
     Route::post('/me/invitations/{invitationId}/decline', [MyInvitationController::class, 'decline']);
     Route::post('/logout', [AuthController::class, 'logout']);
-    Route::get('/dashboard', [AuthController::class, 'dashboard']);
     Route::post('/user/pix', [UserController::class, 'atualizarPix']);
     Route::put('/user/profile', [UserController::class, 'updateProfile']);
     Route::put('/user/password', [UserController::class, 'changePassword']);
