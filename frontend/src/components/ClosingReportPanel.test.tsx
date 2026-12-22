@@ -246,7 +246,7 @@ describe('ClosingReportPanel', () => {
 
       const marks = [
         screen.getByRole('heading', { name: 'Casa da Praia' }),
-        screen.getByText('Total de despesas'),
+        screen.getByText('Total de despesas do grupo'),
         screen.getByRole('heading', { name: 'Valores por despesa (bruto)' }),
         screen.getByRole('heading', { name: 'Acertos (líquido entre pares)' }),
         screen.getByRole('heading', { name: 'Despesas do ciclo' }),

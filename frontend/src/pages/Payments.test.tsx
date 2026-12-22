@@ -10,6 +10,12 @@ vi.mock('axios');
 
 const navigateMock = vi.fn();
 
+// O padrão da tela é a Minha visão (feature 20261222-visao-pagamentos-personalizada); estes testes
+// tratam de todos os acertos do grupo, então partem da Visão do grupo.
+beforeEach(() => {
+  localStorage.setItem('expense.summaryView.1', 'group');
+});
+
 vi.mock('react-router-dom', async importOriginal => {
   const actual = await importOriginal<typeof import('react-router-dom')>();
   return {

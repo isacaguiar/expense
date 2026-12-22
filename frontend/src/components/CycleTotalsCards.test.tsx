@@ -15,7 +15,7 @@ describe('CycleTotalsCards', () => {
   it('shows the three cards in order: total, paid and to pay', () => {
     render(<CycleTotalsCards totals={{ total: 1000, paid: 400, pending: 600 }} cycle={cycle} />);
 
-    const labels = ['Total de despesas', 'Pago', 'A pagar'].map(label => screen.getByText(label));
+    const labels = ['Total de despesas do grupo', 'Pago', 'A pagar'].map(label => screen.getByText(label));
     expect(labels).toHaveLength(3);
     expect(labels[0].compareDocumentPosition(labels[1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(labels[1].compareDocumentPosition(labels[2]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -24,7 +24,7 @@ describe('CycleTotalsCards', () => {
   it('formats each amount in pt-BR inside its own card', () => {
     render(<CycleTotalsCards totals={{ total: 1234.5, paid: 300, pending: 934.5 }} cycle={cycle} />);
 
-    expect(within(cardOf('Total de despesas')).getByText('R$ 1.234,50')).toBeInTheDocument();
+    expect(within(cardOf('Total de despesas do grupo')).getByText('R$ 1.234,50')).toBeInTheDocument();
     expect(within(cardOf('Pago')).getByText('R$ 300,00')).toBeInTheDocument();
     expect(within(cardOf('A pagar')).getByText('R$ 934,50')).toBeInTheDocument();
   });
@@ -43,7 +43,7 @@ describe('CycleTotalsCards', () => {
     // Geladeira 3 x 100,00 paga no cadastro (a parcela do ciclo: 100,00) + Mercado 200,00 pendente.
     render(<CycleTotalsCards totals={{ total: 300, paid: 100, pending: 200 }} cycle={cycle} />);
 
-    expect(within(cardOf('Total de despesas')).getByText('R$ 300,00')).toBeInTheDocument();
+    expect(within(cardOf('Total de despesas do grupo')).getByText('R$ 300,00')).toBeInTheDocument();
     expect(within(cardOf('Pago')).getByText('R$ 100,00')).toBeInTheDocument();
     expect(within(cardOf('Pago')).getByText('33% do total')).toBeInTheDocument();
     expect(within(cardOf('A pagar')).getByText('R$ 200,00')).toBeInTheDocument();
@@ -70,7 +70,7 @@ describe('CycleTotalsCards', () => {
   it('shows 0% instead of dividing by zero when the cycle has no expenses', () => {
     render(<CycleTotalsCards totals={{ total: 0, paid: 0, pending: 0 }} cycle={cycle} />);
 
-    expect(within(cardOf('Total de despesas')).getByText('R$ 0,00')).toBeInTheDocument();
+    expect(within(cardOf('Total de despesas do grupo')).getByText('R$ 0,00')).toBeInTheDocument();
     expect(within(cardOf('Pago')).getByText('0% do total')).toBeInTheDocument();
     expect(within(cardOf('A pagar')).getByText('0% do total')).toBeInTheDocument();
   });
@@ -79,7 +79,7 @@ describe('CycleTotalsCards', () => {
     render(<CycleTotalsCards totals={{ total: 10, paid: 0, pending: 10 }} cycle={cycle} />);
 
     // TZ do Vitest é America/Sao_Paulo: `new Date('2026-09-01')` cairia em 31/08.
-    expect(within(cardOf('Total de despesas')).getByText(/^01 de set\.? – 30 de set\.?$/)).toBeInTheDocument();
+    expect(within(cardOf('Total de despesas do grupo')).getByText(/^01 de set\.? – 30 de set\.?$/)).toBeInTheDocument();
   });
 
   it('hides the period under the total when showCycleRange is false, keeping the amounts', () => {
@@ -87,8 +87,8 @@ describe('CycleTotalsCards', () => {
       <CycleTotalsCards totals={{ total: 10, paid: 0, pending: 10 }} cycle={cycle} showCycleRange={false} />
     );
 
-    expect(within(cardOf('Total de despesas')).queryByText(/set\.?\s*$/)).not.toBeInTheDocument();
-    expect(within(cardOf('Total de despesas')).getByText('R$ 10,00')).toBeInTheDocument();
+    expect(within(cardOf('Total de despesas do grupo')).queryByText(/set\.?\s*$/)).not.toBeInTheDocument();
+    expect(within(cardOf('Total de despesas do grupo')).getByText('R$ 10,00')).toBeInTheDocument();
   });
 
   it('shows the period when showCycleRange is true, as when the prop is omitted', () => {
@@ -96,6 +96,6 @@ describe('CycleTotalsCards', () => {
       <CycleTotalsCards totals={{ total: 10, paid: 0, pending: 10 }} cycle={cycle} showCycleRange />
     );
 
-    expect(within(cardOf('Total de despesas')).getByText(/^01 de set\.? – 30 de set\.?$/)).toBeInTheDocument();
+    expect(within(cardOf('Total de despesas do grupo')).getByText(/^01 de set\.? – 30 de set\.?$/)).toBeInTheDocument();
   });
 });

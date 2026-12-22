@@ -53,6 +53,9 @@ import { hasPixKey } from '../utils/pixKey';
 import type { PayoffAction, PayoffQuote, PrepaymentAction } from '../types/prepayment';
 import ExpenseFilterBar from '../components/ExpenseFilterBar';
 import { useExpenseFilters } from '../hooks/useExpenseFilters';
+import { usePersonalView } from '../hooks/usePersonalView';
+import PersonalViewToggle from '../components/PersonalViewToggle';
+import { buildPersonalScope } from '../utils/personalScope';
 
 const DECISION_NOTICE: Record<SettlementDecisionAction, string> = {
   accept: 'Comprovante aceito.',
@@ -131,6 +134,16 @@ const Payments: React.FC = () => {
             .map(member => member.id),
     [members, currentUserId]
   );
+
+  // Minha visão do painel de acertos (feature 20261222-visao-pagamentos-personalizada): o vínculo é o
+  // mesmo `members` de cima e a escolha é a mesma da tela de Despesas (uma preferência por grupo).
+  // `members` começa vazio e um grupo real tem ao menos o usuário: lista vazia = ainda não carregou,
+  // e aí vale a Visão do grupo, nunca uma Minha visão incompleta.
+  const personalScope = useMemo(
+    () => (members.length > 0 ? buildPersonalScope(members, currentUserId) : null),
+    [members, currentUserId]
+  );
+  const personalView = usePersonalView(groupId, personalScope);
 
   const {
     payingExpenseId,
@@ -579,7 +592,14 @@ const Payments: React.FC = () => {
             </Grid>
 
             <Grid size={{ xs: 12, md: 5 }}>
+              <PersonalViewToggle
+                view={personalView.view}
+                onChange={personalView.setView}
+                isAvailable={personalView.isAvailable}
+              />
               <PaymentSettlementsPanel
+                scope={personalScope}
+                view={personalView.view}
                 settlements={summary.settlements}
                 balances={summary.balances}
                 currentUserId={currentUserId}
