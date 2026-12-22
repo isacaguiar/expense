@@ -552,6 +552,68 @@ html {
 
 /* ---------- Steps ---------- */
 
+/* Dois pilares da home: lado a lado no desktop, empilhados a partir de 960px (como o hero). */
+.pillars {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+  align-items: stretch;
+}
+.pillar {
+  display: flex;
+  flex-direction: column;
+  padding: 1.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+/* Chegando por #grupos ou #meus-gastos, o cartão não fica colado no topo da janela. */
+.pillar {
+  scroll-margin-top: 1rem;
+}
+.pillar h3 {
+  margin: 0.9rem 0 0.35rem;
+  font-size: 1.25rem;
+  color: var(--navy);
+}
+.pillar-lede {
+  margin: 0 0 1rem;
+  color: var(--text);
+}
+.pillar-list {
+  margin: 0;
+  padding-left: 1.2rem;
+  list-style: disc; /* o reset global de ul tira os marcadores */
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  font-size: 0.95rem;
+  color: var(--text);
+}
+.pillar-list li::marker {
+  color: var(--green-dark);
+}
+/* Evita a última palavra sozinha numa linha ("conta") no título da seção, no celular. */
+#pilares .section-title {
+  text-wrap: balance;
+}
+/* Os links ficam na base do cartão, alinhados nas duas colunas. */
+.pillar-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: auto 0 0;
+  padding-top: 1.25rem;
+}
+.pillar-links a {
+  display: inline-block;
+  padding-block: 0.3rem;
+  color: var(--green-dark);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
 .steps {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -1200,6 +1262,15 @@ html {
 
   .feature-grid {
     grid-template-columns: repeat(2, 1fr);
+  }
+
+  /* Três cartões em 2 colunas deixariam o terceiro sozinho à esquerda: ele ocupa a linha inteira. */
+  .feature-grid-trio > :last-child {
+    grid-column: 1 / -1;
+  }
+
+  .pillars {
+    grid-template-columns: 1fr;
   }
 
   .steps {
