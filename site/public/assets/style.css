@@ -1039,6 +1039,65 @@ html {
   gap: 0.35rem;
 }
 
+/* Atalhos e suporte do manual, logo abaixo do índice (que já deixa 2,5rem de margem). */
+.toc + .doc-extras {
+  margin-top: -1.5rem;
+}
+.doc-extras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1rem;
+  margin-bottom: 2.5rem;
+}
+.doc-extras > * {
+  padding: 1.1rem 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.doc-extras .support-box {
+  border-color: var(--green);
+  background: var(--green-soft);
+}
+.doc-extras h2 {
+  margin: 0 0 0.75rem;
+  padding-top: 0;
+  border-top: none;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--navy);
+}
+.doc-extras .chips {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.doc-extras .chips a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  padding: 0.25rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg);
+  font-weight: 600;
+}
+.doc-extras .support-box .chips a {
+  border-color: var(--green);
+}
+.doc-extras .support-note {
+  margin: 0.75rem 0 0;
+  font-size: 0.9rem;
+  color: var(--text);
+}
+/* Destinos dos atalhos: um respiro no topo da tela, em vez de o texto encostar na borda. */
+.page p[id] {
+  scroll-margin-top: 1rem;
+}
+
 /* ---------- Lista de canais (contato / sugestões) ---------- */
 
 .channel-list {

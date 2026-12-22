@@ -17,7 +17,7 @@ Executar em ordem conforme o plano §7. Preparar os destinos internos antes de l
 | TASK-950 | Demonstrar a compra de supermercado | frontend | plan.md §2 | antes do merge | Concluída |
 | TASK-951 | Organizar Recursos pelo fluxo de divisão | frontend | plan.md §4 | antes do merge | Concluída |
 | TASK-952 | Antecipar as condições gratuitas em Preços | frontend | plan.md §4 | antes do merge | Concluída |
-| TASK-953 | Facilitar a consulta ao manual | frontend | plan.md §4 | antes do merge | Pendente |
+| TASK-953 | Facilitar a consulta ao manual | frontend | plan.md §4 | antes do merge | Concluída |
 | TASK-954 | Apresentar os dois pilares na home | frontend | plan.md §3 | antes do merge | Pendente |
 | TASK-955 | Oferecer dois percursos em Como funciona | frontend | plan.md §3 | antes do merge | Pendente |
 | TASK-956 | Exibir a demonstração do produto | frontend | plan.md §3 | antes do merge | Pendente |

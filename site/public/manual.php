@@ -45,6 +45,27 @@ require __DIR__ . '/../src/templates/nav.php';
     </ol>
   </nav>
 
+  <?php /* Atalhos e suporte ficam em aside/nav, não em section: o CSS trata o primeiro <section> como o da abertura. */ ?>
+  <div class="doc-extras">
+    <nav class="shortcuts" aria-labelledby="shortcuts-title">
+      <h2 id="shortcuts-title">Atalhos</h2>
+      <ul class="chips">
+        <li><a href="#rateio-parcial">Rateio parcial</a></li>
+        <li><a href="#parcelas">Parcelas</a></li>
+        <li><a href="#saldos">Saldos</a></li>
+        <li><a href="#acompanhar-gastos">Meus gastos</a></li>
+      </ul>
+    </nav>
+    <aside class="support-box" aria-labelledby="support-title">
+      <h2 id="support-title">Não achou o que procurava?</h2>
+      <ul class="chips">
+        <li><a href="/contato.php">Contato</a></li>
+        <li><a href="/sugestoes.php">Sugestões</a></li>
+      </ul>
+      <p class="support-note">Contato: dúvidas, problemas com a sua conta e privacidade. Sugestões: ideias e melhorias para o produto.</p>
+    </aside>
+  </div>
+
   <section id="criar-conta">
     <h2>1. Criar a sua conta</h2>
     <p>
@@ -131,9 +152,10 @@ require __DIR__ . '/../src/templates/nav.php';
       <li><strong>À vista</strong> — acontece uma vez só, naquele mês.</li>
     </ul>
     <p>
-      Depois indique <strong>quem pagou</strong> e <strong>quem são os pagadores</strong> — as
-      pessoas que vão dividir aquele valor. Não precisa ser o grupo inteiro: a conta da
-      internet pode ser de todos, e o jantar de sábado só de quem foi.
+      Depois escolha em <strong>Pagador</strong> quem adiantou o valor e marque, em
+      <strong>Quem participa desta despesa?</strong>, as pessoas que vão dividir aquele valor.
+      Não precisa ser o grupo inteiro: a conta da internet pode ser de todos, e o jantar de
+      sábado só de quem foi (<a href="#rateio-parcial">rateio parcial</a>).
     </p>
     <p>
       O campo <strong>Categoria (sugerida)</strong> é opcional. Cada participante vê a sua
@@ -144,13 +166,29 @@ require __DIR__ . '/../src/templates/nav.php';
   <section id="entender-divisao">
     <h2>6. Entender a divisão</h2>
     <p>
-      O valor é dividido <strong>igualmente entre os pagadores escolhidos</strong> naquela
-      despesa. Não há peso por pessoa: se quatro pessoas entram numa despesa de R$ 200, cada
-      uma deve R$ 50 a quem pagou.
+      O valor é dividido <strong>igualmente entre os participantes escolhidos</strong> naquela
+      despesa. Não há peso por pessoa: se quatro pessoas participam de uma despesa de R$&nbsp;200,
+      a parte de cada uma é R$&nbsp;50, e quem não foi quem pagou deve esse valor a quem pagou.
     </p>
-    <p>
-      No resumo do grupo você vê o total do ciclo, quanto já foi pago, quanto falta, e o
-      saldo de cada pessoa — quem deve e quem tem a receber.
+    <p id="rateio-parcial">
+      <strong>Rateio parcial.</strong> A divisão é só entre quem você marca em <strong>Quem
+      participa desta despesa?</strong>. Quem ficou de fora não deve nada por ela, e ela não
+      entra no Meus gastos dessa pessoa. Quem pagou pode ou não estar entre os participantes.
+      Num grupo de cinco pessoas, um jantar de R$&nbsp;240 com três participantes fica em R$&nbsp;80 para
+      cada uma das três.
+    </p>
+    <p id="parcelas">
+      <strong>Parcelas.</strong> Numa despesa parcelada, a mesma regra vale para cada parcela: o
+      valor da parcela é dividido igualmente entre os participantes. Uma geladeira de R$&nbsp;1.200
+      em 10x tem parcelas de R$&nbsp;120, e com quatro participantes a parte de cada um é R$&nbsp;30 por
+      parcela. Para pagar a sua parte antes do prazo, veja
+      <a href="#adiantar-parcela">Adiantar minha parte</a>.
+    </p>
+    <p id="saldos">
+      <strong>Saldos.</strong> No resumo do grupo você vê o total do ciclo, quanto já foi pago,
+      quanto falta, e o saldo de cada pessoa — quem deve e quem tem a receber. O saldo não é o
+      seu gasto: a sua parte de cada despesa aparece em
+      <a href="#acompanhar-gastos">Meus gastos</a>, e o acerto não a reduz.
     </p>
   </section>
 
@@ -162,7 +200,7 @@ require __DIR__ . '/../src/templates/nav.php';
       ficando guardado junto do lançamento. Para ver um comprovante, use <strong>Ver
       comprovante</strong>: a imagem abre num modal, sem sair da tela.
     </p>
-    <p>
+    <p id="adiantar-parcela">
       Se o credor já registrou uma parcela como paga, quem deve pode usar <strong>Adiantar
       minha parte</strong> para pagar a sua parte antes de o ciclo fechar. O credor aceita ou
       recusa: enquanto ele não aceita, a parte conta como não paga, e a parte aceita desconta
@@ -250,8 +288,9 @@ require __DIR__ . '/../src/templates/nav.php';
       <div class="faq-item">
         <h3>Dá para dividir uma despesa em partes desiguais?</h3>
         <p>
-          Ainda não. A divisão é igual entre os pagadores escolhidos. O que dá para fazer é
-          selecionar exatamente quem entra naquela despesa.
+          Ainda não. A divisão é igual entre os participantes escolhidos. O que dá para fazer é
+          selecionar exatamente quem entra naquela despesa, o <a href="#rateio-parcial">rateio
+          parcial</a>.
         </p>
       </div>
 
