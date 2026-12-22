@@ -41,6 +41,40 @@ function asset(string $path): string
 }
 
 /**
+ * Bloco `<script type="application/ld+json">` com dados estruturados (schema.org) de uma página.
+ *
+ * O conteúdo sai de um array PHP por `json_encode`, nunca montado por concatenação de texto: é o `json_encode`
+ * que escapa aspas, barras invertidas e quebras de linha. Dentro de um `<script>` o navegador só procura onde o
+ * elemento termina (`</script`), e `e()` não serve aqui (o conteúdo de um `<script>` não é decodificado como HTML,
+ * então `&quot;` chegaria literal e quebraria o JSON). As flags `JSON_HEX_*` trocam `<`, `>`, `&`, `'` e `"` por
+ * `\uXXXX`, que o JSON decodifica de volta ao mesmo texto: nenhum valor, nem um nome de marca com `</script>`,
+ * consegue fechar o bloco ou abrir outro. `JSON_UNESCAPED_UNICODE` mantém os acentos legíveis no código-fonte da
+ * página e `JSON_UNESCAPED_SLASHES`, as URLs inteiras.
+ *
+ * Se o array não puder ser serializado (UTF-8 inválido, por exemplo), devolve '' e registra o motivo em
+ * `error_log`: a página sai sem dados estruturados, em vez de sair com um bloco quebrado ou com erro 500. O
+ * motivo da exceção não carrega o valor que falhou.
+ *
+ * @param array<string, mixed> $data
+ */
+function json_ld(array $data): string
+{
+    try {
+        $json = json_encode(
+            $data,
+            JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+                | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+        );
+    } catch (JsonException $erro) {
+        error_log('Site: dados estruturados (JSON-LD) não gerados: ' . $erro->getMessage());
+
+        return '';
+    }
+
+    return '<script type="application/ld+json">' . "\n" . $json . "\n" . '</script>';
+}
+
+/**
  * Ícones de linha (24x24, stroke=currentColor) usados nas seções da landing.
  * Retorna markup SVG confiável (definido por nós, não por input externo) — não precisa de e().
  */

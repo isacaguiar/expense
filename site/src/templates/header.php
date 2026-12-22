@@ -11,6 +11,8 @@ declare(strict_types=1);
  * @var string|null $pagePath  Caminho absoluto da página (ex.: '/precos.php').
  * @var array{file: string, width: int, height: int, alt: string}|null $socialImage  Imagem de compartilhamento
  *   própria da página: arquivo em assets/, dimensões reais e descrição. Sem ela vale a captura do app (1349x592).
+ * @var array<string, mixed>|null $structuredData  Dados estruturados (schema.org) da página, como array: saem em
+ *   JSON-LD por `json_ld()`. Só a home os declara (TASK-961); sem a variável, a página não emite o bloco.
  */
 
 $description = $pageDescription ?? $config['description'];
@@ -84,6 +86,10 @@ $ogImageAlt = $socialImage['alt'] ?? 'Tela inicial do ' . $config['brand_name'] 
   <meta name="twitter:image" content="<?= e($ogImage) ?>" />
 <?php if (isset($socialImage)) : ?>
   <meta name="twitter:image:alt" content="<?= e($ogImageAlt) ?>" />
+<?php endif; ?>
+<?php if (isset($structuredData)) : ?>
+
+  <?= json_ld($structuredData) ?>
 <?php endif; ?>
 
   <link rel="icon" href="/favicon.ico" sizes="any" />
