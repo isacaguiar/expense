@@ -59,10 +59,28 @@ $moreResources = [
     ['icon' => 'smartphone', 'title' => 'Pix com QR Code', 'text' => 'O sistema gera o QR Code e o Pix Copia e Cola com o valor certo. O pagamento acontece direto entre as pessoas, pelos bancos delas.'],
 ];
 
-$steps = [
-    ['number' => 1, 'title' => 'Crie seu grupo', 'text' => 'Cadastre um grupo e convide as pessoas que vão compartilhar as despesas.', 'illustration' => 'user-plus'],
-    ['number' => 2, 'title' => 'Adicione despesas', 'text' => 'Registre quem pagou e escolha quem participa da divisão de cada gasto.', 'illustration' => 'file-plus'],
-    ['number' => 3, 'title' => 'Acerte as contas', 'text' => 'Veja quem deve, quanto e para quem. Se quiser, faça a transferência via Pix pelo seu banco.', 'illustration' => 'smartphone'],
+// "Comece do seu jeito" (TASK-955): dois percursos de três passos, ambos à vista desde a carga e sem
+// script. O individual dispensa grupo (01-specify.md §3.8: o mês vazio oferece "Adicionar despesa" também
+// a quem não tem grupos). Os três passos do grupo são os de antes, com a ligação à Meus gastos no passo 2.
+$journeys = [
+    [
+        'id' => 'caminho-grupo',
+        'title' => 'Dividir despesas em grupo',
+        'steps' => [
+            ['title' => 'Crie seu grupo', 'text' => 'Cadastre um grupo e convide as pessoas que vão compartilhar as despesas.'],
+            ['title' => 'Adicione despesas', 'text' => 'Registre quem pagou e escolha quem participa da divisão de cada gasto. A sua parte aparece em Meus gastos, sem novo lançamento.'],
+            ['title' => 'Acerte as contas', 'text' => 'Veja quem deve, quanto e para quem. Se quiser, faça a transferência via Pix pelo seu banco.'],
+        ],
+    ],
+    [
+        'id' => 'caminho-individual',
+        'title' => 'Acompanhar os seus gastos, sem grupo',
+        'steps' => [
+            ['title' => 'Crie sua conta', 'text' => 'É grátis, não pede cartão e você não precisa criar nem entrar em um grupo.'],
+            ['title' => 'Lance o que você pagou', 'text' => 'Em Meus gastos, adicione despesas à vista, parceladas ou fixas, como o aluguel que se repete todo mês.'],
+            ['title' => 'Acompanhe o mês', 'text' => 'Veja o total do mês e quanto foi para cada categoria, e filtre por origem. Só você vê.'],
+        ],
+    ],
 ];
 
 require __DIR__ . '/../src/templates/header.php';
@@ -159,19 +177,37 @@ require __DIR__ . '/../src/templates/nav.php';
     </div>
   </section>
 
-  <section class="section section-soft" id="como-funciona">
+  <section class="section section-soft" id="como-funciona" aria-labelledby="journeys-title">
     <div class="container">
-      <h2 class="section-title">Como funciona em <span class="accent">3 passos simples</span></h2>
-      <div class="steps">
-        <?php foreach ($steps as $step) : ?>
-          <div class="step">
-            <div class="step-number"><?= $step['number'] ?></div>
-            <h3><?= e($step['title']) ?></h3>
-            <p><?= e($step['text']) ?></p>
-            <div class="step-illustration"><?= icon($step['illustration']) ?></div>
-          </div>
+      <div class="section-head">
+        <h2 class="section-title" id="journeys-title">Comece <span class="accent">do seu jeito</span></h2>
+        <p class="section-lede">Como funciona: escolha o caminho que combina com você. Os dois usam a mesma conta, e dá para seguir os dois.</p>
+        <nav class="journey-links" aria-label="Escolha um caminho">
+          <?php foreach ($journeys as $journey) : ?>
+            <a href="#<?= e($journey['id']) ?>"><?= e($journey['title']) ?></a>
+          <?php endforeach; ?>
+        </nav>
+      </div>
+      <div class="journeys">
+        <?php foreach ($journeys as $journey) : ?>
+          <article class="journey" id="<?= e($journey['id']) ?>" aria-labelledby="<?= e($journey['id']) ?>-titulo" tabindex="-1">
+            <h3 id="<?= e($journey['id']) ?>-titulo"><?= e($journey['title']) ?></h3>
+            <ol class="journey-steps">
+              <?php foreach ($journey['steps'] as $step) : ?>
+                <li>
+                  <div class="journey-step-body">
+                    <strong><?= e($step['title']) ?></strong>
+                    <p><?= e($step['text']) ?></p>
+                  </div>
+                </li>
+              <?php endforeach; ?>
+            </ol>
+          </article>
         <?php endforeach; ?>
       </div>
+      <p class="section-more">
+        <a href="<?= e($config['app_signup_url']) ?>">Criar conta grátis <?= icon('arrow-right') ?></a>
+      </p>
     </div>
   </section>
 
