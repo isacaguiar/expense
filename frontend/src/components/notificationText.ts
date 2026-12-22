@@ -51,6 +51,26 @@ export function notificationText(type: string, data: NotificationData): string {
       const verb = data.decision === 'accepted' ? 'aceitou' : 'recusou';
       return `${str(data.actorName)} ${verb} o adiantamento de ${brl(data.amount)} da parte de ${str(data.debtorName)}`;
     }
+    case 'payoff_submitted': {
+      // Quitação antecipada (feature 20261222-quitacao-antecipada-despesa-parcelada, plan §5): um aviso por lote, com
+      // o total e a quantidade de parcelas. O comprovante, a descrição e o motivo nunca vão no aviso.
+      const sender = str(data.actorName);
+      const debtor = str(data.debtorName);
+      const total = brl(data.amount);
+      const count = Number(data.count) || 0;
+      const parcelas = count === 1 ? '1 parcela' : `${count} parcelas`;
+      const quitacao = count > 0 ? `a quitação de ${parcelas}, ${total},` : `a quitação de ${total}`;
+      return debtor && debtor !== sender
+        ? `${sender} enviou ${quitacao} da parte de ${debtor}. Aguarda o seu aceite.`
+        : `${sender} enviou ${quitacao} da própria parte. Aguarda o seu aceite.`;
+    }
+    case 'payoff_decided': {
+      const verb = data.decision === 'accepted' ? 'aceitou' : 'recusou';
+      const count = Number(data.count) || 0;
+      const parcelas = count === 1 ? '1 parcela' : `${count} parcelas`;
+      const quitacao = count > 0 ? `a quitação de ${parcelas}, ${brl(data.amount)},` : `a quitação de ${brl(data.amount)}`;
+      return `${str(data.actorName)} ${verb} ${quitacao} da parte de ${str(data.debtorName)}`;
+    }
     case 'cycle_settled':
       return `O ciclo de ${str(data.cycleLabel)} de "${str(data.groupName)}" foi quitado`;
     case 'cycle_closed':

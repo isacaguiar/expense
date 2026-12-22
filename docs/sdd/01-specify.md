@@ -4,7 +4,7 @@
 >
 > Fontes usadas para levantar este documento: `backend/routes/api.php`, `backend/app/Models/*`, `backend/app/Http/Controllers/*`, `backend/database/migrations/*`, `frontend/src/pages/*`.
 
-Versão: 1.22 · Última atualização: 2026-12-22
+Versão: 1.23 · Última atualização: 2026-12-22
 
 ---
 
@@ -106,6 +106,7 @@ Permitir que um grupo de pessoas (família, república, grupo de amigos) registr
 - `GET /groups/{groupId}/expenses/monthly`: soma total de despesas por mês/ano de um grupo.
 - As demais operações do `apiResource('expenses', ...)` (`index`, `show`, `update`, `destroy`) estão **registradas na rota mas não implementadas** no controller — chamada quebra hoje.
 - Divisão do valor: `valor_da_parcela / quantidade_de_participantes_em_payers` — igualitária, sem peso por pessoa.
+- **Adiantamento e quitação de parcela.** O devedor (ou quem paga por ele) paga a própria parte ao credor por Pix e envia um comprovante; o credor aceita ou recusa, e **só o aceito desconta o acerto** (`ex_quota_prepayments`, uma linha por parcela e participante, estado derivado: pendente, aceito, recusado, retirado, expirado). O **adiantamento** (`/expenses/{id}/prepayment`) é de **uma parcela já paga pelo credor**, antes de o ciclo fechar. A **quitação** (`GET|POST|DELETE /expenses/{id}/payoff`, `POST .../payoff/accept` e `.../payoff/refuse`) é de uma despesa **Parcelada** inteira: um lote de adiantamentos (mesmo `batch_id`) com **um comprovante, um total e uma só decisão do credor**. O total soma a parte de cada parcela em aberto, arredondada a 2 casas, e **não inclui** parcela já adiantada (pendente ou aceita), de ciclo já fechado ou já nascida paga; a tela mostra o total e a lista (incluídas e excluídas, com o motivo) antes do Pix. Aceite ou recusa só valem para as parcelas de ciclo que ainda decide; as demais expiram. Recusada ou retirada, as parcelas voltam a ser devidas e o envio pode ser refeito. Nada disso muda `Quota.paid`. Detalhe: `docs/feature/concluidas/202612/20261222-quitacao-antecipada-despesa-parcelada/`.
 
 ### 3.5 Relatórios
 - `GET /groups/{groupId}/expenses/report/{year}` — para cada despesa do grupo, projeta as parcelas a partir do mês seguinte ao pagamento, monta lista mensal de despesas e um `receivedSummary` (quanto cada participante deve ao pagador, excluindo o próprio pagador). O fechamento anual líquido (`finalSettlement`) está **implementado mas comentado/desativado** no código.
@@ -153,6 +154,7 @@ Feature `docs/feature/concluidas/202612/20261206-controle-de-gastos-pessoais/` (
 9. **O histórico não muda o acerto.** O complemento acrescenta foto e justificativa sem alterar o comprovante, o selo nem o fechamento, e é a única ação que vale em ciclo encerrado. O teto de arquivos é dividido por quem age (10 do devedor, 10 de quem paga por ele): nenhum pagador tranca o devedor.
 10. **"Meus gastos" é privado e não é saldo.** Só o titular vê e altera os lançamentos privados e as categorias que deu; nada disso entra em acerto, em ciclo nem em relatório de grupo, e a categoria de uma despesa é de cada usuário, não do grupo (seção 3.8).
 11. **Conta excluída nunca some da linha de `ex_users`.** Ela vira "Conta excluída #<id>" e não pode entrar de novo; o que a pessoa lançou em grupo fica, o que é só dela ("Meus gastos") é apagado. Conta desativada é pausa reversível e continua no grupo (seção 3.1).
+12. **Quitação é do lote inteiro e só do credor.** Aceitar, recusar e retirar agem no lote mais recente do devedor na despesa, nunca numa parcela solta: as rotas de linha do adiantamento recusam linha de lote (422). Quem enviou um lote antigo não mexe no lote novo de outra pessoa. O credor não edita a despesa enquanto houver quitação pendente ou aceita (retirar libera).
 
 ## 5. Fora de escopo hoje / backlog de negócio
 
