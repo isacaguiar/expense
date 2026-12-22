@@ -2,7 +2,7 @@
 
 > Traduz `specify.md` em decisão técnica, item por item. Toda task em `tasks.md` aponta para uma seção daqui.
 
-Versão: 1.1 · Criado em: 20261222
+Versão: 1.0 · Criado em: 20261222
 
 **Resumo.** Feature **só de frontend**, sem rota, campo, migration nem cálculo novo (Constitution §4.1 não é tocada). Recorta no cliente dados que o backend já devolve (`summary.balances`, `summary.settlements`, `GET /members` com `responsibles`). Decisões D4 a D8 do specify aprovadas como recomendadas em 2026-12-22.
 
@@ -23,6 +23,8 @@ Versão: 1.1 · Criado em: 20261222
 
 ## 3. Seletor de visão e carregamento (R12, RK4, D4, D6)
 
+> **Reuso.** O estado da visão e o seletor saem da TASK-991 como `hooks/usePersonalView(groupId, scope)` (devolve `view`, `setView`, `isAvailable`; lê e grava `localStorage` na chave `expense.summaryView.<groupId>`) e `components/PersonalViewToggle`, e não embutidos em `SummarySidePanel`, porque a feature `20261222-visao-pagamentos-personalizada` (BL-210) os reutiliza na tela de Pagamentos com a mesma preferência por grupo.
+
 - `SummarySidePanel` ganha a prop `scope` (`PersonalScope | null`) e o estado `view: 'mine' | 'group'`. Com `scope === null` (vínculo ainda não carregou, ou sem usuário), o seletor fica desabilitado e vale `'group'`, nunca uma Minha visão incompleta (CA-10).
 - Padrão `'mine'` quando há `scope` e nenhuma preferência salva (D4). A escolha é lida/gravada em `localStorage` na chave `expense.summaryView.<groupId>` (D6); valor inválido ou `localStorage` indisponível cai no padrão, sem erro. O padrão do projeto já usa `localStorage` para sessão e totais ocultos (`ExpenseManager` tem `totalsHidden`); reaproveitar o mesmo estilo de hook, sem biblioteca nova.
 - Seletor: `ToggleButtonGroup` do MUI com dois botões ("Minha visão", "Visão do grupo"), `aria-label` no grupo e `aria-pressed` nos botões, o estado dito em texto (não só cor, CA-14). Em 375 px, `fullWidth` e uma linha.
@@ -37,14 +39,6 @@ Versão: 1.1 · Criado em: 20261222
 
 - Ao tocar no valor de "Meu total a pagar", chamar em `useExpenseFilters` os setters que já existem: `setDebtorKeys(scope.ids.map(String))` (confirmar o formato da `key` em `utils/expenseFilters.ts:35-56`) e `setStatusFilter('pending')`. Nenhum filtro novo. Um chip "Filtro do meu total — desfazer" restaura `[]` e `'all'`. R7 vale: os totais e o painel não reagem.
 - É a única task que mexe na lista; fica separada e pode ser cortada sem afetar o resto.
-
-## 5.1 Pagamentos (specify §3.4, v1.1)
-
-- **Hook e seletor compartilhados.** Na TASK-991, em vez de pôr o estado só dentro de `SummarySidePanel`, extrair `hooks/usePersonalView(groupId, scope)` (devolve `view`, `setView`, `isAvailable`, lendo e gravando `localStorage` na chave `expense.summaryView.<groupId>`) e o componente `PersonalViewToggle`. As duas telas os usam; é o que torna a preferência uma só por grupo (R16).
-- **Recorte.** `PaymentSettlementsPanel` recebe `scope` e `view` por prop e aplica `filterSettlementsToScope` **antes** de `splitSettlementsByConfirmation`, para as contagens (R14) e a repartição saírem do mesmo conjunto. Em `Payments.tsx` o `scope` sai de `buildPersonalScope(members, currentUserId)`; `payForUserIds` (já calculado ali, `:116-123`) continua alimentando a ordem e os botões, sem mudança.
-- **Sem `scope`** (vínculo ainda não carregou): Visão do grupo e seletor desabilitado, como na Despesas (CA-10).
-- **Não tocar:** `PayableSettlementList` (ações, Pix, comprovante), `ExpenseFilterBar` e a lista de despesas.
-- **Testes:** `PaymentSettlementsPanel.test.tsx` novo caso por CA-15 a CA-18; os testes atuais do painel (`.test`, `.responsible`, `.decision`, `.rowLayout`) passam **sem edição**, porque sem `scope` o comportamento é o de hoje.
 
 ## 6. Testes (specify §6)
 
@@ -67,4 +61,4 @@ Versão: 1.1 · Criado em: 20261222
 
 ## 9. Ordem de execução
 
-`TASK-990` (funções puras) → `TASK-991` (hook, seletor e carregamento, na Despesas) → `TASK-992` (total e detalhe) → `TASK-993` (rótulo do grupo, independente) → `TASK-994` (atalho, opcional, depende de 991) → `TASK-996` (recorte do painel de Pagamentos, depende de 990) → `TASK-997` (seletor e vínculo em Pagamentos, depende de 991 e 996) → `TASK-995` (fechamento, por último). Não há dependência de backend nem de migration; o critério de ordem é construir de dentro para fora (lógica pura antes da interface).
+`TASK-990` (funções puras) → `TASK-991` (seletor e carregamento) → `TASK-992` (total e detalhe) → `TASK-993` (rótulo do grupo, independente, pode ir em qualquer ponto) → `TASK-994` (atalho, opcional, depende de 991) → `TASK-995` (fechamento). Não há dependência de backend nem de migration; o critério de ordem é construir de dentro para fora (lógica pura antes da interface).
