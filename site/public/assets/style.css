@@ -222,7 +222,9 @@ html {
   padding: 1rem 1.5rem;
   display: flex;
   align-items: center;
-  gap: 2rem;
+  /* Cai de 2rem para 1.25rem conforme a largura encolhe: o rótulo "Criar conta grátis"
+     é mais largo que o antigo "Cadastre-se" e sem isso o menu quebra de linha cedo demais. */
+  gap: clamp(1.25rem, 2.2vw, 2rem);
 }
 
 .main-nav {
@@ -232,7 +234,7 @@ html {
 .main-nav ul {
   display: flex;
   justify-content: center;
-  gap: 2rem;
+  gap: clamp(1.25rem, 2.2vw, 2rem);
   flex-wrap: wrap;
 }
 
