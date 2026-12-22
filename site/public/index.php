@@ -160,7 +160,7 @@ require __DIR__ . '/../src/templates/nav.php';
       </div>
       <div class="cta-banner-actions">
         <a class="btn btn-primary" href="<?= e($config['app_signup_url']) ?>">
-          Criar minha conta grátis <?= icon('arrow-right') ?>
+          Criar conta grátis <?= icon('arrow-right') ?>
         </a>
         <a class="btn btn-on-dark" href="/precos.php">Ver os planos</a>
       </div>

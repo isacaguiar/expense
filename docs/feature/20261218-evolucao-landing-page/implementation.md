@@ -18,6 +18,7 @@ Preenchido conforme as tasks de `tasks.md` são executadas. Uma linha por task. 
 |---|---|---|---|---|---|
 | TASK-946 | Concluída | 20261222 | Claude Sonnet 5.5 | Só leitura, nenhum código alterado (sem pint, phpunit nem tsc aplicáveis). `git grep -nE "signup_click\|example_click\|example_view\|personal_spending_view\|feature_preview_select\|faq_open"` fora da pasta da feature: **0 ocorrências**. `git grep -nE "trackEvent\(\|gtag\('event'"` sem testes: 5 chamadores (`AcceptInvitePage.tsx:82`, `ExpenseForm.tsx:201`, `GroupForm.tsx:76`, `LoginPage.tsx:36`, `RegisterPage.tsx:182`) mais `pageView.ts:33` e `trackEvent.ts:48`. `git grep -niE "search console\|google-site-verification"` em `site`, `docs/analytics`, `docs/sdd` e `frontend/index.html`: 0. `git grep -niE "guia"` em `site/src` e `site/public/*.php`: só `manual.php:9`. `git grep new_user -- backend/app`: `GoogleAuthController.php:164`. Lidos `consent.js`, `consent.ts`, `pageView.ts`, `RouteTracker.tsx`, `trackEvent.ts`, `header.php`, `helpers.php`, `MySpending.analytics.test.tsx` e `docs/analytics/README.md`. | Mapa na §3. Sem acesso ao GA4 nem ao Search Console nesta sessão: **nenhum número de campo**. O plan §6.1 lista `signup_click` e outros cinco eventos na tabela da jornada; **nenhum existe hoje**, são da TASK-964. |
 | TASK-947 | Concluída | 20261222 | Claude Sonnet 5.5 | Stack isolada na worktree: container `mysql-expense-landing` (porta 3309), backend na 8003 e Vite na 3003; `migrate:fresh --env=testing` só depois de conferir a porta 3309 (21 tabelas). Dados pela API real: 3 usuários e o grupo Casa; `POST /api/expenses` do Supermercado, R$ 300 pagos pela Ana com os 3 participantes: **201**; 4 gastos privados: **201**; `PUT /me/spending/classifications/1` (Alimentação): **200**; `GET /me/spending?month=2026-12`: total **270** (Alimentação 125, Transporte 60, Saúde 45, Lazer 40). Capturas por CDP (Chrome 159 headless, `Page.captureScreenshot`). Servido com `php -S 127.0.0.1:8090 -t site/public`: as 3 imagens respondem **200 `image/png`** com os bytes do disco. Sem código alterado (sem pint, phpunit nem tsc aplicáveis). | Imagens e dados na §4. Conferido nas imagens: total do grupo R$ 300,00, Ana R$ 200,00 a receber, Bruno R$ 100,00 a pagar; Supermercado de R$ 100,00 em Alimentação nas duas visões de Meus gastos; 270 = 125 + 60 + 45 + 40; sem dado real, e-mail nem QR Code. |
+| TASK-948 | Concluída | 20261222 | Claude Sonnet 5.5 | Servido com `php -S 127.0.0.1:8090 -t site/public` e, para comparar, o `HEAD` exportado (`git archive`) em outra porta. Medido em Chrome 159 headless por CDP (`Emulation.setDeviceMetricsOverride`, `Runtime.evaluate`): 9 páginas que compartilham o cabeçalho a 320 px, home e Preços a 360, 390, 768 e 1440 px, menu aberto e sem JavaScript a 320 px, e uma varredura de 18 larguras entre 641 e 1600 px contra o `HEAD`. Resultado final: **0 falhas** nas 20 combinações (sem rolagem horizontal, "Entrar" → `/app/`, botão → `/app/cadastro`, rótulo "Criar conta grátis") e **nenhuma largura pior que o `HEAD`**. `php -l` nos 4 PHP alterados: sem erros; chaves do `style.css` balanceadas (197/197); `git diff --check`: limpo. Nenhum teste automatizado se aplica (o site não tem suíte; sem pint, phpunit nem tsc). | Mudanças e medições na §5. Rótulo: `nav.php` "Cadastre-se" → "Criar conta grátis"; "Criar minha conta grátis" → "Criar conta grátis" em `index.php` (chamada final), `recursos.php` e `config.php` (cartão Gratuito). Mantidos: "Entrar", o destino de todos os CTAs (`app_signup_url`, nenhum `href` mudou) e "Começar pelo Gratuito" no cartão Pro. Achado e corrigido: o rótulo mais longo piorava o cabeçalho entre 641 e 976 px, então `.site-header-inner` e `.main-nav ul` passaram de `gap: 2rem` para `clamp(1.25rem, 2.2vw, 2rem)`. |
 
 ## 3. Mapa da jornada mensurável (TASK-946)
 
@@ -87,3 +88,39 @@ Total das três: 152.738 bytes (cerca de 149 KiB). A `app-home.png` antiga tinha
 - O texto alternativo de `index.php:146` ("Painel do Shared Expense com totais do ciclo, lista de despesas e saldos por pessoa.") continua descrevendo a imagem nova e **não foi alterado**. Os dois arquivos novos ainda **não são referenciados** por nenhuma página: isso é a TASK-956, com legendas e textos alternativos próprios.
 - Não renderizei a home do site com as imagens novas num navegador (só conferi que são servidas e o fonte da página); a conferência visual fica para a TASK-956 e a TASK-966.
 - Evidência local: nada aqui mede carregamento de campo nem estabilidade (CLS) das figuras (TASK-966).
+
+## 5. Acesso ao cadastro e cabeçalho compartilhado (TASK-948)
+
+**Onde estão os CTAs de cadastro hoje.** Todos usam `app_signup_url` (`/app/cadastro`) e todos passam por `e()`: o botão do cabeçalho (`nav.php`, em 9 páginas), o botão do hero e o link "Criar conta grátis →" da home, a chamada final da home, a chamada final de Recursos e os dois cartões de Preços. "Entrar" (`app_login_url`, `/app/`) está só no cabeçalho e não foi tocado. Nas 9 páginas renderizadas há **0** ocorrências de "Cadastre-se" e **0** de "Criar minha conta".
+
+| Onde | Antes | Depois |
+|---|---|---|
+| `site/src/templates/nav.php:52` (cabeçalho, 9 páginas) | Cadastre-se | Criar conta grátis |
+| `site/public/index.php:163` (chamada final da home) | Criar minha conta grátis | Criar conta grátis |
+| `site/public/recursos.php:107` (chamada final) | Criar minha conta grátis | Criar conta grátis |
+| `site/src/config.php:123` (cartão Gratuito em Preços) | Criar minha conta grátis | Criar conta grátis |
+| `site/src/config.php:137` (cartão Pro em Preços) | Começar pelo Gratuito | **mantido** (explica por que o Pro leva ao cadastro do plano gratuito) |
+
+**O rótulo maior piora o cabeçalho entre 641 e 983 px.** O botão passou de 119 para 154 px de largura. Com a folga antiga de 2 rem, o menu e as ações deixam de caber lado a lado de 960 a 983 px (antes cabiam a partir de 960 px) e, abaixo disso, o menu que já quebrava em várias linhas ganha mais uma. Medido em Preços (o cabeçalho é o mesmo em todas as páginas):
+
+| Largura | `HEAD` (Cadastre-se) | Só o rótulo novo | Rótulo novo + folga contínua |
+|---|---|---|---|
+| 641 px | 231 px | 289 px | 195 px |
+| 700 px | 174 px | 231 px | 104 px |
+| 768 px | 116 px | 116 px | 104 px |
+| 900 px | 116 px | 116 px | 104 px |
+| 960 px | 76 px | 116 px | 76 px |
+| 976 px | 76 px | 116 px | 76 px |
+| 984 px | 76 px | 76 px | 76 px |
+| 1024 px | 76 px | 76 px | 76 px |
+| 1440 px | 76 px | 76 px | 76 px |
+
+Correção em `style.css`: `gap: 2rem` virou `gap: clamp(1.25rem, 2.2vw, 2rem)` em `.site-header-inner` e em `.main-nav ul`. A 1455 px ou mais o valor continua sendo 2 rem, e a 1440 px é 31,7 px contra 32 px. Abaixo de 641 px as regras do celular (`gap: 0.6rem` e `gap: 0`) continuam valendo, porque vêm depois no arquivo. Sem novo ponto de quebra. Na varredura das 18 larguras **nenhuma** ficou mais alta que no `HEAD`, e de 641 a 940 px o cabeçalho ficou mais baixo que antes.
+
+**A 320 px (critério da task).** Cabeçalho de 120 px nas 8 páginas internas e de 68 px na home, idêntico ao de antes. Em 8 páginas internas o botão mede 154 × 43 px, em uma linha, ao lado de "Entrar", ambos visíveis. Com o menu aberto o cabeçalho mede 390 px e sem JavaScript também 390 px, os mesmos valores de antes. Nas larguras medidas (320, 360, 390 e de 641 a 1600 px) não há rolagem horizontal; as larguras entre 391 e 640 px não foram medidas.
+
+**Limites e pontos para as próximas tasks.**
+- A home continua escondendo o botão do cabeçalho no celular (regra antiga de `style.css`: "A home já tem um botão de cadastro na primeira dobra"). A 320 × 700 px o botão do hero fica em y = 405 a 457 px, dentro da primeira dobra. A TASK-949 vai acrescentar texto antes da demonstração e a TASK-964 trata o aviso de cookies: reconferir essa regra nas duas.
+- Entre 641 e 900 px o menu ainda ocupa mais de uma linha (195 px a 641 px e 104 px entre 700 e 900 px). Isso já era assim antes, só ficou menor. Recolher o menu até 960 px resolveria de vez, mas é decisão de design fora desta task.
+- O destino `/app/cadastro` não é servido pelo `php -S` (a SPA só existe sob `/app/` em produção). Conferi que o `href` é o configurado e que a rota `/cadastro` existe no app (`frontend/src/App.tsx:48`), sem abrir a página nem criar conta.
+- Medido num único Chrome (159) e uma fonte do sistema. Em outras fontes, as larguras em que o menu quebra podem variar alguns pixels, por isso a folga foi feita contínua e não por um novo ponto de quebra.
