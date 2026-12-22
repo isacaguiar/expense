@@ -54,7 +54,7 @@ Mesmo topo normativo, quatro caminhos:
 | Trilha | Entrada | Onde vive | Regra |
 |---|---|---|---|
 | **Feature — SDD completo** | `/nova-feature <slug>` ou `/promover-backlog <ID>` | `docs/feature/<AAAAMMDD>-<slug>/` (specify · plan · tasks · implementation); concluída → `docs/feature/concluidas/<AAAAMM>/` | Roda as 5 fases inteiras; termina em 1 PR da branch da feature → `dev`. |
-| **Backlog — ideia não-bloqueante** | achado que não bloqueia nenhuma task | `docs/backlog/<arquivo>.md` (1 arquivo por ideia, índice em `README.md`, compartilhado por todo o projeto) | Só ganha `TASK-0xx` quando alguém decide executar — aí `/promover-backlog` leva até virar feature. |
+| **Backlog — ideia não-bloqueante** | achado que não bloqueia nenhuma task | issue do GitHub `[BL-<ID>]` com a label `backlog` (1 issue por ideia, compartilhada por todo o projeto; `ADR-013`) | Só ganha `TASK-0xx` quando alguém decide executar — aí `/promover-backlog` leva até virar feature. |
 | **Bugfix — BFF** | `/novo-bug <slug>` | `docs/bugfix/<AAAAMMDD>-<slug>.md` (arquivo único, branch `fix/…`, 1 PR → `dev`; concluído → `docs/bugfix/concluidos/<AAAAMM>/`) | Triagem de 4 caixas no topo: nenhuma marcada → BFF; qualquer uma (toca auth/dado sensível; exige migration ou muda contrato de API; causa raiz obscura ou correção ampla; exige decisão de produto/arquitetura) → vira feature SDD normal. `ADR-004`. |
 | **ADR — decisão registrada** | muda stack, peça de arquitetura travada na Constitution §3, ou convenção do próprio SDD | `docs/sdd/decisions/ADR-0xx.md` (o porquê + alternativas descartadas) | A Constitution registra a regra vigente; o ADR guarda a história da decisão. |
 

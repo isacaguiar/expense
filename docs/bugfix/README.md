@@ -13,7 +13,7 @@ Marque a Triagem antes de começar. **Qualquer caixa marcada tira o trabalho do 
 3. **Causa raiz obscura ou correção ampla** — depois de um timebox de investigação a causa ainda não está clara, ou a correção passa de ~3 arquivos / toca vários módulos.
 4. **Exige decisão de produto ou arquitetura** — a correção "certa" depende de escolher um comportamento novo, ou contradiz a Constitution.
 
-Não use o BFF para desenvolvimento novo (feature, endpoint novo, tela nova) — isso é `docs/feature/` desde o começo. Não use para débito técnico não-bloqueante que ninguém vai executar agora — isso é `docs/backlog/`.
+Não use o BFF para desenvolvimento novo (feature, endpoint novo, tela nova) — isso é `docs/feature/` desde o começo. Não use para débito técnico não-bloqueante que ninguém vai executar agora — isso é uma issue do backlog (`docs/sdd/README.md`).
 
 **Escalar no meio do caminho é esperado.** Se um gatilho da Triagem só aparecer durante a correção, pare: crie a pasta `docs/feature/<AAAAMMDD>-<slug>/` (`/nova-feature`), mova o conteúdo relevante, e deixe no arquivo de bugfix só um ponteiro para a feature. O caminho só sobe, nunca desce.
 
@@ -35,7 +35,7 @@ Mais simples que o `ADR-003` (que vale só para features com múltiplas tasks):
 
 1. `git checkout dev && git pull origin dev`
 2. `git checkout -b fix/<AAAAMMDD>-<slug>` — branch única, sem sub-branches.
-3. Corrigir só o escopo do bug. Achado extra não-bloqueante vira arquivo em `docs/backlog/`; achado que é outro bug vira outro `/novo-bug`.
+3. Corrigir só o escopo do bug. Achado extra não-bloqueante vira issue do backlog (label `backlog`); achado que é outro bug vira outro `/novo-bug`.
 4. Checklist pré-PR (ou agent `pr-readiness-checker`): os comandos de `docs/sdd/04-implementation.md` §1 (item 3) para a frente tocada, mais — bug não reproduz mais (verificado); §3 do arquivo preenchida com comando + resultado; Triagem sem nenhuma caixa marcada.
 5. Um único PR `fix/...` → `dev`, referenciando `docs/bugfix/<arquivo>.md`. Abrir o PR é autônomo.
 6. **Merge em `dev` é gate humano** (revisão do PR — Constitution §5.2). Promoção `dev` → `main` inalterada (`docs/sdd/04-implementation.md` §1.8).

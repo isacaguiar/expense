@@ -824,7 +824,7 @@ class ExpenseController extends Controller
         $this->afterCommit('aviso de despesa criada', fn () => Notifier::expenseCreated($expense));
 
         // Parcela retroativa nasceu paga em nome do credor sem ele ter registrado a
-        // despesa — avisa ele (docs/backlog/expense-parcela-retroativa-paid-by-sem-consentimento.md).
+        // despesa — avisa ele (item 038 do backlog, issue BL-038).
         if ($bornPaidCount > 0) {
             $this->afterCommit('aviso de parcela já paga', fn () => Notifier::expenseBornPaid($expense, $bornPaidCount));
         }
@@ -1354,107 +1354,6 @@ class ExpenseController extends Controller
         ]);
 
         return response()->json($paginator);
-    }
-
-    /**
-     * Árvore Credor→devedores da competência (valores brutos, um por par
-     * credor/devedor, sem o netting que `CycleSummaryService::compute`/`settlements`
-     * fazem) — usada pela linha expansível do Dashboard. Reaproveita
-     * `CycleSummaryService::entries` (mesma fonte de `CycleSummaryService::compute`), mas soma
-     * só as participações ainda não pagas, agrupadas por par, sem sugerir
-     * menor número de transferências.
-     */
-    public function grossDebts($groupId, Request $request)
-    {
-        $group = Group::findOrFail($groupId);
-        $this->authorizeGroupMembership($group);
-
-        $data = $request->validate([
-            'cycles_ago' => 'nullable|integer',
-        ]);
-
-        $cycle = BillingCycle::cycleFor($group->closing_day, Carbon::now(), $data['cycles_ago'] ?? 0);
-        $start = $cycle['start'];
-        $end = $cycle['end'];
-
-        $sealed = GroupCycleSnapshot::where('group_id', $groupId)
-            ->where('cycle_start', $start->toDateString())
-            ->whereNotNull('settled_at')
-            ->exists();
-
-        $entries = $this->cycles()->entries($groupId, $start, $end);
-        $memberIds = $this->memberIdsOf($groupId);
-
-        $viewerId = auth()->id();
-        $creditors = [];
-        foreach ($entries as $entry) {
-            if ($entry['paid']) {
-                continue;
-            }
-
-            $expense = $entry['expense'];
-            $creditor = $expense->payer;
-            $debtorsInExpense = $expense->payers->reject(fn ($debtor) => $debtor->id === $creditor->id);
-
-            if ($debtorsInExpense->isEmpty()) {
-                continue;
-            }
-
-            // Mesma fórmula de valuePerPerson em CycleSummaryService::compute(): o valor
-            // é dividido por TODOS os participantes (inclusive o credor, se ele
-            // também participa da divisão) — só quem não é o credor entra na
-            // lista de devedores, mas o valor de cada fatia não muda por isso.
-            $participantsCount = max($expense->payers->count(), 1);
-            $share = round($entry['value'] / $participantsCount, 2);
-
-            if (! isset($creditors[$creditor->id])) {
-                // Credor que saiu do grupo (R12): o nome fica, o contato não.
-                $isMember = $memberIds->contains($creditor->id);
-
-                $creditors[$creditor->id] = [
-                    'creditor' => [
-                        'id' => $creditor->id,
-                        'name' => $creditor->name,
-                        'email' => $isMember ? $creditor->email : null,
-                        // Quem escolheu não mostrar o Pix sai com `pix: null` (a própria pessoa vê o seu), e `has_pix`
-                        // diz só se há chave, que é o que o botão "Pagar via Pix" precisa (feature
-                        // 20261212-privacidade-do-pix-e-whatsapp-aos-membros, rota 3 do specify §2.1). Quem saiu do
-                        // grupo segue sem nada.
-                        'pix' => $isMember ? ContactPrivacy::pix($creditor, $viewerId) : null,
-                        'has_pix' => $isMember && filled($creditor->pix),
-                    ],
-                    'debtors' => [],
-                ];
-            }
-
-            foreach ($debtorsInExpense as $debtor) {
-                if (! isset($creditors[$creditor->id]['debtors'][$debtor->id])) {
-                    $creditors[$creditor->id]['debtors'][$debtor->id] = ['id' => $debtor->id, 'name' => $debtor->name, 'amount' => 0.0];
-                }
-
-                $creditors[$creditor->id]['debtors'][$debtor->id]['amount'] = round(
-                    $creditors[$creditor->id]['debtors'][$debtor->id]['amount'] + $share,
-                    2
-                );
-            }
-        }
-
-        $tree = collect($creditors)->values()->map(function (array $node) {
-            $node['debtors'] = collect($node['debtors'])->values()->all();
-
-            return $node;
-        })->all();
-
-        return response()->json([
-            'cycle' => [
-                'start' => $start->toDateString(),
-                'end' => $end->toDateString(),
-                'closes_at' => BillingCycle::closesAt($end)->toDateString(),
-                'status' => $cycle['status'],
-                'settled' => $sealed,
-            ],
-            'creditors' => $tree,
-        ]);
     }
 
     /**
