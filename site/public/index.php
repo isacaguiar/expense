@@ -51,8 +51,9 @@ $pillars = [
 ];
 
 // Recursos que não são de um pilar só, sem repetir o que os pilares já dizem (divisão, saldo e acerto
-// moram no pilar do grupo; total, categorias e gastos pessoais, no do Meus gastos). O limite de grupos
-// grátis fica no hero e em Preços, vindo do config.
+// moram no pilar do grupo; total, categorias e gastos pessoais, no do Meus gastos). A faixa fica depois dos
+// cenários, junto da privacidade e das perguntas (TASK-958). O limite de grupos grátis fica no hero, na
+// pergunta sobre gratuidade e em Preços, sempre vindo do config.
 $moreResources = [
     ['icon' => 'layers', 'title' => 'Fixas, parceladas e à vista', 'text' => 'Aluguel todo mês, geladeira em 10x, mercado de sábado: os três tipos valem nos grupos e nos seus gastos pessoais.'],
     ['icon' => 'bar-chart', 'title' => 'Histórico e relatórios', 'text' => 'Consulte os ciclos anteriores mês a mês, com o que foi gasto e como ficou o acerto.'],
@@ -201,6 +202,136 @@ $trips = [
     ],
 ];
 
+// Privacidade e perguntas frequentes (TASK-958). Cada afirmação tem lastro em src/legal/privacidade.php (§2, §4
+// e §6), em manual.php (convidar, chave Pix, lançar despesa, divisão, pagar e Meus gastos) e em
+// docs/sdd/01-specify.md (§3.8 e regra 10 da seção 4). Nada promete orçamento, integração bancária nem
+// dinheiro movido pelo Expense. Os exemplos com nome são fictícios e dizem isso. Os destinos de `link` são
+// ids de recursos.php e manual.php: se um id sair de lá, o verificador da home acusa. O rótulo e o destino da
+// política vêm do footer_nav do config (um só lugar para os nomes legais, TASK-953).
+$limit = (int) $config['free_groups_limit'];
+$policy = ['label' => 'Política de Privacidade', 'href' => '/privacidade.php'];
+foreach ($config['footer_nav'] as $navItem) {
+    if ($navItem['href'] === '/privacidade.php') {
+        $policy = $navItem;
+        break;
+    }
+}
+
+$privacy = [
+    [
+        'id' => 'privacidade-grupo',
+        'icon' => 'users',
+        'title' => 'O que o seu grupo vê',
+        'items' => [
+            'As despesas, os saldos e os participantes de um grupo aparecem só para os membros dele.',
+            'Quem é convidado só entra depois de aceitar e, até lá, vê apenas o nome do grupo.',
+            'O Pix e o WhatsApp do seu perfil ficam visíveis aos membros dos seus grupos. Dá para desligar essa exibição, mas o código de pagamento Pix que um membro gera para você ainda contém a sua chave.',
+        ],
+    ],
+    [
+        'id' => 'privacidade-pessoal',
+        'icon' => 'shield',
+        'title' => 'O que só você vê',
+        'items' => [
+            'Os lançamentos que você faz em Meus gastos e as categorias que você escolhe são privados: nem os outros membros nem quem administra os grupos têm acesso.',
+            'Nada disso muda o saldo, o ciclo nem o relatório de nenhum grupo.',
+            'A sua parte nas despesas dos grupos aparece em Meus gastos só para você.',
+        ],
+    ],
+];
+
+$faq = [
+    [
+        'id' => 'faq-produto',
+        'question' => 'O que é o ' . $config['brand_name'] . '?',
+        'answer' => [
+            'É um aplicativo para dividir despesas com outras pessoas e controlar os seus próprios gastos, tudo na mesma conta. Em grupo, você registra quem pagou, escolhe quem participa e vê quem deve a quem. Em Meus gastos, você vê o total do mês, as categorias e de onde vem cada gasto.',
+            'Funciona no navegador, no computador e no celular.',
+        ],
+        'link' => ['href' => '/recursos.php', 'label' => 'Ver os recursos'],
+    ],
+    [
+        'id' => 'faq-sem-grupo',
+        'question' => 'Preciso criar um grupo para usar?',
+        'answer' => [
+            'Não. O Meus gastos funciona sem grupo: crie a conta, lance o que você pagou sozinho, à vista, parcelado ou fixo, e acompanhe o mês. Quando precisar dividir uma despesa, crie um grupo e convide as pessoas.',
+        ],
+        'link' => ['href' => '/manual.php#acompanhar-gastos', 'label' => 'Como acompanhar os gastos'],
+    ],
+    [
+        'id' => 'faq-divisao',
+        'question' => 'Como o valor é dividido?',
+        'answer' => [
+            'Igualmente entre as pessoas que você marca em cada despesa, e não necessariamente entre o grupo todo. Não há peso por pessoa, e quem pagou pode ou não estar entre os participantes.',
+            'Exemplo fictício: Ana paga um supermercado de R$ 300 e divide com Bruno e Carla. A parte de cada um dos três é R$ 100.',
+        ],
+        'link' => ['href' => '/manual.php#entender-divisao', 'label' => 'Como a divisão funciona'],
+    ],
+    [
+        'id' => 'faq-lancamento-duplicado',
+        'question' => 'Preciso lançar a mesma compra no grupo e no Meus gastos?',
+        'answer' => [
+            'Não. Lance a despesa uma vez, no grupo: a sua parte entra sozinha em Meus gastos, no mês da despesa.',
+            'Use Adicionar despesa em Meus gastos só para o que você pagou sozinho. Uma compra que já está no grupo e é lançada de novo ali passa a contar duas vezes no seu total do mês.',
+        ],
+        'link' => ['href' => '/manual.php#acompanhar-gastos', 'label' => 'Como acompanhar os gastos'],
+    ],
+    [
+        'id' => 'faq-pagamento-integral',
+        'question' => 'Paguei a compra inteira. O gasto é todo meu?',
+        'answer' => [
+            'Não. Participar, pagar e acertar são coisas diferentes. Participar define a sua parte do gasto. Pagar é adiantar o dinheiro da conta. Acertar é devolver o valor a quem adiantou.',
+            'Exemplo fictício: Ana pagou R$ 300 e divide a compra com Bruno e Carla. Em Meus gastos entram os R$ 100 da parte dela, e os outros R$ 200 ficam como valor a receber. Quando Bruno e Carla acertam com a Ana, o gasto dela continua em R$ 100. Quem paga por outras pessoas sem participar da despesa não ganha gasto pessoal.',
+        ],
+        'link' => ['href' => '/manual.php#saldos', 'label' => 'Como ler os saldos'],
+    ],
+    [
+        'id' => 'faq-visibilidade',
+        'question' => 'Quem vê o que eu lanço?',
+        'answer' => [
+            'As despesas de um grupo, os saldos e os participantes aparecem só para os membros desse grupo. O que você lança em Meus gastos e as categorias que você escolhe são privados: nem os outros membros nem quem administra os grupos têm acesso.',
+            'O Pix e o WhatsApp do seu perfil ficam visíveis aos membros dos seus grupos, e dá para desligar essa exibição. Mesmo assim, quem divide um grupo com você ainda pode gerar um código de pagamento Pix para você, e esse código contém a sua chave.',
+        ],
+        'link' => ['href' => $policy['href'], 'label' => $policy['label']],
+    ],
+    [
+        'id' => 'faq-categorias',
+        'question' => 'Posso escolher a categoria de cada gasto?',
+        'answer' => [
+            'Sim. Quem lança uma despesa de grupo pode sugerir uma categoria, e cada participante vê a sugestão em Meus gastos e pode trocar a categoria só para si, sem mudar a de ninguém. Nos lançamentos só seus, você escolhe a categoria ao lançar.',
+            'As categorias são Alimentação, Moradia, Transporte, Saúde, Lazer e Outros.',
+        ],
+        'link' => ['href' => '/manual.php#lancar-despesa', 'label' => 'Como lançar uma despesa'],
+    ],
+    [
+        'id' => 'faq-parcelas',
+        'question' => 'Como funcionam as despesas parceladas e fixas?',
+        'answer' => [
+            'Na despesa parcelada, o valor é dividido em parcelas que já ficam distribuídas nos meses seguintes, e cada parcela é dividida igualmente entre os participantes. A fixa se repete todo mês, como o aluguel.',
+            'Exemplo fictício: uma geladeira de R$ 1.200 em 10x tem parcelas de R$ 120. Com quatro participantes, cada um fica com R$ 30 por parcela, e esse valor entra em Meus gastos a cada mês.',
+        ],
+        'link' => ['href' => '/manual.php#parcelas', 'label' => 'Como funcionam as parcelas'],
+    ],
+    [
+        'id' => 'faq-pix',
+        'question' => 'O aplicativo faz o Pix por mim?',
+        'answer' => [
+            'Não. O sistema gera o QR Code e o Pix Copia e Cola com o valor certo, e quem deve paga pelo aplicativo do próprio banco, direto para a pessoa. Para receber, a pessoa cadastra a chave Pix no perfil.',
+            'O ' . $config['brand_name'] . ' não recebe, não guarda e não repassa dinheiro. Depois de pagar, dá para anexar o comprovante.',
+        ],
+        'link' => ['href' => '/manual.php#pagar', 'label' => 'Como pagar e comprovar'],
+    ],
+    [
+        'id' => 'faq-gratuidade',
+        'question' => 'É grátis?',
+        'answer' => [
+            'Sim. Criar a conta não custa nada e não pede cartão. No plano Gratuito, você cria até ' . $limit . ' grupos e participa de quantos grupos for convidado, sem custo: participar de um grupo criado por outra pessoa não conta para o limite de ' . $limit . '.',
+            'O plano Pro aparece em Preços como “em breve” e ainda não pode ser contratado.',
+        ],
+        'link' => ['href' => '/precos.php', 'label' => 'Ver os planos'],
+    ],
+];
+
 // "R$ 300,00" não pode quebrar entre o símbolo e o número: troca o espaço comum por espaço não separável (NBSP).
 $nbsp = static fn (string $text): string => str_replace('R$ ', "R\$\u{00A0}", $text);
 
@@ -282,7 +413,7 @@ require __DIR__ . '/../src/templates/nav.php';
     </div>
   </section>
 
-  <section class="section section-soft" id="pilares" aria-labelledby="pillars-title">
+  <section class="section" id="pilares" aria-labelledby="pillars-title">
     <div class="container">
       <div class="section-head">
         <h2 class="section-title" id="pillars-title">Dois jeitos de usar, <span class="accent">uma só conta</span></h2>
@@ -309,24 +440,6 @@ require __DIR__ . '/../src/templates/nav.php';
       </div>
       <p class="section-more">
         <a href="<?= e($config['app_signup_url']) ?>">Criar conta grátis <?= icon('arrow-right') ?></a>
-      </p>
-    </div>
-  </section>
-
-  <section class="section" id="beneficios">
-    <div class="container" id="recursos">
-      <h2 class="section-title">Mais recursos <span class="accent">para o dia a dia</span></h2>
-      <div class="feature-grid feature-grid-trio">
-        <?php foreach ($moreResources as $card) : ?>
-          <div class="feature-card">
-            <span class="icon-box"><?= icon($card['icon']) ?></span>
-            <h3><?= e($card['title']) ?></h3>
-            <p><?= e($card['text']) ?></p>
-          </div>
-        <?php endforeach; ?>
-      </div>
-      <p class="section-more">
-        <a href="/recursos.php">Ver todos os recursos em detalhe <?= icon('arrow-right') ?></a>
       </p>
     </div>
   </section>
@@ -416,6 +529,73 @@ require __DIR__ . '/../src/templates/nav.php';
           </div>
         </section>
       </div>
+    </div>
+  </section>
+
+  <section class="section" id="beneficios">
+    <div class="container" id="recursos">
+      <h2 class="section-title">Mais recursos <span class="accent">para o dia a dia</span></h2>
+      <div class="feature-grid feature-grid-trio">
+        <?php foreach ($moreResources as $card) : ?>
+          <div class="feature-card">
+            <span class="icon-box"><?= icon($card['icon']) ?></span>
+            <h3><?= e($card['title']) ?></h3>
+            <p><?= e($card['text']) ?></p>
+          </div>
+        <?php endforeach; ?>
+      </div>
+      <p class="section-more">
+        <a href="/recursos.php">Ver todos os recursos em detalhe <?= icon('arrow-right') ?></a>
+      </p>
+    </div>
+  </section>
+
+  <section class="section section-soft" id="privacidade" aria-labelledby="privacy-title">
+    <div class="container">
+      <div class="section-head">
+        <h2 class="section-title" id="privacy-title">Privacidade: <span class="accent">quem vê o quê</span></h2>
+        <p class="section-lede">O que é de um grupo fica com o grupo, e o que é só seu continua só seu.</p>
+      </div>
+      <div class="privacy-grid">
+        <?php foreach ($privacy as $card) : ?>
+          <article class="privacy-card" id="<?= e($card['id']) ?>" aria-labelledby="<?= e($card['id']) ?>-titulo">
+            <span class="icon-box"><?= icon($card['icon']) ?></span>
+            <h3 id="<?= e($card['id']) ?>-titulo"><?= e($card['title']) ?></h3>
+            <ul class="privacy-list">
+              <?php foreach ($card['items'] as $item) : ?>
+                <li><?= e($item) ?></li>
+              <?php endforeach; ?>
+            </ul>
+          </article>
+        <?php endforeach; ?>
+      </div>
+      <p class="privacy-note">A medição de uso do site, feita com o Google Analytics, só começa se você aceitar no aviso de cookies. Enquanto você não aceitar, nenhum cookie de medição é criado e nenhum dado é enviado ao Google. Dá para mudar de ideia depois, em Preferências de cookies, no rodapé.</p>
+      <p class="privacy-note">Os detalhes sobre os seus dados estão na <a href="<?= e($policy['href']) ?>"><?= e($policy['label']) ?></a>.</p>
+    </div>
+  </section>
+
+  <section class="section" id="duvidas" aria-labelledby="faq-title">
+    <div class="container">
+      <div class="section-head">
+        <h2 class="section-title" id="faq-title">Perguntas <span class="accent">frequentes</span></h2>
+        <p class="section-lede">Respostas curtas sobre como o aplicativo funciona. Os exemplos com nome são fictícios.</p>
+      </div>
+      <div class="faq-list">
+        <?php foreach ($faq as $entry) : ?>
+          <details class="faq-entry" id="<?= e($entry['id']) ?>">
+            <summary><?= e($nbsp($entry['question'])) ?></summary>
+            <div class="faq-answer">
+              <?php foreach ($entry['answer'] as $paragraph) : ?>
+                <p><?= e($nbsp($paragraph)) ?></p>
+              <?php endforeach; ?>
+              <?php if (isset($entry['link'])) : ?>
+                <p class="faq-link"><a href="<?= e($entry['link']['href']) ?>"><?= e($entry['link']['label']) ?></a></p>
+              <?php endif; ?>
+            </div>
+          </details>
+        <?php endforeach; ?>
+      </div>
+      <p class="faq-more">Outra dúvida? Veja o <a href="/manual.php">manual de uso</a> ou fale com a gente pelo <a href="/contato.php">Contato</a>.</p>
     </div>
   </section>
 
