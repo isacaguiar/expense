@@ -19,6 +19,7 @@ use App\Http\Controllers\PersonalExpenseController;
 use App\Http\Controllers\PixController;
 use App\Http\Controllers\PreRegisterController;
 use App\Http\Controllers\ProofDownloadController;
+use App\Http\Controllers\QuotaPayoffController;
 use App\Http\Controllers\QuotaPrepaymentController;
 use App\Http\Controllers\SettlementDecisionController;
 use App\Http\Controllers\SpendingController;
@@ -101,6 +102,11 @@ Route::middleware(['jwt.auth', 'account.active'])->group(function () {
     Route::delete('/expenses/{expenseId}/prepayment', [QuotaPrepaymentController::class, 'destroy']);
     Route::post('/expenses/{expenseId}/prepayment/accept', [QuotaPrepaymentController::class, 'accept']);
     Route::post('/expenses/{expenseId}/prepayment/refuse', [QuotaPrepaymentController::class, 'refuse']);
+    Route::get('/expenses/{expenseId}/payoff', [QuotaPayoffController::class, 'quote']);
+    Route::post('/expenses/{expenseId}/payoff', [QuotaPayoffController::class, 'store']);
+    Route::delete('/expenses/{expenseId}/payoff', [QuotaPayoffController::class, 'destroy']);
+    Route::post('/expenses/{expenseId}/payoff/accept', [QuotaPayoffController::class, 'accept']);
+    Route::post('/expenses/{expenseId}/payoff/refuse', [QuotaPayoffController::class, 'refuse']);
     Route::post('/groups/{groupId}/settlements/confirm', [ExpenseController::class, 'confirmSettlement']);
     // O credor decide sobre o comprovante que um responsável enviou (feature 20261110-quem-paga-se-declara-e-credor-recusa).
     Route::post('/groups/{groupId}/settlements/accept', [SettlementDecisionController::class, 'accept']);

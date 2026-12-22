@@ -70,6 +70,9 @@ export type SummaryExpense = {
   // acerto já aplicou) e também está no snapshot.
   prepayments?: ExpensePrepayment[];
   canPrepay?: boolean;
+  // Quitação antecipada (docs/feature/20261222-quitacao-antecipada-despesa-parcelada, plan §4): só vem `true`,
+  // na despesa Parcelada que o espectador pode quitar por algum participante (a lista real vem da cotação).
+  canPayoff?: boolean;
   prepaid?: ExpensePrepaid[];
   userPayerId: number;
   userCreatorId: number;

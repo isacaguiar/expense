@@ -19,9 +19,22 @@ class QuotaPrepaymentMigrationTest extends TestCase
 {
     private const FILE = '2026_11_29_000000_create_ex_quota_prepayments_table.php';
 
+    private const BATCH_FILE = '2026_12_22_000000_add_batch_id_to_ex_quota_prepayments_table.php';
+
     private function migration(): Migration
     {
         return require database_path('migrations/'.self::FILE);
+    }
+
+    /**
+     * Recria a tabela como o deploy a deixa: a migration de criação e as que a alteram depois (`batch_id`, da
+     * feature 20261222-quitacao-antecipada-despesa-parcelada). Sem as seguintes, este teste deixaria o banco
+     * sem as colunas novas para os demais testes.
+     */
+    private function recreate(Migration $migration): void
+    {
+        $migration->up();
+        (require database_path('migrations/'.self::BATCH_FILE))->up();
     }
 
     private function createStatement(): string
@@ -87,10 +100,10 @@ class QuotaPrepaymentMigrationTest extends TestCase
             $migration->down();
             $this->assertFalse(Schema::hasTable('ex_quota_prepayments'));
 
-            $migration->up();
+            $this->recreate($migration);
             $this->assertTrue(Schema::hasTable('ex_quota_prepayments'));
         } finally {
-            Schema::hasTable('ex_quota_prepayments') || $migration->up();
+            Schema::hasTable('ex_quota_prepayments') || $this->recreate($migration);
         }
     }
 
@@ -116,7 +129,7 @@ class QuotaPrepaymentMigrationTest extends TestCase
         try {
             $this->setExplicitDefaults($setting);
             $migration->down();
-            $migration->up();
+            $this->recreate($migration);
             $this->assertSame($setting, $this->explicitDefaults());
 
             $this->assertStringNotContainsString('ON UPDATE', $this->createStatement());
@@ -140,7 +153,7 @@ class QuotaPrepaymentMigrationTest extends TestCase
             DB::statement('SET FOREIGN_KEY_CHECKS = 1');
             $this->setExplicitDefaults($original);
             $migration->down();
-            $migration->up();
+            $this->recreate($migration);
         }
     }
 }

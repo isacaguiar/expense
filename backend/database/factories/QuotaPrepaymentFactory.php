@@ -33,6 +33,7 @@ class QuotaPrepaymentFactory extends Factory
 
                 return $group->id;
             },
+            'batch_id' => null,
             'expense_id' => function (array $attributes) {
                 $expense = Expense::create([
                     'create_date' => now(),
@@ -80,5 +81,11 @@ class QuotaPrepaymentFactory extends Factory
     public function withdrawn(): static
     {
         return $this->state(fn () => ['withdrawn_at' => now()]);
+    }
+
+    /** Linha de uma quitação (lote): `$batchId` é o UUID compartilhado pelas linhas do lote. */
+    public function inBatch(string $batchId): static
+    {
+        return $this->state(fn () => ['batch_id' => $batchId]);
     }
 }
