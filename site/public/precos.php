@@ -19,11 +19,27 @@ require __DIR__ . '/../src/templates/nav.php';
       <div class="section-head">
         <h1 class="section-title">Comece grátis. <span class="accent">Pague só se precisar de mais.</span></h1>
         <p class="section-lede">
-          O plano Gratuito não é uma demonstração: é o produto inteiro, com um limite de
-          <?= (int) $config['free_groups_limit'] ?> grupos criados por pessoa. Você participa de
-          quantos grupos for convidado, sem custo.
+          O plano Gratuito não é uma demonstração: é o produto inteiro. Veja abaixo como ele
+          conta os grupos e, depois, o que está previsto no Pro.
         </p>
       </div>
+
+      <?php /* O limite vem de config.php (espelho de GroupController::MAX_GROUPS_CREATED_PER_USER); nenhuma página escreve o número à mão. */ ?>
+      <section class="free-terms" aria-labelledby="free-terms-title">
+        <h2 class="free-terms-title" id="free-terms-title">Grupos no plano Gratuito</h2>
+        <div class="free-terms-grid">
+          <div class="free-term">
+            <h3>Grupos que você cria</h3>
+            <p class="free-term-value">Até <?= (int) $config['free_groups_limit'] ?></p>
+            <p>Cada grupo que você cria conta nesse limite. Sair de um grupo que você criou libera a vaga.</p>
+          </div>
+          <div class="free-term">
+            <h3>Grupos em que você é convidado</h3>
+            <p class="free-term-value">Quantos você for convidado</p>
+            <p>Participar de grupos criados por outras pessoas é grátis e não conta para o limite de grupos que você cria.</p>
+          </div>
+        </div>
+      </section>
 
       <div class="plan-grid">
         <?php foreach ($config['plans'] as $plan) : ?>
