@@ -25,6 +25,6 @@ Tipo sugerido: frontend
 Concluído em: 2026-12-21
 Feature: docs/feature/concluidas/202612/20261221-valor-e-data-do-cadastro-de-despesa/
 Tasks: TASK-932 a TASK-940 (as correções dos itens 197 e 198 saíram da mesma feature; a Nota diz quais tasks foram deste item)
-PRs: a preencher na abertura do PR da feature (TASK-940)
+PRs: https://github.com/isacaguiar/expense/pull/520
 
 Nota: `today()` local movida de `SpendingExpenseDialog.tsx` para `frontend/src/utils/dates.ts` (TASK-932) e usada pelo cadastro do grupo (TASK-937): às 22h00 de 17/12 o campo "Data" abre com `2026-12-17` e às 22h30 de 31/12 com `2026-12-31` (antes: `2026-12-18` e `2027-01-01`). O fuso do Vitest já estava fixado (`vite.config.js:46`, TASK-277); faltava só fixar o relógio nos testes.
