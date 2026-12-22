@@ -5,8 +5,13 @@ declare(strict_types=1);
 require __DIR__ . '/../src/helpers.php';
 $config = require __DIR__ . '/../src/config.php';
 
-$pageTitle = 'Dividir despesas em grupo | ' . $config['brand_name'];
-$pageDescription = 'Divida despesas de viagens, da casa ou da república e controle os seus próprios gastos. Veja quem deve a quem e acerte via Pix.';
+$pageTitle = 'Dividir despesas e controlar gastos | ' . $config['brand_name'];
+// Título e descrição de busca e de compartilhamento (TASK-959). A descrição resume divisão, acerto e a ligação com
+// o Meus gastos, e cada afirmação existe no texto visível da página (pilares e perguntas): se uma delas deixar de
+// valer, mudar aqui junto. Fica abaixo de 160 caracteres (e perto de 900 px em Arial de 14 px) para não ser cortada
+// nos resultados de busca.
+$pageDescription = 'Divida despesas entre quem participa, veja o saldo e acerte via Pix pelo banco. '
+    . 'Sua parte entra sozinha no Meus gastos, que funciona sem grupo.';
 $pagePath = '/';
 $bodyClass = 'home-page';
 
