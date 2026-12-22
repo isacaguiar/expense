@@ -13,7 +13,7 @@ Numeração: `TASK-990` a `TASK-995` (a faixa `977`–`982` está em uso pela fe
 | TASK-992 | Mostrar "Meu total a pagar" com detalhe por pessoa na Minha visão | frontend | plan.md §4 | nenhum | Concluída |
 | TASK-993 | Rotular o primeiro cartão como "Total de despesas do grupo" | frontend | plan.md §4 | nenhum | Concluída |
 | TASK-994 | Filtrar a lista a partir de "Meu total a pagar" (opcional) | frontend | plan.md §5 | nenhum | Concluída |
-| TASK-995 | Fechar a feature: suítes, checklist pré-PR, validação local e documentação | doc | plan.md §6, §7 | antes do merge | Pendente |
+| TASK-995 | Fechar a feature: suítes, checklist pré-PR, validação local e documentação | doc | plan.md §6, §7 | antes do merge | Concluída |
 
 ## Critérios de aceite
 
