@@ -129,6 +129,27 @@ const ExpenseManager: React.FC = () => {
   // Busca e filtros — client-side, sobre os dados da competência já carregada e
   // já ordenada; o mesmo hook e a mesma barra servem a Pagamentos (plan.md §4).
   const filters = useExpenseFilters(sortedExpenses);
+
+  // Atalho de "Meu total a pagar" (D7): aplica Devedores = meu conjunto e Status = Pendentes com os
+  // filtros que já existem, sem filtro novo. Os totais e o painel não reagem (R7). As chaves cobrem os
+  // dois formatos de devedor (por id e, em ciclo selado antigo, por nome); só as que são opção valem.
+  const [myPayableShortcut, setMyPayableShortcut] = useState(false);
+  const showMyPayable = () => {
+    if (!personalScope) return;
+    const nameOf = new Map((summary?.balances ?? []).map(balance => [balance.user_id, balance.name]));
+    filters.setDebtorKeys(
+      personalScope.ids.flatMap(id => [`id:${id}`, ...(nameOf.has(id) ? [`name:${nameOf.get(id)}`] : [])])
+    );
+    filters.setStatusFilter('pending');
+    setMyPayableShortcut(true);
+  };
+  const undoMyPayable = () => {
+    filters.setDebtorKeys([]);
+    filters.setStatusFilter('all');
+    setMyPayableShortcut(false);
+  };
+  // O chip some sozinho se a pessoa mexer nos filtros que o atalho aplicou.
+  const myPayableActive = myPayableShortcut && filters.statusFilter === 'pending' && filters.selectedDebtors.length > 0;
   const { filteredExpenses } = filters;
 
   // Modal de detalhamento da despesa
@@ -672,6 +693,16 @@ const ExpenseManager: React.FC = () => {
           <Grid size={{ xs: 12, sm: 12, lg: 8 }}>
             {/* Busca e filtros (credor, devedores, tipo, status) */}
             <ExpenseFilterBar filters={filters} />
+            {myPayableActive && (
+              <Chip
+                size="small"
+                color="primary"
+                variant="outlined"
+                label="Filtro do meu total a pagar · Desfazer"
+                onClick={undoMyPayable}
+                sx={{ mb: 2 }}
+              />
+            )}
 
             {expenses.length === 0 ? (
               <Box display="flex" flexDirection="column" alignItems="center" textAlign="center" py={6} gap={2}>
@@ -779,6 +810,7 @@ const ExpenseManager: React.FC = () => {
                 currentUserId={currentUserId}
                 scope={personalScope}
                 groupId={groupId}
+                onShowMyPayable={showMyPayable}
               />
             )}
           </Grid>

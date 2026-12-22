@@ -25,6 +25,8 @@ type SummarySidePanelProps = {
   // backend calculou, só o que aparece é recortado.
   scope?: PersonalScope | null;
   groupId?: string;
+  // Atalho do "Meu total a pagar" (D7): quem monta a tela decide o que fazer com a lista.
+  onShowMyPayable?: () => void;
 };
 
 type PanelTab = 'balance' | 'settlement';
@@ -42,6 +44,7 @@ const SummarySidePanel: React.FC<SummarySidePanelProps> = ({
   currentUserId,
   scope,
   groupId,
+  onShowMyPayable,
 }) => {
   const [tab, setTab] = useState<PanelTab>('balance');
   const personal = usePersonalView(groupId, scope ?? null);
@@ -94,7 +97,10 @@ const SummarySidePanel: React.FC<SummarySidePanelProps> = ({
         )}
 
         {isMine && (
-          <MyPayableCard settlements={settlements} balances={balances} scope={scope!} viewerId={currentUserId!} />
+          <MyPayableCard settlements={settlements} balances={balances} scope={scope!}
+            viewerId={currentUserId!}
+            onShowExpenses={onShowMyPayable}
+          />
         )}
 
         <Tabs value={tab} onChange={(_, value: PanelTab) => setTab(value)} sx={{ mb: 2 }}>

@@ -12,6 +12,8 @@ type MyPayableCardProps = {
   balances: SummaryBalance[];
   scope: PersonalScope;
   viewerId: number;
+  // Atalho opcional (D7): aplica na lista de despesas os filtros do meu conjunto e dos pendentes.
+  onShowExpenses?: () => void;
 };
 
 /**
@@ -21,7 +23,13 @@ type MyPayableCardProps = {
  * novo: soma o que o backend já compensou
  * (docs/feature/20261222-visao-financeira-personalizada/plan.md §4).
  */
-const MyPayableCard: React.FC<MyPayableCardProps> = ({ settlements, balances, scope, viewerId }) => {
+const MyPayableCard: React.FC<MyPayableCardProps> = ({
+  settlements,
+  balances,
+  scope,
+  viewerId,
+  onShowExpenses,
+}) => {
   const [open, setOpen] = useState(false);
   const detailId = useId();
 
@@ -56,6 +64,11 @@ const MyPayableCard: React.FC<MyPayableCardProps> = ({ settlements, balances, sc
               <Typography variant="caption" color="text.secondary" display="block">
                 Inclui quem paga por você
               </Typography>
+            )}
+            {onShowExpenses && (
+              <Button size="small" sx={{ mt: 1, mr: 2, px: 0 }} onClick={onShowExpenses}>
+                Ver na lista
+              </Button>
             )}
             <Button
               size="small"
