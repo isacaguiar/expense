@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Exceptions\PrepaymentRefused;
 use App\Models\Expense;
 use App\Models\Group;
+use App\Models\User;
 use App\Services\QuotaPayoffService;
+use App\Support\Notifier;
 use App\Support\ProofStorage;
 use Illuminate\Http\Request;
 
@@ -77,6 +79,23 @@ class QuotaPayoffController extends Controller
             throw $e;
         }
 
+        // O credor decide e é avisado, menos quando foi ele mesmo quem enviou. Best effort: uma falha do
+        // `Notifier` vira log e a quitação, já gravada, segue 201.
+        $creditorId = (int) $expense->user_payer_id;
+        if ($creditorId !== $senderId) {
+            Notifier::payoffSubmitted(
+                $expense->group,
+                $creditorId,
+                auth()->user()->name,
+                User::find($debtorId)?->name,
+                $result['total'],
+                $result['prepayments']->count(),
+                (int) $expense->id,
+                $debtorId,
+                $result['resent']
+            );
+        }
+
         return response()->json([
             'message' => 'Quitação enviada. Aguarda o credor.',
             'payoff' => [
@@ -100,6 +119,8 @@ class QuotaPayoffController extends Controller
             return response()->json(['error' => $e->getMessage()], 422);
         }
 
+        $this->notifyDecision($expense, (int) $data['user_id'], $result['decided'], true);
+
         return response()->json(['message' => 'Quitação aceita.', 'status' => 'accepted', 'count' => $result['decided']->count(), 'expired' => $result['expired']]);
     }
 
@@ -113,6 +134,8 @@ class QuotaPayoffController extends Controller
         } catch (PrepaymentRefused $e) {
             return response()->json(['error' => $e->getMessage()], 422);
         }
+
+        $this->notifyDecision($expense, (int) $data['user_id'], $result['decided'], false);
 
         return response()->json(['message' => 'Quitação recusada.', 'status' => 'refused', 'count' => $result['decided']->count(), 'expired' => $result['expired']]);
     }
@@ -131,6 +154,35 @@ class QuotaPayoffController extends Controller
         }
 
         return response()->json(['message' => 'Quitação retirada.', 'count' => $rows->count()]);
+    }
+
+    /**
+     * Quem enviou e o devedor sabem da decisão; o credor, que a tomou, não. O motivo da recusa não vai no aviso.
+     *
+     * @param  \Illuminate\Support\Collection<int, \App\Models\QuotaPrepayment>  $decided
+     */
+    private function notifyDecision(Expense $expense, int $debtorId, $decided, bool $accepted): void
+    {
+        $recipients = $decided->pluck('sent_by')->push($debtorId)
+            ->filter(fn ($id) => $id !== null && (int) $id !== (int) auth()->id())
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+
+        if ($recipients === []) {
+            return;
+        }
+
+        Notifier::payoffDecided(
+            $expense->group,
+            $recipients,
+            auth()->user()->name,
+            User::find($debtorId)?->name,
+            round((float) $decided->sum('amount'), 2),
+            $decided->count(),
+            $accepted
+        );
     }
 
     /**

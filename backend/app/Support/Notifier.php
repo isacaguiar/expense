@@ -512,6 +512,74 @@ class Notifier
     }
 
     /**
+     * Alguém enviou a quitação da despesa parcelada de `$debtorName` (`QuotaPayoffController@store`) → avisa o
+     * credor, **um aviso por lote** (feature 20261222-quitacao-antecipada-despesa-parcelada, plan §5): o
+     * `amount` é o total e `count` o número de parcelas. Não se repete em 24 h para a mesma despesa e o mesmo
+     * devedor; `$resent` (reenvio depois de recusa) reinicia a janela. Quem chama não avisa o credor quando
+     * foi ele mesmo quem enviou. A nota e o arquivo não vão no `data`.
+     */
+    public static function payoffSubmitted(
+        Group $group,
+        int $creditorId,
+        ?string $senderName,
+        ?string $debtorName,
+        float|string $total,
+        int $count,
+        int $expenseId,
+        int $debtorId,
+        bool $resent = false
+    ): void {
+        self::guard('payoff_submitted', function () use ($group, $creditorId, $senderName, $debtorName, $total, $count, $expenseId, $debtorId, $resent) {
+            $key = "payoff-submitted:{$expenseId}:{$debtorId}";
+
+            if ($resent) {
+                Cache::forget($key);
+            }
+
+            self::oncePer(
+                $key,
+                self::PREPAYMENT_NOTICE_WINDOW_MINUTES,
+                fn () => self::fanOut([$creditorId], 'payoff_submitted', $group->id, [
+                    'actorName' => $senderName,
+                    'debtorName' => $debtorName,
+                    'groupId' => $group->id,
+                    'groupName' => $group->name,
+                    'amount' => self::amount($total),
+                    'count' => $count,
+                ])
+            );
+        });
+    }
+
+    /**
+     * O credor aceitou ou recusou a quitação (`QuotaPayoffController@accept` e `@refuse`) → avisa quem enviou e
+     * o devedor, sem o autor da ação. **O motivo da recusa não vai no `data`.**
+     *
+     * @param  array<int, int>  $recipientIds
+     */
+    public static function payoffDecided(
+        Group $group,
+        array $recipientIds,
+        ?string $creditorName,
+        ?string $debtorName,
+        float|string $total,
+        int $count,
+        bool $accepted
+    ): void {
+        self::guard('payoff_decided', function () use ($group, $recipientIds, $creditorName, $debtorName, $total, $count, $accepted) {
+            self::fanOut($recipientIds, 'payoff_decided', $group->id, [
+                'actorName' => $creditorName,
+                'debtorName' => $debtorName,
+                'groupId' => $group->id,
+                'groupName' => $group->name,
+                'amount' => self::amount($total),
+                'count' => $count,
+                'decision' => $accepted ? 'accepted' : 'refused',
+            ]);
+        });
+    }
+
+    /**
      * Grava uma linha por destinatário.
      *
      * @param  iterable<int>  $userIds
