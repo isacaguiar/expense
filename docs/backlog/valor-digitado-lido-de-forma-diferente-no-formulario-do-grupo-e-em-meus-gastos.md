@@ -4,7 +4,7 @@ ID: 197
 Origem: feature 20261215-web-usa-rateio-do-backend (TASK-869, validação local de 2026-12-17; leitura do código depois dela): `frontend/src/pages/ExpenseForm.tsx:136`, `frontend/src/components/SpendingExpenseDialog.tsx:57-62`
 Criado em: 2026-12-18
 Prioridade: MEDIA
-Status: Aberto
+Status: Promovido para TASK-932
 
 ## Descrição
 Os dois formulários que recebem um valor em reais leem o texto digitado de formas diferentes, e nenhum aceita todos os formatos que uma pessoa digita.

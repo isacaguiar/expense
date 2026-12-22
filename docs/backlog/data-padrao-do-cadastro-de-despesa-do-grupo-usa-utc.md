@@ -4,7 +4,7 @@ ID: 198
 Origem: feature 20261215-web-usa-rateio-do-backend (TASK-869, validação local de 2026-12-17): `frontend/src/pages/ExpenseForm.tsx:46`
 Criado em: 2026-12-18
 Prioridade: MEDIA
-Status: Aberto
+Status: Promovido para TASK-932
 
 ## Descrição
 `ExpenseForm.tsx:46` inicia a data com `new Date().toISOString().slice(0, 10)`, que é a data em **UTC**. No fuso de Brasília (UTC−3) isso dá a data de amanhã entre 21h e 23h59. Visto na validação local, perto das 22h de 17/12: o formulário do grupo abriu com `2026-12-18`, e o diálogo de Meus gastos, que usa a data local (`today()` em `SpendingExpenseDialog.tsx:44-46`), abriu com `2026-12-17`. É o único uso de `toISOString().slice(0, 10)` fora de testes no `frontend/src`.
