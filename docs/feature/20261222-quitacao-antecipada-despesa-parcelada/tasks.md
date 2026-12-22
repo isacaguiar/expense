@@ -13,7 +13,7 @@ Maior TASK usada antes desta feature: TASK-966 (a feature `20261218-evolucao-lan
 | TASK-969 | Implementar `QuotaPayoffService::submit` (lote atômico, mesmo `batch_id` e comprovante) | backend | plan.md §3 | nenhum | Concluída |
 | TASK-970 | Implementar `QuotaPayoffService::accept` e `refuse` (um aceite para o lote, D6-B) | backend | plan.md §3 | nenhum | Concluída |
 | TASK-971 | Implementar `QuotaPayoffService::withdraw` e fazer as rotas de linha da 075 recusarem linha de lote | backend | plan.md §3 | nenhum | Concluída |
-| TASK-972 | Criar `QuotaPayoffController` e as rotas `GET/POST/DELETE /expenses/{id}/payoff` e `payoff/accept|refuse` | backend | plan.md §4 | nenhum | Pendente |
+| TASK-972 | Criar `QuotaPayoffController` e as rotas `GET/POST/DELETE /expenses/{id}/payoff` e `payoff/accept|refuse` | backend | plan.md §4 | nenhum | Concluída |
 | TASK-973 | Acrescentar `batchId` em `prepayments` e `canPayoff` em `decorate` (`summary`, `close`, `reopen`) | backend | plan.md §4 | nenhum | Pendente |
 | TASK-974 | Criar os avisos `payoffSubmitted` e `payoffDecided` e ligá-los às rotas | backend | plan.md §5 | nenhum | Pendente |
 | TASK-975 | Fixar com testes a reconciliação do acerto, `ClosingBreakdown` e Painel com quitação em parcela não paga, e o `pay()` do credor sem duplicar o desconto | backend | plan.md §3 | nenhum | Pendente |
