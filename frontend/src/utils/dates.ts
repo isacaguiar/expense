@@ -22,3 +22,15 @@ export const formatDayMonth = (dateStr: string): string => {
   const [, month, day] = dateStr.split('-');
   return `${day}/${month}`;
 };
+
+/**
+ * Hoje, `AAAA-MM-DD`, no relógio do usuário (`getFullYear/getMonth/getDate`).
+ *
+ * Não usar `new Date().toISOString().slice(0, 10)`: é a data em UTC e, em Brasília, entre 21h e
+ * 23h59 já é a de amanhã (backlog 198). Movida do `SpendingExpenseDialog` sem mudar o comportamento
+ * (docs/feature/20261221-valor-e-data-do-cadastro-de-despesa/plan.md §7).
+ */
+export const today = (): string => {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+};

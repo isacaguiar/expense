@@ -2,10 +2,11 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import userEvent from '@testing-library/user-event';
 import axios from 'axios';
 import { MemoryRouter } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ExpenseForm from './ExpenseForm';
 import { trackEvent } from '../analytics/trackEvent';
 import { EXPENSE_SAVE_TIMEOUT_MS } from '../utils/expenseRequest';
+import { INVALID_MONEY_MESSAGE } from '../utils/money';
 
 vi.mock('axios');
 
@@ -183,6 +184,58 @@ describe('ExpenseForm', () => {
     expect(payload).not.toHaveProperty('quotas');
   });
 
+  // docs/feature/20261221-valor-e-data-do-cadastro-de-despesa/plan.md §4 (backlog 197): o valor digitado é lido
+  // por `parseMoney`, a mesma leitura de Meus gastos. A conta antiga lia `100.50` como 10050.
+  it.each([
+    ['100.50', 100.5],
+    ['1.200,00', 1200],
+    ['1.234.567,89', 1234567.89],
+    ['12.5', 12.5],
+    ['1,200.50', 1200.5],
+  ])('reads the typed value %j as %d', async (typed, expected) => {
+    await renderForm();
+
+    await userEvent.type(screen.getByLabelText('Descrição'), 'Mercado');
+    await userEvent.type(screen.getByLabelText('Valor'), typed);
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    await waitFor(() => expect(axios.post).toHaveBeenCalled());
+    expect(lastPostCall<ExpensePayload>()[1].total_value).toBe(expected);
+  });
+
+  it.each(['1.234', '0', '0,00', 'abc'])('does not send the value %j and says how to write it', async typed => {
+    await renderForm();
+
+    await userEvent.type(screen.getByLabelText('Descrição'), 'Mercado');
+    await userEvent.type(screen.getByLabelText('Valor'), typed);
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(INVALID_MONEY_MESSAGE);
+    expect(axios.post).not.toHaveBeenCalled();
+  });
+
+  it('keeps the generic message when the description is missing, even if the value is not read', async () => {
+    await renderForm();
+
+    await userEvent.type(screen.getByLabelText('Valor'), '1.234');
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Preencha descrição, valor e pagador corretamente.');
+    expect(alert).not.toHaveTextContent(INVALID_MONEY_MESSAGE);
+    expect(axios.post).not.toHaveBeenCalled();
+  });
+
+  it('keeps the generic message when the value field is empty', async () => {
+    await renderForm();
+
+    await userEvent.type(screen.getByLabelText('Descrição'), 'Mercado');
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Preencha descrição, valor e pagador corretamente.');
+    expect(axios.post).not.toHaveBeenCalled();
+  });
+
   it('lets the user uncheck a participant so payers[] excludes them', async () => {
     await renderForm();
 
@@ -287,6 +340,49 @@ describe('ExpenseForm', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Falha ao salvar despesa.');
     expect(alertSpy).not.toHaveBeenCalled();
     alertSpy.mockRestore();
+  });
+
+  // docs/feature/20261221-valor-e-data-do-cadastro-de-despesa/plan.md §7 (backlog 198): a data inicial é a do
+  // relógio local, não a de UTC. Em Brasília, entre 21h e 23h59, o UTC já é o dia seguinte. Só `Date` é
+  // falsificado (os timers seguem reais para `findBy*`, `waitFor` e `userEvent`); o fuso da suíte já é
+  // America/Sao_Paulo (vite.config.js, guarda em suiteTimezone.test.ts), e é ele que faz o UTC divergir.
+  describe('data inicial do cadastro (backlog 198)', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    const clockAt = (year: number, monthIndex: number, day: number, hour: number, minute: number) => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(year, monthIndex, day, hour, minute));
+    };
+
+    it('opens on the local day at 22h, when UTC is already the next day, and sends that date', async () => {
+      clockAt(2026, 11, 17, 22, 0);
+      await renderForm();
+
+      expect(screen.getByLabelText('Data')).toHaveValue('2026-12-17');
+
+      await userEvent.type(screen.getByLabelText('Descrição'), 'Mercado');
+      await userEvent.type(screen.getByLabelText('Valor'), '150,00');
+      await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+
+      await waitFor(() => expect(axios.post).toHaveBeenCalled());
+      expect(lastPostCall<Record<string, unknown>>()[1]).toMatchObject({ date_payment: '2026-12-17' });
+    });
+
+    it('stays on the last day of the month at 22h30, instead of falling in the next competence', async () => {
+      clockAt(2026, 11, 31, 22, 30);
+      await renderForm();
+
+      expect(screen.getByLabelText('Data')).toHaveValue('2026-12-31');
+    });
+
+    it('is the same day before the window, at 20h59', async () => {
+      clockAt(2026, 11, 17, 20, 59);
+      await renderForm();
+
+      expect(screen.getByLabelText('Data')).toHaveValue('2026-12-17');
+    });
   });
 
   it('navigates back to the listing when Cancelar is clicked', async () => {
