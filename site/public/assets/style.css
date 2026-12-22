@@ -480,11 +480,6 @@ html {
   font-size: 0.9rem;
 }
 
-.home-page .scenario-example {
-  max-width: 36rem;
-  margin-inline: auto;
-}
-
 /* Demonstração (TASK-956): as três telas ficam sempre à vista. Os atalhos só levam a cada uma:
    sem abas, sem carrossel e sem script. */
 .screens {
@@ -537,6 +532,95 @@ html {
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 0.2em;
+}
+
+/* Cenários de uso (TASK-957): casais, casa, uso individual e viagens, sempre à vista e sem script. Os três
+   primeiros cartões ficam lado a lado e empilham a partir de 960px (como os pilares); "Viagens" ocupa a linha de
+   baixo com dois exemplos separados. */
+.scenarios {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
+  align-items: stretch;
+}
+
+.scenario {
+  display: flex;
+  flex-direction: column;
+  padding: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+.scenario h3,
+.scenario h4,
+.scenario-trips-head h3 {
+  margin: 0 0 0.4rem;
+  font-size: 1.25rem;
+  line-height: 1.2;
+  color: var(--navy);
+}
+
+.scenario p {
+  margin: 0;
+}
+
+.scenario .scenario-lede {
+  margin-bottom: 0.9rem;
+  font-size: 0.95rem;
+}
+
+.scenario .example-label {
+  color: var(--green-dark);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.scenario .example-expenses {
+  margin: 0.35rem 0 0.85rem;
+}
+
+.scenario .example-total {
+  margin-bottom: 0.85rem;
+}
+
+/* O link fica na base do cartão, alinhado entre os cartões da mesma linha. */
+.scenario .scenario-link {
+  margin-top: auto;
+  padding-top: 0.75rem;
+}
+
+.scenario-link a {
+  display: inline-block;
+  padding-block: 0.3rem;
+  color: var(--green-dark);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.scenario-trips {
+  grid-column: 1 / -1;
+  margin-top: 1rem;
+}
+
+.scenario-trips-head {
+  max-width: 720px;
+  margin: 0 auto 1.5rem;
+  text-align: center;
+}
+
+.scenario-trips-head p {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.trip-examples {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+  align-items: stretch;
 }
 
 /* ---------- Section shell ---------- */
@@ -634,7 +718,8 @@ html {
   color: var(--green-dark);
 }
 /* Evita a última palavra sozinha numa linha ("conta") no título da seção, no celular. */
-#pilares .section-title {
+#pilares .section-title,
+#cenarios .section-title {
   text-wrap: balance;
 }
 /* Os links ficam na base do cartão, alinhados nas duas colunas. */
@@ -1361,6 +1446,19 @@ html {
   .journeys {
     grid-template-columns: 1fr;
   }
+
+  .scenarios,
+  .trip-examples {
+    grid-template-columns: 1fr;
+  }
+
+  /* Cartões largos demais deixariam o termo e o valor de cada linha longe um do outro. */
+  .scenarios > .scenario,
+  .trip-examples > .scenario {
+    width: 100%;
+    max-width: 36rem;
+    justify-self: center;
+  }
 }
 
 @media (max-width: 640px) {
@@ -1487,6 +1585,16 @@ html {
   .legal-footer-inner nav {
     flex-wrap: wrap;
     gap: 0.6rem 1rem;
+  }
+
+  /* Cenários (TASK-957): no celular o cartão cede um pouco de respiro para o termo e o valor caberem. */
+  .scenarios,
+  .trip-examples {
+    gap: 1rem;
+  }
+
+  .scenario {
+    padding: 1.15rem;
   }
 
   .consent-banner-inner {
