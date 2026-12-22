@@ -4,7 +4,7 @@ ID: 089
 Origem: docs/feature/concluidas/202610/20261010-painel-financeiro-pessoal/plan.md §9 e tasks.md (TASK-425); `backend/app/Http/Controllers/AuthController.php` (`dashboard()`), `backend/routes/api.php:39`, `frontend/src/components/Navbar.tsx`, `frontend/src/layouts/InternalLayout.tsx`
 Criado em: 2026-10-22
 Prioridade: BAIXA
-Status: Aberto
+Status: Promovido para TASK-928
 
 > **Atualização de 2026-12-20:** os pontos 2 (`Navbar.tsx`) e 3 (`InternalLayout.tsx`) foram resolvidos pela feature `docs/feature/concluidas/202612/20261220-remover-navbar-e-internallayout/` (item 202, TASK-921): os dois arquivos foram apagados e a decisão D1 foi cumprida pela opção A. **Resta só o ponto 1**, a rota `GET /api/dashboard` (decisão D2). O texto abaixo é o original, mantido como histórico.
 
