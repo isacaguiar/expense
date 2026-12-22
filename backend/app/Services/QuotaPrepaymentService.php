@@ -150,8 +150,9 @@ class QuotaPrepaymentService
 
         $decidable = $this->isCycleDecidable($group, $cycleStart);
         $mayPayFor = null;
+        $payoffTaken = null;
 
-        return array_map(function (array $expense) use ($byExpense, $decidable, $viewerId, $group, &$mayPayFor) {
+        return array_map(function (array $expense) use ($byExpense, $decidable, $viewerId, $group, &$mayPayFor, &$payoffTaken, $expenses) {
             $rows = $byExpense->get($expense['id'], collect());
 
             if ($rows->isNotEmpty()) {
@@ -159,6 +160,21 @@ class QuotaPrepaymentService
             }
 
             $creditorId = $expense['userPayerId'] ?? null;
+
+            if (($expense['expenseType'] ?? null) === 'IN_INSTALLMENTS' && $creditorId !== $viewerId) {
+                $mayPayFor ??= collect(app(MemberResponsibleService::class)->paysFor((int) $group->id, $viewerId))->pluck('id')->all();
+                $payoffTaken ??= $this->payoffTaken($expenses);
+
+                $canPayoff = collect($expense['participantDetails'] ?? [])->pluck('id')
+                    ->contains(fn ($id) => $id !== $creditorId
+                        && ($id === $viewerId || in_array($id, $mayPayFor, true))
+                        && ! isset($payoffTaken[$expense['id'].':'.$id]));
+
+                if ($canPayoff) {
+                    $expense['canPayoff'] = true;
+                }
+            }
+
             $isCandidate = $decidable
                 && ! empty($expense['paid'])
                 && empty($expense['bornPaid'])
@@ -182,6 +198,30 @@ class QuotaPrepaymentService
     }
 
     /**
+     * Quem já tem quitação aceita ou pendente nas despesas de `$expenses`, em **todos** os ciclos (o lote
+     * atravessa ciclos): chaves `"<expenseId>:<userId>"`. Uma consulta só, e só se há despesa parcelada.
+     *
+     * @param  array<int, array<string, mixed>>  $expenses
+     * @return array<string, true>
+     */
+    private function payoffTaken(array $expenses): array
+    {
+        $ids = collect($expenses)->where('expenseType', 'IN_INSTALLMENTS')->pluck('id')->all();
+
+        if ($ids === []) {
+            return [];
+        }
+
+        return QuotaPrepayment::whereIn('expense_id', $ids)
+            ->whereNotNull('batch_id')
+            ->whereNull('refused_at')
+            ->whereNull('withdrawn_at')
+            ->get(['expense_id', 'user_id'])
+            ->mapWithKeys(fn (QuotaPrepayment $row) => [$row->expense_id.':'.$row->user_id => true])
+            ->all();
+    }
+
+    /**
      * A linha como a resposta a mostra; só as partes leem o arquivo, a nota e o motivo da recusa.
      *
      * @return array<string, mixed>
@@ -191,7 +231,7 @@ class QuotaPrepaymentService
         $isParty = in_array($viewerId, [(int) $row->creditor_id, (int) $row->user_id, (int) $row->sent_by], true);
         $status = $row->status() === QuotaPrepayment::STATUS_PENDING && ! $decidable ? 'expired' : $row->status();
 
-        return [
+        return ($row->batch_id !== null ? ['batchId' => $row->batch_id] : []) + [
             'userId' => $row->user_id,
             'userName' => $row->user?->name,
             'amount' => $row->amount,
