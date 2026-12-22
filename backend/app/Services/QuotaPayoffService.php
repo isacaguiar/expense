@@ -7,8 +7,12 @@ use App\Models\Expense;
 use App\Models\Quota;
 use App\Models\QuotaPrepayment;
 use App\Support\BillingCycle;
+use App\Support\ProofStorage;
 use Carbon\Carbon;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Quitação antecipada de despesa parcelada (feature 20261222-quitacao-antecipada-despesa-parcelada, plan §2):
@@ -67,6 +71,109 @@ class QuotaPayoffService
             'count' => $quotas->count(),
             'quotas' => $quotas->all(),
             'excluded' => $excluded,
+        ];
+    }
+
+    /**
+     * Envia a quitação: uma linha de adiantamento por parcela que entra, todas com o **mesmo** `batch_id`,
+     * `proof_path`, `note`, `sent_by` e `sent_at` (R4). Atômico (D3): ou grava todas ou nenhuma. Reaproveita a
+     * linha recusada ou retirada de uma parcela (a 075 R3: uma por parcela e participante).
+     *
+     * O arquivo novo (`$path`) já foi gravado por quem chama, que o apaga se isto lançar; os arquivos das
+     * linhas reaproveitadas só saem **depois** do commit, e só se nenhuma outra linha os usa. As parcelas
+     * são travadas primeiro e depois as linhas, a ordem de `unpay` e da 075; a lista é relida sob a trava.
+     *
+     * @return array{batchId: string, prepayments: Collection<int, QuotaPrepayment>, total: float, resent: bool} `resent` é
+     *                                                                                                           verdadeiro quando alguma linha reaproveitada estava recusada (o credor é avisado de novo)
+     *
+     * @throws PrepaymentRefused
+     */
+    public function submit(Expense $expense, int $debtorId, int $senderId, string $path, ?string $note): array
+    {
+        abort_unless($this->prepayments->canSend((int) $expense->group_id, $senderId, $debtorId), 403, 'Só o devedor, ou quem paga por ele, pode quitar esta parte.');
+
+        $batchId = (string) Str::uuid();
+
+        try {
+            [$rows, $previousPaths, $resent] = DB::transaction(function () use ($expense, $debtorId, $senderId, $path, $note, $batchId) {
+                $currentStart = BillingCycle::cycleFor($expense->group->closing_day, Carbon::now())['start'];
+
+                $expense->quotas()
+                    ->where('date_expected', '>=', $currentStart->toDateString())
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get();
+
+                $quotas = $this->payableQuotas($expense, $debtorId);
+
+                $existing = QuotaPrepayment::where('user_id', $debtorId)
+                    ->whereIn('quota_id', $quotas->pluck('id'))
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get()
+                    ->keyBy('quota_id');
+
+                $rows = collect();
+                $previousPaths = [];
+                $resent = false;
+                $now = Carbon::now();
+
+                foreach ($quotas as $quota) {
+                    $current = $existing->get($quota->id);
+
+                    $attributes = [
+                        'group_id' => $expense->group_id,
+                        'quota_id' => $quota->id,
+                        'expense_id' => $expense->id,
+                        'batch_id' => $batchId,
+                        'user_id' => $debtorId,
+                        'creditor_id' => $expense->user_payer_id,
+                        'sent_by' => $senderId,
+                        'cycle_start' => BillingCycle::cycleFor($expense->group->closing_day, $quota->date_expected)['start']->toDateString(),
+                        'amount' => $this->prepayments->amountFor($expense, $quota),
+                        'proof_path' => $path,
+                        'note' => $note,
+                        'sent_at' => $now,
+                        'accepted_at' => null,
+                        'refused_at' => null,
+                        'withdrawn_at' => null,
+                        'refusal_reason' => null,
+                    ];
+
+                    if ($current === null) {
+                        $rows->push(QuotaPrepayment::create($attributes));
+
+                        continue;
+                    }
+
+                    $previousPaths[] = $current->proof_path;
+                    $resent = $resent || $current->status() === QuotaPrepayment::STATUS_REFUSED;
+                    $current->forceFill($attributes)->save();
+                    $rows->push($current);
+                }
+
+                return [$rows, $previousPaths, $resent];
+            });
+        } catch (QueryException $e) {
+            // Dois primeiros envios ao mesmo tempo: o segundo bate no índice único (quota_id, user_id).
+            if (str_contains($e->getMessage(), 'quota_prepayments_quota_user_unique')) {
+                throw new PrepaymentRefused('Já existe um adiantamento desta parte.');
+            }
+
+            throw $e;
+        }
+
+        foreach (array_unique(array_filter($previousPaths)) as $previous) {
+            if ($previous !== $path) {
+                ProofStorage::deleteIfUnreferenced($previous);
+            }
+        }
+
+        return [
+            'batchId' => $batchId,
+            'prepayments' => $rows,
+            'total' => round((float) $rows->sum('amount'), 2),
+            'resent' => $resent,
         ];
     }
 
