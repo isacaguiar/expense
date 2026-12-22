@@ -4,14 +4,14 @@
 
 Versão: 1.0 · Criado em: 20261221
 
-**Status: specify v1.0, plan v1.0 e tasks v1.0 aprovados por ele em 2026-12-21; TASK-928 a 931 concluídas (aguardando push e PR único, com o OK dele).** Numeração: a pasta `docs/feature/20261218-evolucao-landing-page/` (de outra frente, sem rastreio no checkout principal) já usa TASK-924 a 927, então esta feature começa na 928.
+**Status: specify v1.0, plan v1.0 e tasks v1.0 aprovados por ele em 2026-12-21; TASK-928 a 931 concluídas; PR único aberto: https://github.com/isacaguiar/expense/pull/517.** Numeração: a pasta `docs/feature/20261218-evolucao-landing-page/` (de outra frente, sem rastreio no checkout principal) já usa TASK-924 a 927, então esta feature começa na 928.
 
 | ID | Título | Tipo | Plan ref | Gate humano | Status |
 |---|---|---|---|---|---|
 | TASK-928 | Remover a rota `GET /api/dashboard` e o `AuthController::dashboard()`, com o teste do `404` escrito antes | backend | plan.md §1, §2 | nenhum (integra na branch da feature) | Concluída |
 | TASK-929 | Tirar a rota do `backend/README.md` e do `docs/sdd/01-specify.md` (v1.21) | doc | plan.md §3 | nenhum | Concluída |
 | TASK-930 | Fechar o item 089 do backlog (Resolução, `concluidos/`, README) | doc | plan.md §4 | nenhum | Concluída |
-| TASK-931 | Fechar a feature: suíte cheia, `security-reviewer`, `pr-readiness-checker`, validação local dele e PR único | backend | plan.md §5 | antes do merge (validação local dele; o merge é dele) | Concluída (PR a abrir com o OK dele) |
+| TASK-931 | Fechar a feature: suíte cheia, `security-reviewer`, `pr-readiness-checker`, validação local dele e PR único | backend | plan.md §5 | antes do merge (validação local dele; o merge é dele) | Concluída (PR #517 aberto) |
 
 ## Critérios de aceite
 

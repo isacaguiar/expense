@@ -47,6 +47,6 @@ Tipo sugerido: backend + frontend
 Concluído em: 2026-12-21
 Feature: docs/feature/20261221-remover-rota-api-dashboard/   (migra para `docs/feature/concluidas/202612/` quando o PR mergear em `dev`, ADR-009)
 Tasks: TASK-928, TASK-929, TASK-930, TASK-931
-PRs: PR único da feature contra `dev` (número a preencher ao abrir, na TASK-931)
+PRs: https://github.com/isacaguiar/expense/pull/517
 
 Nota: removidos `GET /api/dashboard` (ponto 1) e `AuthController::dashboard()`, decisão D2 pela opção A, sem conferência dos logs de produção (risco aceito por ele). Um teste novo trava o `404`. Os pontos 2 e 3 (`Navbar.tsx` e `InternalLayout.tsx`) já tinham saído na feature 20261220-remover-navbar-e-internallayout (item 202).
