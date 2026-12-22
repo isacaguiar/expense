@@ -4,7 +4,7 @@ ID: 193
 Origem: docs/feature/concluidas/202612/20261214-painel-unificado-meus-grupos/specify.md §2.4 e regra A7 (§4); `backend/routes/api.php:119`, `backend/app/Http/Controllers/ExpenseController.php` (`grossDebts`, `:1364`)
 Criado em: 2026-12-14
 Prioridade: MEDIA
-Status: Aberto
+Status: Promovido para TASK-941
 
 ## Descrição
 O endpoint `GET /api/groups/{groupId}/expenses/gross-debts` (`ExpenseController::grossDebts`) devolve a árvore credor → devedores em valores brutos, um valor por par, sem o netting de `summary`/`settlements`. O **único consumidor era o web** (`useGroupGrossDebts` e `GroupGrossDebtsPanel`, a linha expansível do antigo `Dashboard`), e a feature do Painel unificado removeu os dois (TASK-834): "quem deve a quem" já está na aba "À pagar" do grupo. A feature não toca o backend (A7: "remover backend é outra decisão"), então o endpoint continua de pé, **sem nenhum consumidor** (o `app/` Flutter ainda nem existe).

@@ -4,7 +4,7 @@ ID: 087
 Origem: docs/feature/concluidas/202610/20261010-painel-financeiro-pessoal/plan.md §9 (achado tangencial) e tasks.md (TASK-425); `backend/app/Http/Controllers/ExpenseController.php` (`grossDebts()`, linhas 934-935 em 2026-10-22)
 Criado em: 2026-10-22
 Prioridade: BAIXA
-Status: Aberto
+Status: Promovido para TASK-941
 
 ## Descrição
 `ExpenseController::grossDebts()` faz `$creditor = $expense->payer;` e logo em seguida `$expense->payers->reject(fn ($debtor) => $debtor->id === $creditor->id)` e `$creditors[$creditor->id]`, sem checar se `$creditor` é nulo. O `CycleSummaryService`, que calcula o mesmo ciclo, é defensivo: `$entry['expense']->payer->name ?? null` e `->payer->avatar_url ?? null` (linhas 179 e 183).
