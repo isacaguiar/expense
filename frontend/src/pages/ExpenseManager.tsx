@@ -60,6 +60,8 @@ import { useExpenseFilters } from '../hooks/useExpenseFilters';
 import { formatShortDate } from '../utils/dates';
 import { expenseRowKey, sortExpensesByOccurrence } from '../utils/cycleOrdering';
 import { useCurrentUserId } from '../hooks/useCurrentUserId';
+import { useGroupMembers } from '../hooks/useGroupMembers';
+import { buildPersonalScope } from '../utils/personalScope';
 import useProofViewer from '../hooks/useProofViewer';
 
 // exp.date vem como 'YYYY-MM-DD'; new Date(string) interpreta como meia-noite UTC,
@@ -109,6 +111,14 @@ const ExpenseManager: React.FC = () => {
   const expenses = summary?.expenses ?? [];
 
   const currentUserId = useCurrentUserId();
+
+  // "Quem paga por quem" para a Minha visão do painel; sem os membros, ou sem usuário, `scope` é `null`
+  // e o painel fica na Visão do grupo (feature 20261222-visao-financeira-personalizada).
+  const groupMembers = useGroupMembers(groupId);
+  const personalScope = useMemo(
+    () => (groupMembers ? buildPersonalScope(groupMembers, currentUserId) : null),
+    [groupMembers, currentUserId]
+  );
 
   // Ordem de apresentação: em aberto antes das pagas e, em cada grupo, data da ocorrência
   // decrescente, desempate por id (item 160). Vale para cards e tabela; a lista da API
@@ -767,6 +777,8 @@ const ExpenseManager: React.FC = () => {
                 settlements={summary.settlements}
                 cycleStatus={summary.cycle.status}
                 currentUserId={currentUserId}
+                scope={personalScope}
+                groupId={groupId}
               />
             )}
           </Grid>
