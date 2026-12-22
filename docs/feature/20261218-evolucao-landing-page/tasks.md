@@ -22,7 +22,7 @@ Executar em ordem conforme o plano §7. Preparar os destinos internos antes de l
 | TASK-955 | Oferecer dois percursos em Como funciona | frontend | plan.md §3 | antes do merge | Concluída |
 | TASK-956 | Exibir a demonstração do produto | frontend | plan.md §3 | antes do merge | Concluída |
 | TASK-957 | Contextualizar os exemplos de uso | frontend | plan.md §3 | antes do merge | Concluída |
-| TASK-958 | Responder às dúvidas antes do cadastro | frontend | plan.md §3 | antes do merge | Pendente |
+| TASK-958 | Responder às dúvidas antes do cadastro | frontend | plan.md §3 | antes do merge | Concluída |
 | TASK-959 | Atualizar metadados de busca da home | frontend | plan.md §5 | antes do merge | Pendente |
 | TASK-960 | Configurar a prévia de compartilhamento social | frontend | plan.md §5 | antes do merge | Pendente |
 | TASK-961 | Descrever a aplicação em JSON-LD | frontend | plan.md §5 | antes do merge | Pendente |

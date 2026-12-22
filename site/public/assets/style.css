@@ -623,6 +623,179 @@ html {
   align-items: stretch;
 }
 
+/* Privacidade e perguntas frequentes (TASK-958). Os dois cartões de privacidade ficam lado a lado e empilham a
+   partir de 960px (como os pilares). As respostas são `details` nativos: abrem e fecham com Enter ou Espaço, sem
+   script, e nenhuma começa aberta. A seta é desenhada em CSS e não é a única pista: o texto da pergunta e o
+   estado aberto/fechado já vêm do elemento. */
+/* Evita a última palavra sozinha numa linha ("quê") nos títulos das duas seções, no celular. */
+#privacidade .section-title,
+#duvidas .section-title {
+  text-wrap: balance;
+}
+
+.privacy-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+  align-items: stretch;
+}
+
+.privacy-card {
+  display: flex;
+  flex-direction: column;
+  padding: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+.privacy-card h3 {
+  margin: 0.9rem 0 0.6rem;
+  font-size: 1.25rem;
+  line-height: 1.2;
+  color: var(--navy);
+}
+
+.privacy-list {
+  margin: 0;
+  padding-left: 1.2rem;
+  list-style: disc; /* o reset global de ul tira os marcadores */
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  font-size: 0.95rem;
+  color: var(--text);
+}
+
+.privacy-list li::marker {
+  color: var(--green-dark);
+}
+
+.privacy-note {
+  max-width: 46rem;
+  margin: 1.75rem auto 0;
+  text-align: center;
+  font-size: 0.95rem;
+  color: var(--text);
+}
+
+.privacy-note + .privacy-note {
+  margin-top: 0.6rem;
+}
+
+.privacy-note a {
+  display: inline-block;
+  padding-block: 0.3rem;
+  color: var(--green-dark);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.faq-list {
+  max-width: 48rem;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.faq-entry {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  /* Chegando por #faq-gratuidade e afins, a pergunta não fica colada no topo da janela. */
+  scroll-margin-top: 1rem;
+}
+
+.faq-entry[open] {
+  background: var(--bg-soft);
+  border-color: var(--green-dark);
+}
+
+.faq-entry summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 3.25rem;
+  padding: 0.75rem 1.25rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--navy);
+  border-radius: var(--radius);
+  cursor: pointer;
+  list-style: none;
+}
+
+.faq-entry summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq-entry summary::after {
+  content: '';
+  flex-shrink: 0;
+  width: 0.55rem;
+  height: 0.55rem;
+  margin-right: 0.2rem;
+  border-right: 2px solid var(--green-dark);
+  border-bottom: 2px solid var(--green-dark);
+  transform: rotate(45deg);
+}
+
+.faq-entry[open] summary::after {
+  transform: rotate(-135deg);
+}
+
+.faq-entry summary:hover {
+  color: var(--green-dark);
+}
+
+/* O contorno de foco fica por dentro do cartão para não ser cortado nem encostar no vizinho. */
+.faq-entry summary:focus-visible {
+  outline-offset: -3px;
+  border-radius: var(--radius);
+}
+
+.faq-answer {
+  padding: 0 1.25rem 1.1rem;
+  font-size: 0.97rem;
+  color: var(--text);
+}
+
+.faq-answer p {
+  margin: 0;
+}
+
+.faq-answer p + p {
+  margin-top: 0.7rem;
+}
+
+.faq-answer .faq-link {
+  margin-top: 0.4rem;
+}
+
+.faq-answer a,
+.faq-more a {
+  display: inline-block;
+  padding-block: 0.3rem;
+  color: var(--green-dark);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.faq-more {
+  margin: 2rem 0 0;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .faq-entry summary::after {
+    transition: transform 0.18s ease;
+  }
+}
+
 /* ---------- Section shell ---------- */
 
 .section {
@@ -1452,6 +1625,17 @@ html {
     grid-template-columns: 1fr;
   }
 
+  .privacy-grid {
+    grid-template-columns: 1fr;
+  }
+
+  /* Dois cartões de texto em largura total deixariam as linhas longas demais. */
+  .privacy-grid > .privacy-card {
+    width: 100%;
+    max-width: 40rem;
+    justify-self: center;
+  }
+
   /* Cartões largos demais deixariam o termo e o valor de cada linha longe um do outro. */
   .scenarios > .scenario,
   .trip-examples > .scenario {
@@ -1595,6 +1779,23 @@ html {
 
   .scenario {
     padding: 1.15rem;
+  }
+
+  /* Privacidade e perguntas (TASK-958): mesmo respiro menor dos cenários. */
+  .privacy-grid {
+    gap: 1rem;
+  }
+
+  .privacy-card {
+    padding: 1.15rem;
+  }
+
+  .faq-entry summary {
+    padding: 0.7rem 1rem;
+  }
+
+  .faq-answer {
+    padding: 0 1rem 1rem;
   }
 
   .consent-banner-inner {
