@@ -2,7 +2,7 @@
 // ("quem paga por quem"). Funções puras sobre dados que o backend já devolveu
 // (`GET /members`, `summary.balances`, `summary.settlements`): só filtram e somam o que existe,
 // não recalculam, não compensam e nunca alteram o argumento. Dinheiro em centavos inteiros.
-// docs/feature/20261222-visao-financeira-personalizada/plan.md §1, §2.
+// docs/feature/concluidas/202612/20261222-visao-financeira-personalizada/plan.md §1, §2.
 
 import type { SummaryBalance, SummarySettlement } from '../hooks/useGroupCycle';
 

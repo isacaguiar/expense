@@ -20,7 +20,7 @@ function readStored(key: string): PersonalView | null {
  * `scope` (vínculo ainda não carregou, ou sem usuário) a visão efetiva é sempre `'group'` e
  * `isAvailable` é falso, sem apagar a preferência salva. O padrão, havendo `scope`, é `'mine'` (D4).
  * Valor inválido ou armazenamento bloqueado cai no padrão, sem erro. Compartilhado entre Despesas e
- * Pagamentos (docs/feature/20261222-visao-financeira-personalizada/plan.md §3).
+ * Pagamentos (docs/feature/concluidas/202612/20261222-visao-financeira-personalizada/plan.md §3).
  */
 export function usePersonalView(
   groupId: string | undefined,
