@@ -37,6 +37,8 @@ Versão: 1.0 · Criado em: 20261221
   1. Antes de editar, o `origin/dev` é conferido para escolher a próxima versão livre do `01-specify.md` (hoje 1.21 → 1.22, ou a seguinte se outra frente já tiver subido).
   2. `git grep -n -i "gross-debts\|saldos do grupo" -- docs/sdd/01-specify.md` não acha nada. O parágrafo da privacidade do Pix continua coerente (lista só `members`, `show`/`update` de despesa e `me/overview`, e o `has_pix` em "membros e Painel").
   3. Os ADRs e as features arquivadas não aparecem no diff.
+> **Nota de 2026-12-22 (depois de implementada): o ADR-013 (PR #524, mergeado em `dev` enquanto este PR estava aberto) tirou o backlog de `docs/backlog/` e o passou para issues, e removeu o `sync-backlog-board.mjs`.** Os arquivos que esta task movia e anotava saíram na resolução do merge (o `docs/backlog/` desta branch ficou igual ao da `dev`), então não restou arquivo nenhum para os itens 193, 087 e 111. O que a task queria obter passa a ser feito nas issues, com a aprovação dele (escrita em repositório público): comentário `Resolução` e fechamento de #488 (BL-193), #437 (BL-111) e #411 (BL-087), e uma nota nas issues #417 (BL-090), #424 (BL-097) e #425 (BL-098). Nada disso foi feito ainda.
+
 - **TASK-944**:
   1. Os itens 193, 087 e 111 estão em `docs/backlog/concluidos/` (movidos com `git mv`), `Status: Concluído` e seção "Resolução" (data, feature, tasks 941 a 945, PR a preencher na TASK-945). No 087 e no 111 a Resolução diz que o item **perdeu o objeto** com a remoção do endpoint.
   2. No `docs/backlog/README.md`, as 3 linhas saíram do "Índice" e entraram em "Itens concluídos" (colunas ID, Arquivo, Título, Resolvido em, Feature, Tasks).

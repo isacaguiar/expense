@@ -6,7 +6,7 @@ Versão: 1.1 · Última atualização: 2026-12-13
 
 ---
 
-O app móvel do Shared Expense é em **Flutter (Dart)** com Material 3, no projeto `app/`, **Android primeiro** (`decisions/ADR-010`). **O projeto ainda não existe**: o trabalho está no item 074 do backlog (`docs/backlog/app-flutter-google-play.md`) e só começa depois que os itens 070 (rateio de parcelas no backend) e 071 (web usando o contrato novo) estiverem em produção. O app consome a mesma API Laravel do web, via JWT Bearer.
+O app móvel do Shared Expense é em **Flutter (Dart)** com Material 3, no projeto `app/`, **Android primeiro** (`decisions/ADR-010`). **O projeto ainda não existe**: o trabalho está no item 074 do backlog (issue `[BL-074]`) e só começa depois que os itens 070 (rateio de parcelas no backend) e 071 (web usando o contrato novo) estiverem em produção. O app consome a mesma API Laravel do web, via JWT Bearer.
 
 ## O que já está decidido (ADR-010)
 

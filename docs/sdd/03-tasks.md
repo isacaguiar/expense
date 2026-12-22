@@ -23,7 +23,7 @@ Regra de atomicidade: uma task deve ser completável, revisável e testável **i
 
 ## Épico A — Migração do frontend para React Native (Expo) — **substituído**
 
-**Substituído pelo `decisions/ADR-010` (2026-10-08): o app móvel será em Flutter, não Expo.** TASK-001 a TASK-010 e TASK-022 a TASK-026 ficam **obsoletas** e nunca foram executadas. O trabalho do app móvel está no item 074 do backlog (`docs/backlog/app-flutter-google-play.md`).
+**Substituído pelo `decisions/ADR-010` (2026-10-08): o app móvel será em Flutter, não Expo.** TASK-001 a TASK-010 e TASK-022 a TASK-026 ficam **obsoletas** e nunca foram executadas. O trabalho do app móvel está no item 074 do backlog (issue `[BL-074]` no GitHub).
 
 Histórico: o épico foi migrado para `docs/feature/20260817-migracao-frontend-expo/` em 2026-08-17 (specify/plan/tasks/implementation próprios lá, mantidos como retrato histórico, com aviso de supersessão). Este épico não recebe mais tasks novas aqui.
 
