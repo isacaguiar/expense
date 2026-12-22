@@ -28,6 +28,7 @@ import {
   proofFileProblem,
   type ExpensePayload
 } from '../utils/expenseRequest';
+import { INVALID_MONEY_MESSAGE, parseMoney } from '../utils/money';
 import { describePaymentOccurrence } from '../utils/paymentOccurrence';
 import { newRequestKey } from '../utils/requestKey';
 import type { ExpenseType } from '../types/expense';
@@ -133,10 +134,17 @@ const ExpenseForm: React.FC = () => {
 
     setSaveError(null);
 
-    const valueNumber = parseFloat(value.replace('.', '').replace(',', '.'));
+    // Mesma leitura de Meus gastos: vírgula ou ponto como decimal, milhar com ponto
+    // (docs/feature/20261221-valor-e-data-do-cadastro-de-despesa/plan.md §4).
+    const valueNumber = parseMoney(value);
 
-    if (!description || isNaN(valueNumber) || !payerId) {
+    if (!description || value.trim() === '' || !payerId) {
       setSaveError('Preencha descrição, valor e pagador corretamente.');
+      return;
+    }
+
+    if (valueNumber === null) {
+      setSaveError(INVALID_MONEY_MESSAGE);
       return;
     }
 
