@@ -27,6 +27,6 @@ Tipo sugerido: frontend
 Concluído em: 2026-12-21
 Feature: docs/feature/concluidas/202612/20261221-valor-e-data-do-cadastro-de-despesa/
 Tasks: TASK-932 a TASK-940 (as correções dos itens 197 e 198 saíram da mesma feature; a Nota diz quais tasks foram deste item)
-PRs: a preencher na abertura do PR da feature (TASK-940)
+PRs: https://github.com/isacaguiar/expense/pull/520
 
 Nota: `parseMoney` e `formatMoneyInput` em `frontend/src/utils/money.ts` (TASK-933 e TASK-934); o diálogo de Meus gastos (TASK-935), o cadastro do grupo (TASK-936) e a edição do grupo (TASK-938) passaram a ler o valor do mesmo jeito. `100.50` envia 100,5, `1.200,00` vale 1200 e `1.234`, `12,345` e zero são recusados com `INVALID_MONEY_MESSAGE`. Achado novo do specify §2.2, que este item não listava: a edição regravava uma despesa de R$ 1.000.000,00 como 1000 ao salvar só a descrição; corrigido na TASK-938 e provado pela tela. Fica sem teto de valor no servidor (decisão D3-A do specify); o item 199 segue aberto.
