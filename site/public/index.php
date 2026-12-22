@@ -83,6 +83,49 @@ $journeys = [
     ],
 ];
 
+// Demonstração do produto (TASK-956): três telas reais do app (capturas da TASK-947), com dados 100%
+// fictícios do mesmo mês. Os valores das legendas e dos textos alternativos foram conferidos nas imagens; se
+// uma imagem for recapturada, revise os dois. `width` e `height` são os do arquivo (o verificador lê o PNG).
+// A `app-home.png` também é a imagem social padrão (header.php): trocar as dimensões exige ajustar lá.
+$screens = [
+    [
+        'id' => 'tela-grupo',
+        'file' => 'app-home.png',
+        'width' => 1349,
+        'height' => 592,
+        'wide' => true,
+        'nav' => 'Despesas do grupo',
+        'zoom' => 'Ver a tela do grupo ampliada',
+        'alt' => 'Tela Despesas do grupo Casa, de 1 a 31 de dezembro: total de R$ 300,00, a despesa Supermercado paga pela Ana e, no painel de saldo, Ana com R$ 200,00 a receber e Bruno com R$ 100,00 a pagar.',
+        'caption' => 'Despesas do grupo Casa em dezembro: o supermercado de R$ 300,00, pago pela Ana. Ana tem R$ 200,00 a receber e Bruno deve R$ 100,00; a Carla, que também deve R$ 100,00, fica abaixo do recorte.',
+    ],
+    [
+        'id' => 'tela-por-dia',
+        'file' => 'app-meus-gastos-por-dia.png',
+        'width' => 1069,
+        'height' => 930,
+        'wide' => false,
+        'nav' => 'Meus gastos por dia',
+        'zoom' => 'Ver Meus gastos por dia ampliado',
+        'alt' => 'Tela Meus gastos da Ana em dezembro de 2026, na visão Por dia: total do mês de R$ 270,00, barra por categoria e cinco gastos, entre eles o Supermercado do grupo Casa, de R$ 100,00.',
+        'caption' => 'Meus gastos da Ana em dezembro, por dia: o total do mês (R$ 270,00) e cada lançamento, inclusive a parte dela no supermercado do grupo Casa (R$ 100,00), ao lado dos gastos só dela.',
+    ],
+    [
+        'id' => 'tela-por-categoria',
+        'file' => 'app-meus-gastos-por-categoria.png',
+        'width' => 1069,
+        'height' => 790,
+        'wide' => false,
+        'nav' => 'Meus gastos por categoria',
+        'zoom' => 'Ver Meus gastos por categoria ampliado',
+        'alt' => 'Tela Meus gastos da Ana em dezembro de 2026, na visão Por categoria: Alimentação, de R$ 125,00, aberta com Padaria e Supermercado; Transporte, Saúde e Lazer fechadas.',
+        'caption' => 'Meus gastos da Ana em dezembro, por categoria: Alimentação (R$ 125,00) reúne a padaria (R$ 25,00) e a parte dela no supermercado (R$ 100,00); Transporte, Saúde e Lazer aparecem logo abaixo.',
+    ],
+];
+
+// "R$ 300,00" não pode quebrar entre o símbolo e o número: troca o espaço comum por espaço não separável (NBSP).
+$nbsp = static fn (string $text): string => str_replace('R$ ', "R\$\u{00A0}", $text);
+
 require __DIR__ . '/../src/templates/header.php';
 require __DIR__ . '/../src/templates/nav.php';
 ?>
@@ -211,19 +254,35 @@ require __DIR__ . '/../src/templates/nav.php';
     </div>
   </section>
 
-  <section class="section" aria-labelledby="preview-title">
+  <section class="section" id="demonstracao" aria-labelledby="preview-title">
     <div class="container">
-      <h2 class="section-title" id="preview-title">Veja como o grupo <span class="accent">acompanha as despesas</span></h2>
-      <figure class="product-preview">
-        <img
-          src="<?= e(asset('app-home.png')) ?>"
-          width="1349"
-          height="592"
-          loading="lazy"
-          decoding="async"
-          alt="Painel do Shared Expense com totais do ciclo, lista de despesas e saldos por pessoa."
-        />
-      </figure>
+      <div class="section-head">
+        <h2 class="section-title" id="preview-title">Veja as telas <span class="accent">do aplicativo</span></h2>
+        <p class="section-lede">Telas reais, com dados fictícios do mesmo mês: o grupo Casa (Ana, Bruno e Carla) e o Meus gastos da Ana. Cada imagem pode ser aberta ampliada, em outra aba.</p>
+        <nav class="preview-links" aria-label="Escolha uma tela">
+          <?php foreach ($screens as $screen) : ?>
+            <a href="#<?= e($screen['id']) ?>"><?= e($screen['nav']) ?></a>
+          <?php endforeach; ?>
+        </nav>
+      </div>
+      <div class="screens">
+        <?php foreach ($screens as $screen) : ?>
+          <figure class="screen<?= $screen['wide'] ? ' screen-wide' : '' ?>" id="<?= e($screen['id']) ?>" tabindex="-1">
+            <img
+              src="<?= e(asset($screen['file'])) ?>"
+              width="<?= (int) $screen['width'] ?>"
+              height="<?= (int) $screen['height'] ?>"
+              loading="lazy"
+              decoding="async"
+              alt="<?= e($nbsp($screen['alt'])) ?>"
+            />
+            <figcaption>
+              <p><?= e($nbsp($screen['caption'])) ?></p>
+              <p class="screen-zoom"><a href="<?= e(asset($screen['file'])) ?>" target="_blank" rel="noopener"><?= e($screen['zoom']) ?></a></p>
+            </figcaption>
+          </figure>
+        <?php endforeach; ?>
+      </div>
     </div>
   </section>
 
