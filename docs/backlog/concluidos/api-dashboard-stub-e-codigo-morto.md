@@ -45,7 +45,7 @@ Tipo sugerido: backend + frontend
 ## Resolução
 
 Concluído em: 2026-12-21
-Feature: docs/feature/20261221-remover-rota-api-dashboard/   (migra para `docs/feature/concluidas/202612/` quando o PR mergear em `dev`, ADR-009)
+Feature: docs/feature/concluidas/202612/20261221-remover-rota-api-dashboard/
 Tasks: TASK-928, TASK-929, TASK-930, TASK-931
 PRs: https://github.com/isacaguiar/expense/pull/517
 
