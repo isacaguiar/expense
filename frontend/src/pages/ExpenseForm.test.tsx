@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import userEvent from '@testing-library/user-event';
 import axios from 'axios';
 import { MemoryRouter } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ExpenseForm from './ExpenseForm';
 import { trackEvent } from '../analytics/trackEvent';
 import { EXPENSE_SAVE_TIMEOUT_MS } from '../utils/expenseRequest';
@@ -340,6 +340,49 @@ describe('ExpenseForm', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Falha ao salvar despesa.');
     expect(alertSpy).not.toHaveBeenCalled();
     alertSpy.mockRestore();
+  });
+
+  // docs/feature/20261221-valor-e-data-do-cadastro-de-despesa/plan.md §7 (backlog 198): a data inicial é a do
+  // relógio local, não a de UTC. Em Brasília, entre 21h e 23h59, o UTC já é o dia seguinte. Só `Date` é
+  // falsificado (os timers seguem reais para `findBy*`, `waitFor` e `userEvent`); o fuso da suíte já é
+  // America/Sao_Paulo (vite.config.js, guarda em suiteTimezone.test.ts), e é ele que faz o UTC divergir.
+  describe('data inicial do cadastro (backlog 198)', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    const clockAt = (year: number, monthIndex: number, day: number, hour: number, minute: number) => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(year, monthIndex, day, hour, minute));
+    };
+
+    it('opens on the local day at 22h, when UTC is already the next day, and sends that date', async () => {
+      clockAt(2026, 11, 17, 22, 0);
+      await renderForm();
+
+      expect(screen.getByLabelText('Data')).toHaveValue('2026-12-17');
+
+      await userEvent.type(screen.getByLabelText('Descrição'), 'Mercado');
+      await userEvent.type(screen.getByLabelText('Valor'), '150,00');
+      await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+
+      await waitFor(() => expect(axios.post).toHaveBeenCalled());
+      expect(lastPostCall<Record<string, unknown>>()[1]).toMatchObject({ date_payment: '2026-12-17' });
+    });
+
+    it('stays on the last day of the month at 22h30, instead of falling in the next competence', async () => {
+      clockAt(2026, 11, 31, 22, 30);
+      await renderForm();
+
+      expect(screen.getByLabelText('Data')).toHaveValue('2026-12-31');
+    });
+
+    it('is the same day before the window, at 20h59', async () => {
+      clockAt(2026, 11, 17, 20, 59);
+      await renderForm();
+
+      expect(screen.getByLabelText('Data')).toHaveValue('2026-12-17');
+    });
   });
 
   it('navigates back to the listing when Cancelar is clicked', async () => {
