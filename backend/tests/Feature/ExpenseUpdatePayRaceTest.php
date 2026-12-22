@@ -203,6 +203,23 @@ class ExpenseUpdatePayRaceTest extends TestCase
         $this->assertDatabaseHas('ex_quotas', ['expense_id' => $expense->id, 'number' => 1, 'paid' => false, 'value_quota' => 150]);
     }
 
+    public function test_update_locks_the_quotas_in_id_order(): void
+    {
+        [$creator, , $expense] = $this->scenario([], ['2026-08-15', '2026-09-15']);
+        $lockSql = null;
+        DB::beforeExecuting(function (string $sql) use (&$lockSql) {
+            if ($lockSql === null && str_contains($sql, 'for update') && str_contains($sql, 'ex_quotas')) {
+                $lockSql = $sql;
+            }
+        });
+
+        // Parcelada sem parcela paga: regenera pelo número de parcelas e toma a trava.
+        $this->updateExpense($creator, $expense, ['installments' => 3])->assertStatus(200);
+
+        $this->assertNotNull($lockSql);
+        $this->assertStringContainsString('order by `id`', $lockSql, 'a ordem fixa evita ciclo de trava entre dois update() concorrentes');
+    }
+
     public function test_update_that_does_not_regenerate_quotas_takes_no_quota_lock(): void
     {
         [$creator, , $expense] = $this->scenario();

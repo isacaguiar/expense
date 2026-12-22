@@ -362,7 +362,7 @@ class ExpenseController extends Controller
         // escrita, então não há o que desfazer.
         $refusal = DB::transaction(function () use ($expense, $data, $newQuotas) {
             if ($newQuotas !== null) {
-                $locked = Quota::where('expense_id', $expense->id)->lockForUpdate()->get();
+                $locked = Quota::where('expense_id', $expense->id)->orderBy('id')->lockForUpdate()->get();
 
                 if ($locked->contains('paid', true)) {
                     return $expense->expense_type === 'IN_INSTALLMENTS'
