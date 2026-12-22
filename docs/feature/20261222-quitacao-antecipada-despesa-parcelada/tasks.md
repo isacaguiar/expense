@@ -17,7 +17,7 @@ Maior TASK usada antes desta feature: TASK-966 (a feature `20261218-evolucao-lan
 | TASK-973 | Acrescentar `batchId` em `prepayments` e `canPayoff` em `decorate` (`summary`, `close`, `reopen`) | backend | plan.md §4 | nenhum | Concluída |
 | TASK-974 | Criar os avisos `payoffSubmitted` e `payoffDecided` e ligá-los às rotas | backend | plan.md §5 | nenhum | Concluída |
 | TASK-975 | Fixar com testes a reconciliação do acerto, `ClosingBreakdown` e Painel com quitação em parcela não paga, e o `pay()` do credor sem duplicar o desconto | backend | plan.md §3 | nenhum | Concluída |
-| TASK-976 | Revisar a segurança das rotas e travas (`security-reviewer`) e corrigir os achados críticos e altos | backend | plan.md §7 | antes do merge (revisão da rota financeira) | Pendente |
+| TASK-976 | Revisar a segurança das rotas e travas (`security-reviewer`) e corrigir os achados críticos e altos | backend | plan.md §7 | antes do merge (revisão da rota financeira) | Relatório entregue; aprovação humana pendente |
 | TASK-977 | Criar os tipos (`batchId`, cotação, `PayoffAction`) e o hook `useQuotaPayoff` | frontend | plan.md §6 | nenhum | Pendente |
 | TASK-978 | Mostrar "Quitar despesa" com o diálogo de cotação (total, incluídas e excluídas) e o fluxo Pix + comprovante | frontend | plan.md §6 | nenhum | Pendente |
 | TASK-979 | Agrupar as linhas de lote em um bloco no `PrepaymentBadges` (aceitar, recusar, retirar o lote) e esconder as ações de linha | frontend | plan.md §6 | nenhum | Pendente |
