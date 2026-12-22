@@ -10,7 +10,7 @@ Numeração: `TASK-996` a `TASK-998` (a faixa `977`–`982` é da quitação ant
 
 | ID | Título | Tipo | Plan ref | Gate humano | Status |
 |---|---|---|---|---|---|
-| TASK-996 | Recortar o painel de acertos de Pagamentos pelo meu conjunto, com as contagens das abas | frontend | plan.md §1, §3 | nenhum | Pendente |
+| TASK-996 | Recortar o painel de acertos de Pagamentos pelo meu conjunto, com as contagens das abas | frontend | plan.md §1, §3 | nenhum | Concluída |
 | TASK-997 | Ligar o seletor de visão e o vínculo na tela de Pagamentos, com a preferência compartilhada | frontend | plan.md §2 | nenhum | Pendente |
 | TASK-998 | Fechar a feature: suítes, checklist pré-PR, validação local e documentação | doc | plan.md §4 | antes do merge | Pendente |
 
