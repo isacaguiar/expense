@@ -38,6 +38,7 @@ class QuotaPrepayment extends Model
         'group_id',
         'quota_id',
         'expense_id',
+        'batch_id',
         'user_id',
         'creditor_id',
         'sent_by',

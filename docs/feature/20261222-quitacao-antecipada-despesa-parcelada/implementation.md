@@ -1,0 +1,19 @@
+# Implementation — Quitação antecipada de despesa parcelada
+
+> Como as tasks de `tasks.md` viram código. O fluxo (branch, checklist pré-PR, gates) é o de `docs/sdd/04-implementation.md` — só documente aqui um desvio específico desta feature, se houver.
+
+Versão: 1.0 · Criado em: 20261222
+
+---
+
+## 1. Desvios do fluxo padrão
+
+Nenhum. Execução uma task por vez, com parada depois de cada uma, na branch `feature/20261222-quitacao-antecipada-despesa-parcelada` (commits locais; um único PR contra `dev` no fim). Banco de teste: contêiner `mysql-expense-test` (3307) e `backend/.env.testing` (ignorado pelo git; apagar no fim).
+
+## 2. Log de implementação
+
+Preenchido conforme as tasks de `tasks.md` são executadas. Uma linha por task. Cite o comando real executado e o resultado obtido — não basta escrever "testado"/"validado" em prosa.
+
+| Task ID | Status | Data | Responsável | Comandos executados / resultado | Observações |
+|---|---|---|---|---|---|
+| TASK-967 | Concluída | 2026-12-22 | Claude | `php artisan migrate:fresh --env=testing --force` → `2026_12_22_000000_add_batch_id_to_ex_quota_prepayments_table` `DONE`. `./vendor/bin/phpunit tests/Feature/QuotaPrepaymentBatchColumnTest.php` → `OK (4 tests, 7 assertions)`; regressão `--filter 'Prepayment'` → `OK (200 tests, 741 assertions)`; `./vendor/bin/pint --test` → `PASS 383 files`. Mutante: sem o `'batch_id' => null` no `submit`, o teste da linha de lote reenviada falha (1 falha). | O `QuotaPrepaymentMigrationTest` derrubava e recriava a tabela só com a migration de criação e deixava o banco sem `batch_id` (41 erros nos demais testes); passou a recriar também a migration nova (`recreate`). Migration aplica em produção no merge em `main` (ADR-008). |

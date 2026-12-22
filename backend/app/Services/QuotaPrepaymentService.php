@@ -275,6 +275,8 @@ class QuotaPrepaymentService
                     'group_id' => $expense->group_id,
                     'quota_id' => $quota->id,
                     'expense_id' => $expense->id,
+                    // Reenviar solta a linha de uma quitação (plan §1, A2): vira adiantamento avulso.
+                    'batch_id' => null,
                     'user_id' => $debtorId,
                     'creditor_id' => $expense->user_payer_id,
                     'sent_by' => $senderId,
