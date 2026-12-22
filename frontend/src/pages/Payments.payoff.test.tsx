@@ -218,3 +218,64 @@ describe('Payments: quitar despesa', () => {
     expect(axios.post).not.toHaveBeenCalled();
   });
 });
+
+describe('Payments: decidir a quitação em bloco (TASK-979)', () => {
+  const batchRows = (status: ExpensePrepayment['status'], extra: Partial<ExpensePrepayment> = {}): ExpensePrepayment[] =>
+    [1, 2].map(() => ({
+      userId: JOAO,
+      userName: 'João',
+      amount: 100,
+      status,
+      sentBy: { id: ME, name: 'Isac' },
+      proofUrl: null,
+      note: null,
+      refusalReason: null,
+      batchId: 'b1',
+      ...extra
+    }));
+
+  beforeEach(() => {
+    vi.mocked(axios.get).mockReset();
+    vi.mocked(axios.post).mockReset();
+    vi.mocked(axios.delete).mockReset();
+    vi.mocked(axios.post).mockResolvedValue({ data: {} });
+    vi.mocked(axios.delete).mockResolvedValue({ data: {} });
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    localStorage.setItem('accessToken', 'tok');
+  });
+
+  it('the sender withdraws the whole batch after confirming, with no cycles_ago', async () => {
+    const user = userEvent.setup();
+    mockApi([{ ...baseExpense, prepayments: batchRows('pending') }]);
+    renderPayments();
+
+    expect(await screen.findByText('Quitação de 2 parcelas · Parte de João: R$ 200,00')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Retirar quitação' }));
+    expect(await screen.findByText('Retirar quitação?')).toBeInTheDocument();
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Retirar' }));
+
+    await waitFor(() => expect(axios.delete).toHaveBeenCalledTimes(1));
+    const [url, config] = vi.mocked(axios.delete).mock.calls[0];
+    expect(url).toMatch(/\/api\/expenses\/9\/payoff$/);
+    expect(config).toMatchObject({ params: { user_id: JOAO } });
+    expect(await screen.findByText('Quitação retirada.')).toBeInTheDocument();
+  });
+  it('the creditor accepts the batch and refuses it with a reason, each in one call to the payoff routes', async () => {
+    const user = userEvent.setup();
+    mockApi([{ ...baseExpense, userPayerId: ME, payerName: 'Isac', prepayments: batchRows('pending', { sentBy: { id: JOAO, name: 'João' } }) }]);
+    renderPayments();
+
+    await user.click(await screen.findByRole('button', { name: 'Aceitar quitação' }));
+    await waitFor(() => expect(axios.post).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(axios.post).mock.calls[0][0]).toMatch(/\/api\/expenses\/9\/payoff\/accept$/);
+    expect(vi.mocked(axios.post).mock.calls[0][1]).toEqual({ user_id: JOAO });
+    await screen.findByText('Quitação aceita.');
+
+    await user.click(await screen.findByRole('button', { name: 'Recusar quitação' }));
+    await user.type(await screen.findByLabelText('Motivo (opcional)'), 'Foto cortada');
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Recusar' }));
+    await waitFor(() => expect(axios.post).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(axios.post).mock.calls[1][0]).toMatch(/\/api\/expenses\/9\/payoff\/refuse$/);
+    expect(vi.mocked(axios.post).mock.calls[1][1]).toEqual({ user_id: JOAO, reason: 'Foto cortada' });
+  });
+});

@@ -315,6 +315,8 @@ const Payments: React.FC = () => {
     setPrepayTarget({ ...target, step: 'pix' });
   };
 
+  type PrepaymentRef = { expenseId: number; debtorId: number };
+
   // Quitação antecipada (feature 20261222-quitacao-antecipada-despesa-parcelada, plan §6): a cotação (total,
   // parcelas incluídas e excluídas) vem do servidor antes de tudo; confirmar leva ao Pix do total e depois ao
   // comprovante obrigatório, como no adiantamento avulso. Sem `cycles_ago`: o lote atravessa os ciclos.
@@ -356,6 +358,10 @@ const Payments: React.FC = () => {
     setPayoffTarget({ ...payoffTarget, step: 'pix' });
   };
 
+  // Recusar (com motivo) e retirar a quitação inteira: o mesmo desenho do adiantamento, sem `cycles_ago`.
+  const [refusingPayoff, setRefusingPayoff] = useState<PrepaymentRef | null>(null);
+  const [withdrawingPayoff, setWithdrawingPayoff] = useState<PrepaymentRef | null>(null);
+
   const payoffCreditor = payoffTarget ? members.find(m => m.id === payoffTarget.creditorId) : undefined;
   const payoffDebtorName = payoffTarget
     ? payoffTarget.debtorId === currentUserId
@@ -364,7 +370,6 @@ const Payments: React.FC = () => {
     : '';
 
   // Recusar e retirar um adiantamento abrem um diálogo antes de chamar o servidor (o motivo; a confirmação).
-  type PrepaymentRef = { expenseId: number; debtorId: number };
   const [refusingPrepayment, setRefusingPrepayment] = useState<PrepaymentRef | null>(null);
   const [withdrawingPrepayment, setWithdrawingPrepayment] = useState<PrepaymentRef | null>(null);
 
@@ -482,11 +487,14 @@ const Payments: React.FC = () => {
                             prepayments={exp.prepayments}
                             currentUserId={currentUserId}
                             creditorId={exp.userPayerId}
-                            busy={prepayment.busy}
+                            busy={prepayment.busy || payoff.busy}
                             proofLinkProps={proofLinkProps}
                             onAccept={row => prepayment.accept(exp.id, row.userId, cyclesAgo)}
                             onRefuse={row => setRefusingPrepayment({ expenseId: exp.id, debtorId: row.userId })}
                             onWithdraw={row => setWithdrawingPrepayment({ expenseId: exp.id, debtorId: row.userId })}
+                            onAcceptPayoff={debtorId => payoff.accept(exp.id, debtorId)}
+                            onRefusePayoff={debtorId => setRefusingPayoff({ expenseId: exp.id, debtorId })}
+                            onWithdrawPayoff={debtorId => setWithdrawingPayoff({ expenseId: exp.id, debtorId })}
                           />
                         )}
 
@@ -691,6 +699,37 @@ const Payments: React.FC = () => {
           payoff.send(payoffTarget.expenseId, { debtorId: payoffTarget.debtorId, proof: file, note });
         }}
       />
+
+      <RefuseReasonDialog
+        open={refusingPayoff !== null}
+        busy={payoff.busy}
+        title="Recusar quitação?"
+        description="A quitação inteira deixa de valer e as parcelas continuam devidas. Quem enviou poderá corrigir e reenviar. Se quiser, diga o motivo."
+        onCancel={() => setRefusingPayoff(null)}
+        onConfirm={reason => {
+          if (refusingPayoff) payoff.refuse(refusingPayoff.expenseId, refusingPayoff.debtorId, reason);
+          setRefusingPayoff(null);
+        }}
+      />
+
+      <Dialog open={withdrawingPayoff !== null} onClose={() => setWithdrawingPayoff(null)} fullWidth maxWidth="xs">
+        <DialogTitle>Retirar quitação?</DialogTitle>
+        <DialogContent>
+          <DialogContentText>O comprovante deixa de valer e as parcelas voltam a ser cobradas. Você poderá enviar outra quitação.</DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setWithdrawingPayoff(null)}>Cancelar</Button>
+          <Button
+            color="error"
+            onClick={() => {
+              if (withdrawingPayoff) payoff.withdraw(withdrawingPayoff.expenseId, withdrawingPayoff.debtorId);
+              setWithdrawingPayoff(null);
+            }}
+          >
+            Retirar
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       <RefuseReasonDialog
         open={refusingPrepayment !== null}

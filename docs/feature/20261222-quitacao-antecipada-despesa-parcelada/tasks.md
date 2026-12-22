@@ -20,7 +20,7 @@ Maior TASK usada antes desta feature: TASK-966 (a feature `20261218-evolucao-lan
 | TASK-976 | Revisar a segurança das rotas e travas (`security-reviewer`) e corrigir os achados críticos e altos | backend | plan.md §7 | antes do merge (revisão da rota financeira) | Relatório entregue; aprovação humana pendente |
 | TASK-977 | Criar os tipos (`batchId`, cotação, `PayoffAction`) e o hook `useQuotaPayoff` | frontend | plan.md §6 | nenhum | Concluída |
 | TASK-978 | Mostrar "Quitar despesa" com o diálogo de cotação (total, incluídas e excluídas) e o fluxo Pix + comprovante | frontend | plan.md §6 | nenhum | Concluída |
-| TASK-979 | Agrupar as linhas de lote em um bloco no `PrepaymentBadges` (aceitar, recusar, retirar o lote) e esconder as ações de linha | frontend | plan.md §6 | nenhum | Pendente |
+| TASK-979 | Agrupar as linhas de lote em um bloco no `PrepaymentBadges` (aceitar, recusar, retirar o lote) e esconder as ações de linha | frontend | plan.md §6 | nenhum | Concluída |
 | TASK-980 | Texto dos avisos em `notificationText.ts` e conferência do Painel com linha de lote | frontend | plan.md §5 e §6 | nenhum | Pendente |
 | TASK-981 | Atualizar a documentação (`01-specify` e contexto backend/frontend) e fechar o item BL-076 | doc | plan.md §8 | nenhum | Pendente |
 | TASK-982 | Escopar `withdraw` e `decide` ao lote mais recente do devedor (MÉDIO-1 da revisão de segurança da TASK-976) | backend | plan.md §3 e §7 | nenhum | Concluída |
