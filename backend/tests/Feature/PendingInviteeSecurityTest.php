@@ -84,7 +84,6 @@ class PendingInviteeSecurityTest extends TestCase
             "/api/groups/{$g}/expenses?year=2026&month=10",
             "/api/groups/{$g}/expenses/summary",
             "/api/groups/{$g}/expenses/closing-report?cycle_start=2026-10-01",
-            "/api/groups/{$g}/expenses/gross-debts",
             "/api/groups/{$g}/expenses/cycles",
             "/api/groups/{$g}/expenses/pending-cycles",
             "/api/groups/{$g}/expenses/focus-cycle",

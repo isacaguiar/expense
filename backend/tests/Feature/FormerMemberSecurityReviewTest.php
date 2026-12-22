@@ -17,10 +17,10 @@ use Tests\TestCase;
  * `security-reviewer` sobre a saída de membro (docs/feature/concluidas/202610/20261030-saida-e-remocao-de-membro).
  *
  * O revisor montou um grupo, fez dois membros saírem e olhou o que sobrava para quem ficou.
- * Os achados A1 (contato do ex-membro em `show`, `update` e `gross-debts`), A2 (e-mail do
- * criador que saiu em `GET /groups`), A3 (dono promovendo um ex-membro a credor) e B1 (foto)
- * foram corrigidos nas TASK-562 a 565, cada uma com seus testes por campo. Aqui o fluxo dele
- * roda de ponta a ponta, por HTTP, sobre a branch completa: nenhuma resposta de leitura leva
+ * Os achados A1 (contato do ex-membro em `show`, `update` e na rota `gross-debts`, que saiu na
+ * feature 20261221-remover-endpoint-gross-debts), A2 (e-mail do criador que saiu em `GET /groups`),
+ * A3 (dono promovendo um ex-membro a credor) e B1 (foto) foram corrigidos nas TASK-562 a 565,
+ * cada uma com seus testes por campo. Aqui o fluxo dele roda de ponta a ponta, por HTTP, sobre a branch completa: nenhuma resposta de leitura leva
  * e-mail, Pix, WhatsApp ou foto de quem saiu, e quem saiu leva 404 em toda rota do grupo.
  */
 class FormerMemberSecurityReviewTest extends TestCase
@@ -109,7 +109,6 @@ class FormerMemberSecurityReviewTest extends TestCase
             "/api/groups/{$g}/expenses?year=2026&month=10",
             "/api/groups/{$g}/expenses/summary",
             "/api/groups/{$g}/expenses/closing-report?cycle_start=2026-10-01",
-            "/api/groups/{$g}/expenses/gross-debts",
             "/api/groups/{$g}/expenses/cycles",
             "/api/groups/{$g}/expenses/pending-cycles",
             "/api/groups/{$g}/expenses/focus-cycle",

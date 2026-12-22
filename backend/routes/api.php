@@ -119,7 +119,6 @@ Route::middleware(['jwt.auth', 'account.active'])->group(function () {
     Route::get('/groups/{groupId}/expenses/cycles', [ExpenseController::class, 'cycleHistory']);
     Route::get('/groups/{groupId}/expenses/pending-cycles', [ExpenseController::class, 'pendingCycles']);
     Route::get('/groups/{groupId}/expenses/closing-report', [ExpenseController::class, 'closingReport']);
-    Route::get('/groups/{groupId}/expenses/gross-debts', [ExpenseController::class, 'grossDebts']);
 
     Route::get('/groups/{groupId}/expenses/report/{year}', [GroupExpenseReportController::class, 'reportByGroupAndYear']);
     Route::get('/group/{groupId}/report-monthly/{year}', [GroupExpenseReportController::class, 'reportByGroupAndYearMonthlySettlement']);
