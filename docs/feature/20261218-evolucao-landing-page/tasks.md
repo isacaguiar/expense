@@ -25,7 +25,7 @@ Executar em ordem conforme o plano §7. Preparar os destinos internos antes de l
 | TASK-958 | Responder às dúvidas antes do cadastro | frontend | plan.md §3 | antes do merge | Concluída |
 | TASK-959 | Atualizar metadados de busca da home | frontend | plan.md §5 | antes do merge | Concluída |
 | TASK-960 | Configurar a prévia de compartilhamento social | frontend | plan.md §5 | antes do merge | Concluída |
-| TASK-961 | Descrever a aplicação em JSON-LD | frontend | plan.md §5 | antes do merge | Pendente |
+| TASK-961 | Descrever a aplicação em JSON-LD | frontend | plan.md §5 | antes do merge | Concluída |
 | TASK-962 | Documentar a manutenção editorial | doc | plan.md §5 | antes do merge | Pendente |
 | TASK-963 | Medir interações públicas consentidas | frontend | plan.md §6.1 | antes do merge | Pendente |
 | TASK-964 | Proteger o acesso aos controles com o aviso de cookies | frontend | plan.md §6.2 | antes do merge | Pendente |

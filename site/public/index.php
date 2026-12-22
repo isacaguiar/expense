@@ -349,6 +349,50 @@ $faq = [
     ],
 ];
 
+// Dados estruturados da home (TASK-961): `WebSite` e `WebApplication` em JSON-LD, impressos pelo header.php só aqui
+// (as outras páginas não declaram `$structuredData`). Tudo vem de dados da própria página, para não afirmar o que o
+// texto visível não diz: marca (config), idioma, descrição de busca (`$pageDescription`) e recursos (`$featureList`:
+// os títulos dos itens dos pilares e da faixa "Mais recursos", sem o ponto final). Sem `offers`, avaliações nem
+// FAQPage: o preço mora em Preços (o Pro ainda não é vendável), não há nota nem depoimento reais e as perguntas já
+// estão no HTML. A `url` é a da home, que o robots deixa indexar; o app, em /app/, ele bloqueia. Os `@id` saem da
+// mesma URL do canonical do header.php (`site_url` + `$pagePath`): mudando um, mudam juntos. A categoria e o
+// sistema valem enquanto o app for financeiro e funcionar no navegador, como diz a pergunta "O que é o ...?".
+$homeUrl = $config['site_url'] . $pagePath;
+$featureList = [];
+foreach ($pillars as $pillar) {
+    foreach ($pillar['items'] as $item) {
+        $featureList[] = rtrim($item['title'], '.');
+    }
+}
+foreach ($moreResources as $resource) {
+    $featureList[] = $resource['title'];
+}
+
+$structuredData = [
+    '@context' => 'https://schema.org',
+    '@graph' => [
+        [
+            '@type' => 'WebSite',
+            '@id' => $homeUrl . '#website',
+            'url' => $homeUrl,
+            'name' => $config['brand_name'],
+            'inLanguage' => 'pt-BR',
+            'about' => ['@id' => $homeUrl . '#webapp'],
+        ],
+        [
+            '@type' => 'WebApplication',
+            '@id' => $homeUrl . '#webapp',
+            'url' => $homeUrl,
+            'name' => $config['brand_name'],
+            'description' => $pageDescription,
+            'inLanguage' => 'pt-BR',
+            'applicationCategory' => 'FinanceApplication',
+            'operatingSystem' => 'Qualquer sistema com navegador',
+            'featureList' => $featureList,
+        ],
+    ],
+];
+
 // "R$ 300,00" não pode quebrar entre o símbolo e o número: troca o espaço comum por espaço não separável (NBSP).
 $nbsp = static fn (string $text): string => str_replace('R$ ', "R\$\u{00A0}", $text);
 
