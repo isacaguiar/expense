@@ -4,7 +4,7 @@ ID: 193
 Origem: docs/feature/concluidas/202612/20261214-painel-unificado-meus-grupos/specify.md §2.4 e regra A7 (§4); `backend/routes/api.php:119`, `backend/app/Http/Controllers/ExpenseController.php` (`grossDebts`, `:1364`)
 Criado em: 2026-12-14
 Prioridade: MEDIA
-Status: Promovido para TASK-941
+Status: Concluído
 
 ## Descrição
 O endpoint `GET /api/groups/{groupId}/expenses/gross-debts` (`ExpenseController::grossDebts`) devolve a árvore credor → devedores em valores brutos, um valor por par, sem o netting de `summary`/`settlements`. O **único consumidor era o web** (`useGroupGrossDebts` e `GroupGrossDebtsPanel`, a linha expansível do antigo `Dashboard`), e a feature do Painel unificado removeu os dois (TASK-834): "quem deve a quem" já está na aba "À pagar" do grupo. A feature não toca o backend (A7: "remover backend é outra decisão"), então o endpoint continua de pé, **sem nenhum consumidor** (o `app/` Flutter ainda nem existe).
@@ -40,3 +40,10 @@ Conferido em 2026-12-14. Nenhum foi alterado por este item; ficam como sugestão
 Relacionado: 074 (o app Flutter consome o contrato), 072 (exclusão de conta, que torna o 087 alcançável).
 
 Tipo sugerido: backend
+
+## Resolução
+Concluído em: 2026-12-22
+Feature: docs/feature/20261221-remover-endpoint-gross-debts/ (vai para `docs/feature/concluidas/202612/` depois do merge, ADR-009)
+Tasks: TASK-941, TASK-942, TASK-943, TASK-944, TASK-945
+Resultado: opção B da D1. Saíram a rota `GET /groups/{groupId}/expenses/gross-debts`, o `ExpenseController::grossDebts` e os 12 testes dedicados; as 4 sondas de privacidade foram reapontadas e um teste novo trava o `404`. O `01-specify` foi para a v1.22. O risco de algum cliente ainda chamar a rota foi aceito por ele, com a janela curta de log (cerca de 11 horas) conferida antes.
+PRs: <preencher na TASK-945>

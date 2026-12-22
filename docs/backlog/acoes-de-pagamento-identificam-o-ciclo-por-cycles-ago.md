@@ -1,5 +1,7 @@
 # Ações de pagamento identificam o ciclo por `cycles_ago` (relativo a "agora"), sem teto nem conferência
 
+> Nota de 2026-12-22: a rota `gross-debts` e o `grossDebts` saíram na feature `20261221-remover-endpoint-gross-debts` (item 193). As menções a eles abaixo valem só como histórico; o que segue em aberto é `summary` e as rotas de pagamento.
+
 ID: 090
 Origem: docs/feature/concluidas/202610/20261010-painel-financeiro-pessoal/implementation.md §8 (achado S5 da revisão de segurança da TASK-414) e §29; `backend/app/Http/Controllers/ExpenseController.php` (`pay`, `unpay`, `confirmSettlement`, `summary`, `grossDebts`)
 Criado em: 2026-10-22

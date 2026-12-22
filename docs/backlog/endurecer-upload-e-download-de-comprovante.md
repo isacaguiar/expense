@@ -1,5 +1,7 @@
 # Endurecer as respostas e o `cycles_ago` do comprovante: caminho interno nas respostas (B5) e `cycles_ago` sem teto (B6)
 
+> Nota de 2026-12-22: o `grossDebts` saiu na feature `20261221-remover-endpoint-gross-debts` (item 193). Onde o texto abaixo o cita (incluindo o teto da D5), vale só `summary` e as rotas de pagamento.
+
 ID: 097
 Origem: docs/feature/concluidas/202610/20261022-editar-comprovante-depois-de-paga/implementation.md (TASK-451, revisão do agent `security-reviewer`, achados B1, B4, B5 e B6); reproduzido em 2026-10-23 na TASK-464 da mesma feature; `backend/app/Support/ProofStorage.php`, `backend/app/Http/Controllers/ProofDownloadController.php`, `backend/app/Http/Controllers/ExpenseController.php` (`pay`, `confirmSettlement`, `updatePaymentProof`, `summary`)
 Criado em: 2026-10-23

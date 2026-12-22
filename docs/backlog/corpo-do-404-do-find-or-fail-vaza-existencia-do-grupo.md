@@ -1,5 +1,7 @@
 # O corpo do `404` de `Group::findOrFail` confirma a existência do grupo e vaza o nome da classe do model
 
+> Nota de 2026-12-22: a rota `gross-debts` saiu na feature `20261221-remover-endpoint-gross-debts` (item 193); a linha dela na tabela abaixo deixou de existir. O restante do item segue valendo.
+
 ID: 098
 Origem: docs/feature/concluidas/202610/20261023-members-index-checagem-de-membro/implementation.md §5 (TASK-477, hipótese confirmada por mutação e sonda) e §7; `backend/app/Exceptions/Handler.php`; 17 chamadas de `findOrFail` em `GroupController`, `GroupMemberController` e `ExpenseController`
 Criado em: 2026-10-23
