@@ -2993,7 +2993,7 @@ describe('ExpenseManager - cartões de totais do ciclo (Home unificada)', () => 
     renderManager();
 
     await screen.findByText('Aluguel');
-    expect(within(totalsCard('Total de despesas')).getByText('R$ 1.350,00')).toBeInTheDocument();
+    expect(within(totalsCard('Total de despesas do grupo')).getByText('R$ 1.350,00')).toBeInTheDocument();
     expect(within(totalsCard('Pago')).getByText('R$ 1.200,00')).toBeInTheDocument();
     expect(within(totalsCard('Pago')).getByText('89% do total')).toBeInTheDocument();
     expect(within(totalsCard('A pagar')).getByText('R$ 150,00')).toBeInTheDocument();
@@ -3005,8 +3005,8 @@ describe('ExpenseManager - cartões de totais do ciclo (Home unificada)', () => 
     renderManager();
 
     await screen.findByText('Aluguel');
-    expect(within(totalsCard('Total de despesas')).queryByText(/de ago\.?\s*–/i)).not.toBeInTheDocument();
-    expect(within(totalsCard('Total de despesas')).queryByText(/–/)).not.toBeInTheDocument();
+    expect(within(totalsCard('Total de despesas do grupo')).queryByText(/de ago\.?\s*–/i)).not.toBeInTheDocument();
+    expect(within(totalsCard('Total de despesas do grupo')).queryByText(/–/)).not.toBeInTheDocument();
   });
 
   it('põe os cartões depois do selo e antes dos filtros', async () => {
@@ -3015,7 +3015,7 @@ describe('ExpenseManager - cartões de totais do ciclo (Home unificada)', () => 
 
     await screen.findByText('Aluguel');
     const chip = screen.getByText('Ciclo em andamento');
-    const total = screen.getByText('Total de despesas');
+    const total = screen.getByText('Total de despesas do grupo');
     const search = screen.getByLabelText('Buscar despesa');
     expect(chip.compareDocumentPosition(total) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(total.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -3036,9 +3036,9 @@ describe('ExpenseManager - cartões de totais do ciclo (Home unificada)', () => 
     renderManager();
 
     await screen.findByText('Aluguel');
-    expect(within(totalsCard('Total de despesas')).getByText('R$ 1.350,00')).toBeInTheDocument();
+    expect(within(totalsCard('Total de despesas do grupo')).getByText('R$ 1.350,00')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Competência anterior' }));
-    await waitFor(() => expect(within(totalsCard('Total de despesas')).getByText('R$ 500,00')).toBeInTheDocument());
+    await waitFor(() => expect(within(totalsCard('Total de despesas do grupo')).getByText('R$ 500,00')).toBeInTheDocument());
     expect(within(totalsCard('Pago')).getByText('R$ 500,00')).toBeInTheDocument();
     expect(within(totalsCard('A pagar')).getByText('R$ 0,00')).toBeInTheDocument();
   });
@@ -3050,7 +3050,7 @@ describe('ExpenseManager - cartões de totais do ciclo (Home unificada)', () => 
 
     await screen.findByText('Aluguel');
     const snapshot = () =>
-      ['Total de despesas', 'Pago', 'A pagar'].map(label => totalsCard(label).textContent);
+      ['Total de despesas do grupo', 'Pago', 'A pagar'].map(label => totalsCard(label).textContent);
     const before = snapshot();
     expect(before.every(text => text && text.length > 0)).toBe(true);
 
@@ -3084,15 +3084,15 @@ describe('ExpenseManager - cartões de totais do ciclo (Home unificada)', () => 
     renderManager();
 
     await screen.findByText('Aluguel');
-    expect(screen.getByText('Total de despesas')).toBeInTheDocument();
+    expect(screen.getByText('Total de despesas do grupo')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Competência anterior' }));
-    await waitFor(() => expect(screen.queryByText('Total de despesas')).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText('Total de despesas do grupo')).not.toBeInTheDocument());
   });
 
   it('não mostra os cartões enquanto carrega nem no erro', async () => {
     vi.mocked(axios.get).mockImplementation(() => new Promise(() => {}));
     const { unmount } = renderManager();
-    expect(screen.queryByText('Total de despesas')).not.toBeInTheDocument();
+    expect(screen.queryByText('Total de despesas do grupo')).not.toBeInTheDocument();
     unmount();
 
     vi.mocked(axios.get).mockImplementation((url: string) => {
@@ -3102,7 +3102,7 @@ describe('ExpenseManager - cartões de totais do ciclo (Home unificada)', () => 
     vi.spyOn(console, 'error').mockImplementation(() => {});
     renderManager();
     expect(await screen.findByText('Falha ao carregar o resumo do grupo.')).toBeInTheDocument();
-    expect(screen.queryByText('Total de despesas')).not.toBeInTheDocument();
+    expect(screen.queryByText('Total de despesas do grupo')).not.toBeInTheDocument();
   });
 });
 
@@ -3138,7 +3138,7 @@ describe('ExpenseManager - ocultar e mostrar os totais (Home unificada)', () => 
     expect(button).toHaveAttribute('aria-expanded', 'true');
     const controlled = document.getElementById(button.getAttribute('aria-controls') ?? '');
     expect(controlled).not.toBeNull();
-    expect(within(controlled as HTMLElement).getByText('Total de despesas')).toBeInTheDocument();
+    expect(within(controlled as HTMLElement).getByText('Total de despesas do grupo')).toBeInTheDocument();
   });
 
   it('ao clicar, esconde os cartões, vira "Mostrar totais" e mantém o selo', async () => {
@@ -3147,7 +3147,7 @@ describe('ExpenseManager - ocultar e mostrar os totais (Home unificada)', () => 
 
     await user.click(await screen.findByRole('button', { name: 'Ocultar totais' }));
 
-    expect(screen.queryByText('Total de despesas')).not.toBeInTheDocument();
+    expect(screen.queryByText('Total de despesas do grupo')).not.toBeInTheDocument();
     expect(screen.queryByText('A pagar')).not.toBeInTheDocument();
     expect(screen.getByText('Ciclo em andamento')).toBeInTheDocument();
     const show = screen.getByRole('button', { name: 'Mostrar totais' });
@@ -3155,7 +3155,7 @@ describe('ExpenseManager - ocultar e mostrar os totais (Home unificada)', () => 
     expect(localStorage.getItem(KEY)).toBe('1');
 
     await user.click(show);
-    expect(screen.getByText('Total de despesas')).toBeInTheDocument();
+    expect(screen.getByText('Total de despesas do grupo')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Ocultar totais' })).toHaveAttribute('aria-expanded', 'true');
   });
 
@@ -3167,7 +3167,7 @@ describe('ExpenseManager - ocultar e mostrar os totais (Home unificada)', () => 
 
     renderManager();
     expect(await screen.findByRole('button', { name: 'Mostrar totais' })).toBeInTheDocument();
-    expect(screen.queryByText('Total de despesas')).not.toBeInTheDocument();
+    expect(screen.queryByText('Total de despesas do grupo')).not.toBeInTheDocument();
   });
 
   it('abre com os totais escondidos quando a preferência já está gravada, sem piscar', async () => {
@@ -3175,7 +3175,7 @@ describe('ExpenseManager - ocultar e mostrar os totais (Home unificada)', () => 
     renderManager();
 
     await screen.findByText('Aluguel');
-    expect(screen.queryByText('Total de despesas')).not.toBeInTheDocument();
+    expect(screen.queryByText('Total de despesas do grupo')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Mostrar totais' })).toBeInTheDocument();
   });
 
@@ -3191,9 +3191,9 @@ describe('ExpenseManager - ocultar e mostrar os totais (Home unificada)', () => 
     });
     renderManager();
 
-    expect(await screen.findByText('Total de despesas')).toBeInTheDocument();
+    expect(await screen.findByText('Total de despesas do grupo')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Ocultar totais' }));
-    expect(screen.queryByText('Total de despesas')).not.toBeInTheDocument();
+    expect(screen.queryByText('Total de despesas do grupo')).not.toBeInTheDocument();
   });
 
   it('não mostra o botão enquanto carrega nem no erro', async () => {

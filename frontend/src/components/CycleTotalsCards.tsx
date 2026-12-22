@@ -32,7 +32,7 @@ const CycleTotalsCards: React.FC<CycleTotalsCardsProps> = ({ totals, cycle, show
       <Card>
         <CardContent>
           <Typography variant="body2" color="text.secondary">
-            Total de despesas
+            Total de despesas do grupo
           </Typography>
           <Typography variant="h5">R$ {formatMoney(totals.total)}</Typography>
           {showCycleRange && (
