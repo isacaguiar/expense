@@ -103,14 +103,4 @@ class AuthController extends Controller
 
         return response()->json(['message' => 'Logout realizado com sucesso.']);
     }
-
-    public function dashboard()
-    {
-        $user = auth()->user();
-
-        return response()->json([
-            'message' => 'Dashboard carregado com sucesso',
-            'user' => $user,
-        ]);
-    }
 }
