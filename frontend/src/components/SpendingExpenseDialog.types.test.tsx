@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import SpendingExpenseDialog, { parseInstallments, validateSpendingForm } from './SpendingExpenseDialog';
 import { personalItemFixture } from '../types/spending.fixtures';
+import { INVALID_MONEY_MESSAGE } from '../utils/money';
 import type { SpendingItem } from '../types/spending';
 
 const categories = [{ key: 'food' as const, label: 'Alimentação' }];
@@ -94,6 +95,32 @@ describe('SpendingExpenseDialog, create (TASK-817)', () => {
     await user.click(screen.getByRole('button', { name: 'Salvar' }));
 
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ expense_type: 'IN_INSTALLMENTS', installments: 3, amount: 100 }));
+  });
+
+  // docs/feature/20261221-valor-e-data-do-cadastro-de-despesa/plan.md §6: `1.200,00` é o formato que o app mostra.
+  it('installment: reads the thousand separator, shows the hint and sends the total', async () => {
+    const { onSave, user } = setup(null);
+    await chooseType(user, 'Parcelada');
+
+    fireEvent.change(screen.getByLabelText(/^Descrição/), { target: { value: 'Notebook' } });
+    fireEvent.change(screen.getByLabelText(/^Valor total/), { target: { value: '1.200,00' } });
+    fireEvent.change(screen.getByLabelText(/^Parcelas/), { target: { value: '12' } });
+    expect(screen.getByText('12 parcelas de R$ 100,00')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ expense_type: 'IN_INSTALLMENTS', installments: 12, amount: 1200 }));
+  });
+
+  it('refuses an ambiguous amount after Salvar and says how to write it', async () => {
+    const { onSave, user } = setup(null);
+
+    fireEvent.change(screen.getByLabelText(/^Descrição/), { target: { value: 'Mercado' } });
+    fireEvent.change(screen.getByLabelText(/^Valor/), { target: { value: '1.234' } });
+    expect(screen.queryByText(INVALID_MONEY_MESSAGE)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+    expect(onSave).not.toHaveBeenCalled();
+    expect(screen.getByText(INVALID_MONEY_MESSAGE)).toBeInTheDocument();
   });
 
   it('fixed: the value is monthly and no installments are sent', async () => {

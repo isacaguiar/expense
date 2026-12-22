@@ -11,8 +11,9 @@ import {
   Stack,
   TextField
 } from '@mui/material';
+import { today } from '../utils/dates';
 import { installmentPreview } from '../utils/installmentPreview';
-import { formatMoney } from '../utils/money';
+import { INVALID_MONEY_MESSAGE, formatMoney, parseMoney } from '../utils/money';
 import { FIRST_SPENDING_MONTH, currentMonth, monthLabel } from '../utils/spendingMonth';
 import type {
   PersonalExpenseInput,
@@ -40,12 +41,6 @@ const AMOUNT_LABEL: Record<SpendingExpenseType, string> = {
 };
 const AMOUNT_MAX = 99999999.99;
 
-/** Hoje, `AAAA-MM-DD`, no relógio do usuário. */
-const today = (): string => {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-};
-
 /** Último dia do mês atual, `AAAA-MM-DD`: o teto da data, igual ao do servidor. */
 const lastDayOfCurrentMonth = (): string => {
   const now = new Date();
@@ -53,12 +48,13 @@ const lastDayOfCurrentMonth = (): string => {
   return `${currentMonth(now)}-${String(last).padStart(2, '0')}`;
 };
 
-/** "12,50" ou "12.5" → 12.5; `null` quando não é um valor positivo com até 2 casas dentro do limite. */
+/**
+ * "12,50", "12.5" ou "1.200,00" → o valor em reais (`parseMoney`, a mesma leitura do cadastro do grupo);
+ * `null` quando não é lido ou passa do limite de `AMOUNT_MAX`.
+ */
 export function parseAmount(raw: string): number | null {
-  const text = raw.trim();
-  if (!/^\d+([.,]\d{1,2})?$/.test(text)) return null;
-  const value = Number(text.replace(',', '.'));
-  return value > 0 && value <= AMOUNT_MAX ? value : null;
+  const value = parseMoney(raw);
+  return value !== null && value <= AMOUNT_MAX ? value : null;
 }
 
 type Errors = Partial<Record<'description' | 'amount' | 'date' | 'installments', string>>;
@@ -87,7 +83,7 @@ export function validateSpendingForm(form: {
   else if (description.length > DESCRIPTION_MAX_LENGTH) {
     errors.description = `A descrição pode ter até ${DESCRIPTION_MAX_LENGTH} caracteres.`;
   }
-  if (parseAmount(form.amount) === null) errors.amount = 'Informe um valor maior que zero, com até 2 casas decimais.';
+  if (parseAmount(form.amount) === null) errors.amount = INVALID_MONEY_MESSAGE;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(form.date)) errors.date = 'Informe a data.';
   else if (form.date < `${FIRST_SPENDING_MONTH}-01`) errors.date = 'Informe uma data a partir de janeiro de 2020.';
   else if (form.date > lastDayOfCurrentMonth()) errors.date = 'Informe uma data até o fim do mês atual.';
