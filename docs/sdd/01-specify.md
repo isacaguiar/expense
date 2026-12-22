@@ -4,7 +4,7 @@
 >
 > Fontes usadas para levantar este documento: `backend/routes/api.php`, `backend/app/Models/*`, `backend/app/Http/Controllers/*`, `backend/database/migrations/*`, `frontend/src/pages/*`.
 
-Versão: 1.20 · Última atualização: 2026-12-18
+Versão: 1.21 · Última atualização: 2026-12-21
 
 ---
 
@@ -40,7 +40,7 @@ Permitir que um grupo de pessoas (família, república, grupo de amigos) registr
   O `handle` existe porque o pré-cadastro é chaveado por e-mail: sem ele, um terceiro poderia sobrescrever o pré-cadastro pendente de outra pessoa com a senha dele. Ver `docs/feature/concluidas/202609/20260919-cadastro-de-usuarios/plan.md` §10.
 - `POST /register` — cria usuário (nome, e-mail, senha ≥6 chars) **sem confirmar o e-mail**. Público, e nenhum cliente o chama desde que o auto-cadastro existe. Mantido por compatibilidade de contrato (`00-constitution.md` §4.1); depreciá-lo é item de backlog.
 - `POST /login` — autentica via `tymon/jwt-auth`, retorna `access_token` (bearer) + TTL. Público.
-- `GET /me`, `POST /logout`, `GET /dashboard` — autenticados. `GET /me` traz também `pix_status` e `share_contact` (3.6).
+- `GET /me`, `POST /logout` — autenticados. `GET /me` traz também `pix_status` e `share_contact` (3.6).
 - `POST /user/pix` — usuário autenticado define/atualiza a própria chave Pix (só a forma limpa; regras e `422` em 3.6).
 - **Desativar e excluir a própria conta** (`POST /user/deactivate`, `DELETE /user`, `GET /user/account-impact`): cada ação confirma a pessoa pela senha, ou pelo e-mail da conta quando ela não tem senha (`has_password` em `GET /me`), com limite de 5 por minuto. **Desativar** é reversível: a conta não entra nem recebe aviso, continua nos grupos, e volta por "Esqueci minha senha" ou pelo Google. **Excluir** é imediato e irreversível: anonimiza a linha de `ex_users` (`Conta excluída #<id>`), apaga os dados pessoais, a foto e "Meus gastos", tira a pessoa dos grupos e troca o nome dela nos fechamentos e nas notificações dos outros; o adiantamento de parcela que ela enviou fica. Exclusão é impedida por despesa fixa ativa ou parcelas a receber em aberto (422 com `blocking`). Detalhe: `docs/feature/concluidas/202611/20261116-exclusao-de-conta/`.
 

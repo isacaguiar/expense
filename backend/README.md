@@ -95,7 +95,6 @@ Todas as rotas estão prefixadas por /api
 | --------- | ------ | ------------------------- | ------------------------------- |
 | Login     | POST   | `/api/login`              | Acessar o aplicativo            |
 | Logout    | POST   | `/api/logout`             | Desconectar do aplicativo       |
-| DashBoard | GET    | `/api/dashboard`          | Abrir o dashboard               |
 | Grupos    | GET    | `/api/groups`             | Listar todos os grupos          |
 |           | POST   | `/api/groups`             | Criar novo grupo                |
 | Grupo     | GET    | `/api/groups/{id}`        | Obter detalhes de um grupo      |
