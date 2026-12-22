@@ -17,6 +17,7 @@ Preenchido conforme as tasks de `tasks.md` são executadas. Uma linha por task. 
 | Task ID | Status | Data | Responsável | Comandos executados / resultado | Observações |
 |---|---|---|---|---|---|
 | TASK-946 | Concluída | 20261222 | Claude Sonnet 5.5 | Só leitura, nenhum código alterado (sem pint, phpunit nem tsc aplicáveis). `git grep -nE "signup_click\|example_click\|example_view\|personal_spending_view\|feature_preview_select\|faq_open"` fora da pasta da feature: **0 ocorrências**. `git grep -nE "trackEvent\(\|gtag\('event'"` sem testes: 5 chamadores (`AcceptInvitePage.tsx:82`, `ExpenseForm.tsx:201`, `GroupForm.tsx:76`, `LoginPage.tsx:36`, `RegisterPage.tsx:182`) mais `pageView.ts:33` e `trackEvent.ts:48`. `git grep -niE "search console\|google-site-verification"` em `site`, `docs/analytics`, `docs/sdd` e `frontend/index.html`: 0. `git grep -niE "guia"` em `site/src` e `site/public/*.php`: só `manual.php:9`. `git grep new_user -- backend/app`: `GoogleAuthController.php:164`. Lidos `consent.js`, `consent.ts`, `pageView.ts`, `RouteTracker.tsx`, `trackEvent.ts`, `header.php`, `helpers.php`, `MySpending.analytics.test.tsx` e `docs/analytics/README.md`. | Mapa na §3. Sem acesso ao GA4 nem ao Search Console nesta sessão: **nenhum número de campo**. O plan §6.1 lista `signup_click` e outros cinco eventos na tabela da jornada; **nenhum existe hoje**, são da TASK-964. |
+| TASK-947 | Concluída | 20261222 | Claude Sonnet 5.5 | Stack isolada na worktree: container `mysql-expense-landing` (porta 3309), backend na 8003 e Vite na 3003; `migrate:fresh --env=testing` só depois de conferir a porta 3309 (21 tabelas). Dados pela API real: 3 usuários e o grupo Casa; `POST /api/expenses` do Supermercado, R$ 300 pagos pela Ana com os 3 participantes: **201**; 4 gastos privados: **201**; `PUT /me/spending/classifications/1` (Alimentação): **200**; `GET /me/spending?month=2026-12`: total **270** (Alimentação 125, Transporte 60, Saúde 45, Lazer 40). Capturas por CDP (Chrome 159 headless, `Page.captureScreenshot`). Servido com `php -S 127.0.0.1:8090 -t site/public`: as 3 imagens respondem **200 `image/png`** com os bytes do disco. Sem código alterado (sem pint, phpunit nem tsc aplicáveis). | Imagens e dados na §4. Conferido nas imagens: total do grupo R$ 300,00, Ana R$ 200,00 a receber, Bruno R$ 100,00 a pagar; Supermercado de R$ 100,00 em Alimentação nas duas visões de Meus gastos; 270 = 125 + 60 + 45 + 40; sem dado real, e-mail nem QR Code. |
 
 ## 3. Mapa da jornada mensurável (TASK-946)
 
@@ -62,3 +63,27 @@ Base para a TASK-964 e para o indicador do plan §6.1. Registra o que o código 
 - **Numerador:** desses usuários, os que têm `sign_up` com `method` `email` ou `google` **na mesma sessão** da visita à home. `invite` fica de fora do numerador e é reportado à parte, porque a entrada é o e-mail do convite.
 - **O que ele não é:** não é a taxa de todos os visitantes, só dos que aceitaram o banner, então carrega esse viés de seleção, de tamanho desconhecido. Não mede quem cadastrou em outro dispositivo ou em outra sessão. **Não há valor de base nem meta**: a feature não presume ganho de conversão (Specify §2.6). Reportar sempre ao lado das contas reais do banco (`docs/analytics/README.md` §5).
 - **Separações obrigatórias no relatório:** clique no CTA × chegada ao cadastro × conclusão (`sign_up`); e `group_created` × `expense_created` (existentes, de grupo) × lançamento privado (**não medido**).
+
+## 4. Capturas da interface (TASK-947)
+
+Origem: interface real do app, código da `origin/dev` `59f7e862df`, em stack local isolada (MySQL 8.0.17 em container próprio, backend `php artisan serve --env=testing`, Vite). Dados 100% fictícios, em dezembro de 2026, criados pelas rotas reais da API (não por `INSERT`), com usuários `@example.test`. Os scripts de carga e de captura ficaram fora do repositório (scratchpad da sessão). Chrome 159 headless por CDP, com o cookie `scd_consent=denied` para o aviso não aparecer.
+
+| Arquivo em `site/public/assets/` | Dimensões | Tamanho | O que mostra |
+|---|---|---|---|
+| `app-home.png` (**substitui** a de 29/08) | 1349 × 592 px | 66.345 bytes | Tela **Despesas** do grupo Casa (a Home do grupo hoje): total R$ 300,00, a pagar R$ 300,00, a despesa Supermercado e o saldo, com Ana R$ 200,00 a receber e Bruno R$ 100,00 a pagar. |
+| `app-meus-gastos-por-dia.png` (nova) | 1069 × 930 px | 45.325 bytes | Meus gastos de Ana em dezembro de 2026, visão "Por dia": total R$ 270,00, as cinco linhas com Supermercado (Casa · À Vista · Alimentação) de R$ 100,00. |
+| `app-meus-gastos-por-categoria.png` (nova) | 1069 × 790 px | 41.068 bytes | Mesma tela, visão "Por categoria": Alimentação R$ 125,00 aberta (Padaria 25 e Supermercado 100), Transporte 60, Saúde 45 e Lazer 40. |
+
+Total das três: 152.738 bytes (cerca de 149 KiB). A `app-home.png` antiga tinha 86.999 bytes e a nova tem 66.345.
+
+**Coerência com o exemplo da home (Specify §2.2).** Ana pagou R$ 300 e divide igual com Bruno e Carla: o grupo mostra R$ 200,00 a receber para ela e R$ 100,00 a pagar para cada um; em Meus gastos a cota dela é R$ 100,00 em Alimentação. O grupo só tem essa despesa no ciclo, de propósito, para o saldo não divergir do exemplo.
+
+**Decisões de composição.**
+- `app-home.png` mantém **nome e 1349 × 592 px** porque `site/src/templates/header.php:71-72` declara essas dimensões na imagem social padrão das demais páginas e `site/public/index.php:141-143` fixa `width` e `height`. Para caber os cartões, a despesa e os saldos nesses 592 px a tela foi renderizada em viewport de 1587 × 697 px com escala 0,85, o que dá uma imagem de 1349 × 592 px com texto ainda legível.
+- As duas telas de Meus gastos foram recortadas só na área de conteúdo (sem o menu lateral), em escala 1:1, e a visão "Por dia" inclui as cinco linhas para quem somar os valores chegar aos R$ 270,00.
+
+**Limites.**
+- O card de saldo da **Carla** fica abaixo do recorte de `app-home.png` (ela está no grupo; só Ana e Bruno aparecem). Mostrá-la exigiria outra proporção, o que mudaria as dimensões declaradas no `header.php`.
+- O texto alternativo de `index.php:146` ("Painel do Shared Expense com totais do ciclo, lista de despesas e saldos por pessoa.") continua descrevendo a imagem nova e **não foi alterado**. Os dois arquivos novos ainda **não são referenciados** por nenhuma página: isso é a TASK-956, com legendas e textos alternativos próprios.
+- Não renderizei a home do site com as imagens novas num navegador (só conferi que são servidas e o fonte da página); a conferência visual fica para a TASK-956 e a TASK-966.
+- Evidência local: nada aqui mede carregamento de campo nem estabilidade (CLS) das figuras (TASK-966).
