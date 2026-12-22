@@ -4,7 +4,7 @@ ID: 197
 Origem: feature 20261215-web-usa-rateio-do-backend (TASK-869, validação local de 2026-12-17; leitura do código depois dela): `frontend/src/pages/ExpenseForm.tsx:136`, `frontend/src/components/SpendingExpenseDialog.tsx:57-62`
 Criado em: 2026-12-18
 Prioridade: MEDIA
-Status: Promovido para TASK-932
+Status: Concluído
 
 ## Descrição
 Os dois formulários que recebem um valor em reais leem o texto digitado de formas diferentes, e nenhum aceita todos os formatos que uma pessoa digita.
@@ -21,3 +21,12 @@ Correção provável: um único `parseMoney` em `frontend/src/utils/money.ts` (h
 O erro do formulário do grupo é silencioso e de 10 a 100 vezes: quem digita `100.50`, com ponto como separador decimal, cadastra R$ 10.050,00 e essa dívida é dividida entre os pagadores; só a tela seguinte mostra o número. O de Meus gastos é só incômodo: a pessoa vê o aviso ao salvar e corrige, mas sem saber o porquê.
 
 Tipo sugerido: frontend
+
+## Resolução
+
+Concluído em: 2026-12-21
+Feature: docs/feature/concluidas/202612/20261221-valor-e-data-do-cadastro-de-despesa/
+Tasks: TASK-932 a TASK-940 (as correções dos itens 197 e 198 saíram da mesma feature; a Nota diz quais tasks foram deste item)
+PRs: a preencher na abertura do PR da feature (TASK-940)
+
+Nota: `parseMoney` e `formatMoneyInput` em `frontend/src/utils/money.ts` (TASK-933 e TASK-934); o diálogo de Meus gastos (TASK-935), o cadastro do grupo (TASK-936) e a edição do grupo (TASK-938) passaram a ler o valor do mesmo jeito. `100.50` envia 100,5, `1.200,00` vale 1200 e `1.234`, `12,345` e zero são recusados com `INVALID_MONEY_MESSAGE`. Achado novo do specify §2.2, que este item não listava: a edição regravava uma despesa de R$ 1.000.000,00 como 1000 ao salvar só a descrição; corrigido na TASK-938 e provado pela tela. Fica sem teto de valor no servidor (decisão D3-A do specify); o item 199 segue aberto.
