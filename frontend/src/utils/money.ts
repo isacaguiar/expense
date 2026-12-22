@@ -3,6 +3,14 @@ export const formatMoney = (value: number): string =>
   `R$ ${value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 /**
+ * `1.234,56`: o mesmo formato de `formatMoney`, sem o `R$`, para preencher o campo "Valor" da
+ * edição. `parseMoney` lê o resultado de volta igual, para qualquer valor com 2 casas
+ * (docs/feature/20261221-valor-e-data-do-cadastro-de-despesa/plan.md §2).
+ */
+export const formatMoneyInput = (value: number): string =>
+  value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/**
  * Frase única do valor que não foi lido (texto ilegível, zero, negativo ou ambíguo como `1.234`).
  * docs/feature/20261221-valor-e-data-do-cadastro-de-despesa/plan.md §3.
  */
