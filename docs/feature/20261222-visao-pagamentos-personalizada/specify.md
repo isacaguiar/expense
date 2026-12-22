@@ -2,7 +2,7 @@
 
 > Feature: na tela de Pagamentos, o painel de acertos passa a mostrar, por padrão, só os acertos que o usuário **tem de pagar**, os de **quem ele paga** ("quem paga por quem") e os que os outros membros **devem a ele**, com a **Visão do grupo** a um toque. Sem mudar nenhum cálculo. Desmembrada da feature `20261222-visao-financeira-personalizada` (BL-209) por decisão do usuário em 2026-12-22. Item de backlog: BL-210.
 
-Versão: 1.0 (conteúdo aprovado na conversa de 2026-12-22; documento aguardando aprovação) · Criado em: 20261222 · Issue: BL-210
+Versão: 1.0 (aprovada em 2026-12-22) · Criado em: 20261222 · Issue: BL-210
 
 **Depende de** `20261222-visao-financeira-personalizada`, TASK-990 (`utils/personalScope.ts`) e TASK-991 (`usePersonalView` e `PersonalViewToggle`). Não começa antes de essas duas estarem em `dev`.
 
