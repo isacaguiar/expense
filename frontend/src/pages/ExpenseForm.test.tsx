@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ExpenseForm from './ExpenseForm';
 import { trackEvent } from '../analytics/trackEvent';
 import { EXPENSE_SAVE_TIMEOUT_MS } from '../utils/expenseRequest';
+import { INVALID_MONEY_MESSAGE } from '../utils/money';
 
 vi.mock('axios');
 
@@ -181,6 +182,58 @@ describe('ExpenseForm', () => {
     expect(payload.installments).toBe(1);
     expect(payload.total_value).toBe(1200);
     expect(payload).not.toHaveProperty('quotas');
+  });
+
+  // docs/feature/20261221-valor-e-data-do-cadastro-de-despesa/plan.md §4 (backlog 197): o valor digitado é lido
+  // por `parseMoney`, a mesma leitura de Meus gastos. A conta antiga lia `100.50` como 10050.
+  it.each([
+    ['100.50', 100.5],
+    ['1.200,00', 1200],
+    ['1.234.567,89', 1234567.89],
+    ['12.5', 12.5],
+    ['1,200.50', 1200.5],
+  ])('reads the typed value %j as %d', async (typed, expected) => {
+    await renderForm();
+
+    await userEvent.type(screen.getByLabelText('Descrição'), 'Mercado');
+    await userEvent.type(screen.getByLabelText('Valor'), typed);
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    await waitFor(() => expect(axios.post).toHaveBeenCalled());
+    expect(lastPostCall<ExpensePayload>()[1].total_value).toBe(expected);
+  });
+
+  it.each(['1.234', '0', '0,00', 'abc'])('does not send the value %j and says how to write it', async typed => {
+    await renderForm();
+
+    await userEvent.type(screen.getByLabelText('Descrição'), 'Mercado');
+    await userEvent.type(screen.getByLabelText('Valor'), typed);
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(INVALID_MONEY_MESSAGE);
+    expect(axios.post).not.toHaveBeenCalled();
+  });
+
+  it('keeps the generic message when the description is missing, even if the value is not read', async () => {
+    await renderForm();
+
+    await userEvent.type(screen.getByLabelText('Valor'), '1.234');
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Preencha descrição, valor e pagador corretamente.');
+    expect(alert).not.toHaveTextContent(INVALID_MONEY_MESSAGE);
+    expect(axios.post).not.toHaveBeenCalled();
+  });
+
+  it('keeps the generic message when the value field is empty', async () => {
+    await renderForm();
+
+    await userEvent.type(screen.getByLabelText('Descrição'), 'Mercado');
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Preencha descrição, valor e pagador corretamente.');
+    expect(axios.post).not.toHaveBeenCalled();
   });
 
   it('lets the user uncheck a participant so payers[] excludes them', async () => {

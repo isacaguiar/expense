@@ -4,7 +4,7 @@
 
 Versão: 1.0 · Criado em: 20261221
 
-**Status: aprovado por ele em 2026-12-21; TASK-932 a TASK-935 concluídas.** Estas tasks assumem o `specify.md` v1.1 e o `plan.md` v1.0, ambos aprovados por ele em 2026-12-21 (D1 a D4 nas recomendações).
+**Status: aprovado por ele em 2026-12-21; TASK-932 a TASK-936 concluídas.** Estas tasks assumem o `specify.md` v1.1 e o `plan.md` v1.0, ambos aprovados por ele em 2026-12-21 (D1 a D4 nas recomendações).
 
 Escopo: só `frontend/` e a documentação do backlog. Nenhuma task toca `backend/`, migration, rota, contrato da API ou `00-constitution.md`.
 
@@ -24,7 +24,7 @@ Escopo: só `frontend/` e a documentação do backlog. Nenhuma task toca `backen
 | TASK-933 | Criar `parseMoney` e `INVALID_MONEY_MESSAGE` em `utils/money.ts` | frontend | plan.md §1, §3 | nenhum | Concluída |
 | TASK-934 | Criar `formatMoneyInput` em `utils/money.ts` e provar a ida e volta com `parseMoney` | frontend | plan.md §2 | nenhum | Concluída |
 | TASK-935 | Meus gastos: `parseAmount` passa a ler o valor com `parseMoney` | frontend | plan.md §6 | nenhum | Concluída |
-| TASK-936 | Cadastro do grupo: ler o valor digitado com `parseMoney` | frontend | plan.md §3, §4 | nenhum | Pendente |
+| TASK-936 | Cadastro do grupo: ler o valor digitado com `parseMoney` | frontend | plan.md §3, §4 | nenhum | Concluída |
 | TASK-937 | Cadastro do grupo: abrir com a data local | frontend | plan.md §7 | nenhum | Pendente |
 | TASK-938 | Edição do grupo: preencher com `formatMoneyInput` e ler com `parseMoney` | frontend | plan.md §3, §5 | nenhum | Pendente |
 | TASK-939 | Fechar os itens 197 e 198 do backlog (Resolução, `concluidos/`, README) | doc | plan.md §9 | nenhum | Pendente |
