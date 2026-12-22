@@ -103,7 +103,7 @@ Na tela de Despesas do grupo, o painel lateral ganha duas visões, escolhidas po
 | D5 | Rótulo "Total de despesas" | Acrescentar "do grupo" | **Aberta**: recomendo sim, custo zero, evita ler como total pessoal |
 | D6 | Persistir a escolha da visão | Por grupo, em `localStorage`, sem backend | **Aberta**: recomendo sim; padrão do projeto para preferências de tela |
 | D7 | Atalho "Meu total a pagar" filtra a lista | Ao tocar, aplica na lista os filtros **Devedores = meu conjunto** + **Status = Pendentes** (reaproveita `useExpenseFilters`), com chip para desfazer | **Aberta**: é o único ponto que mexe na lista; recomendo incluir como task separada e opcional |
-| D8 | Mostrar o painel na Pagamentos | Não: Pagamentos já ordena meu conjunto primeiro | **Aberta**: recomendo fora do escopo |
+| D8 | Mostrar a Minha visão na Pagamentos | Não nesta feature: vira a feature própria `20261222-visao-pagamentos-personalizada` (BL-210), que reaproveita o seletor e a preferência daqui | Aprovada (2026-12-22) |
 
 ## 4. Fora de escopo desta feature
 
@@ -113,7 +113,7 @@ Na tela de Despesas do grupo, o painel lateral ganha duas visões, escolhidas po
 - **Mudança de contrato da API**, rota nova ou campo novo.
 - Endurecer a API para **esconder** valores de outros membros (RK1).
 - O percentual "100%" com pendência (BFF próprio).
-- Painel pessoal (`/me/overview`, BL-139), Pagamentos, relatório de fechamento e site.
+- Painel pessoal (`/me/overview`, BL-139), Pagamentos (feature própria, BL-210), relatório de fechamento e site.
 - Orçamento, previsão, exportação, notificações, dashboard entre grupos, integração bancária.
 - Troca de responsável com regra retroativa (RK3).
 

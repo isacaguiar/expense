@@ -23,6 +23,8 @@ Versão: 1.0 · Criado em: 20261222
 
 ## 3. Seletor de visão e carregamento (R12, RK4, D4, D6)
 
+> **Reuso.** O estado da visão e o seletor saem da TASK-991 como `hooks/usePersonalView(groupId, scope)` (devolve `view`, `setView`, `isAvailable`; lê e grava `localStorage` na chave `expense.summaryView.<groupId>`) e `components/PersonalViewToggle`, e não embutidos em `SummarySidePanel`, porque a feature `20261222-visao-pagamentos-personalizada` (BL-210) os reutiliza na tela de Pagamentos com a mesma preferência por grupo.
+
 - `SummarySidePanel` ganha a prop `scope` (`PersonalScope | null`) e o estado `view: 'mine' | 'group'`. Com `scope === null` (vínculo ainda não carregou, ou sem usuário), o seletor fica desabilitado e vale `'group'`, nunca uma Minha visão incompleta (CA-10).
 - Padrão `'mine'` quando há `scope` e nenhuma preferência salva (D4). A escolha é lida/gravada em `localStorage` na chave `expense.summaryView.<groupId>` (D6); valor inválido ou `localStorage` indisponível cai no padrão, sem erro. O padrão do projeto já usa `localStorage` para sessão e totais ocultos (`ExpenseManager` tem `totalsHidden`); reaproveitar o mesmo estilo de hook, sem biblioteca nova.
 - Seletor: `ToggleButtonGroup` do MUI com dois botões ("Minha visão", "Visão do grupo"), `aria-label` no grupo e `aria-pressed` nos botões, o estado dito em texto (não só cor, CA-14). Em 375 px, `fullWidth` e uma linha.
