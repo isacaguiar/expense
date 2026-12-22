@@ -11,7 +11,7 @@ Maior TASK usada antes desta feature: TASK-966 (a feature `20261218-evolucao-lan
 | TASK-967 | Criar a migration de `batch_id` em `ex_quota_prepayments`, ajustar o model e a factory (`inBatch`) e gravar `batch_id = null` em `QuotaPrepaymentService::submit` | backend | plan.md §1 | antes do deploy/migration em produção (aplica no merge em `main`, ADR-008) | Concluída |
 | TASK-968 | Tornar `cycleBlock` público e implementar `QuotaPayoffService::payableQuotas` e `quote` (elegibilidade D1-A, exclusões e total) | backend | plan.md §2 | nenhum | Concluída |
 | TASK-969 | Implementar `QuotaPayoffService::submit` (lote atômico, mesmo `batch_id` e comprovante) | backend | plan.md §3 | nenhum | Concluída |
-| TASK-970 | Implementar `QuotaPayoffService::accept` e `refuse` (um aceite para o lote, D6-B) | backend | plan.md §3 | nenhum | Pendente |
+| TASK-970 | Implementar `QuotaPayoffService::accept` e `refuse` (um aceite para o lote, D6-B) | backend | plan.md §3 | nenhum | Concluída |
 | TASK-971 | Implementar `QuotaPayoffService::withdraw` e fazer as rotas de linha da 075 recusarem linha de lote | backend | plan.md §3 | nenhum | Pendente |
 | TASK-972 | Criar `QuotaPayoffController` e as rotas `GET/POST/DELETE /expenses/{id}/payoff` e `payoff/accept|refuse` | backend | plan.md §4 | nenhum | Pendente |
 | TASK-973 | Acrescentar `batchId` em `prepayments` e `canPayoff` em `decorate` (`summary`, `close`, `reopen`) | backend | plan.md §4 | nenhum | Pendente |

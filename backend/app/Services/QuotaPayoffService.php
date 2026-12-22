@@ -178,6 +178,77 @@ class QuotaPayoffService
     }
 
     /**
+     * O credor aceita a quitação do devedor: **um** aceite decide o lote (D5). Grava `accepted_at` nas linhas
+     * pendentes cujo ciclo ainda aceita decisão (D6-B); as de ciclo que já fechou ficam como estão e viram
+     * `expired` na leitura. `compute` passa a descontar cada parcela aceita.
+     *
+     * @return array{decided: Collection<int, QuotaPrepayment>, expired: int}
+     *
+     * @throws PrepaymentRefused
+     */
+    public function accept(Expense $expense, int $debtorId, int $creditorId): array
+    {
+        return $this->decide($expense, $debtorId, $creditorId, ['accepted_at' => Carbon::now()]);
+    }
+
+    /**
+     * O credor recusa a quitação: grava `refused_at` e o motivo opcional nas linhas decididas (mesmas regras de
+     * `accept`). As parcelas voltam a ser devidas e quem enviou pode reenviar (D4-A).
+     *
+     * @return array{decided: Collection<int, QuotaPrepayment>, expired: int}
+     *
+     * @throws PrepaymentRefused
+     */
+    public function refuse(Expense $expense, int $debtorId, int $creditorId, ?string $reason = null): array
+    {
+        return $this->decide($expense, $debtorId, $creditorId, ['refused_at' => Carbon::now(), 'refusal_reason' => $reason]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     * @return array{decided: Collection<int, QuotaPrepayment>, expired: int}
+     */
+    private function decide(Expense $expense, int $debtorId, int $creditorId, array $attributes): array
+    {
+        abort_unless($creditorId === (int) $expense->user_payer_id, 403, 'Só o credor desta despesa pode decidir a quitação.');
+
+        return DB::transaction(function () use ($expense, $debtorId, $attributes) {
+            if ($expense->deleted) {
+                throw new PrepaymentRefused('Esta despesa foi excluída.');
+            }
+
+            // A parcela primeiro, depois as linhas: a ordem de `submit`, de `unpay` e da 075.
+            $expense->quotas()->orderBy('id')->lockForUpdate()->pluck('id');
+
+            $rows = QuotaPrepayment::where('expense_id', $expense->id)
+                ->where('user_id', $debtorId)
+                ->whereNotNull('batch_id')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            abort_if($rows->isEmpty(), 404);
+
+            $pending = $rows->filter(fn (QuotaPrepayment $row) => $row->status() === QuotaPrepayment::STATUS_PENDING);
+
+            if ($pending->isEmpty()) {
+                throw new PrepaymentRefused('Esta quitação já foi decidida ou retirada.');
+            }
+
+            $decidable = $pending->filter(fn (QuotaPrepayment $row) => $this->prepayments->isCycleDecidable($expense->group, $row->cycle_start))->values();
+
+            if ($decidable->isEmpty()) {
+                throw new PrepaymentRefused('As competências desta quitação já foram fechadas: não dá mais para decidir.');
+            }
+
+            QuotaPrepayment::whereIn('id', $decidable->pluck('id'))->update($attributes);
+            $decidable->each(fn (QuotaPrepayment $row) => $row->forceFill($attributes)->syncOriginal());
+
+            return ['decided' => $decidable, 'expired' => $pending->count() - $decidable->count()];
+        });
+    }
+
+    /**
      * @return array{included: Collection<int, Quota>, excluded: list<array{number: int, reason: string}>}
      *
      * @throws PrepaymentRefused
