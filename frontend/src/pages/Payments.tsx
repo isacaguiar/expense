@@ -34,9 +34,11 @@ import { useCurrentUserId } from '../hooks/useCurrentUserId';
 import { useSettlementDecision, type SettlementDecisionAction } from '../hooks/useSettlementDecision';
 import { useSettlementComplement } from '../hooks/useSettlementComplement';
 import { useQuotaPrepayment } from '../hooks/useQuotaPrepayment';
+import { useQuotaPayoff } from '../hooks/useQuotaPayoff';
 import useProofViewer from '../hooks/useProofViewer';
 import SettlementComplementDialog from '../components/SettlementComplementDialog';
 import PrepaymentBadges from '../components/PrepaymentBadges';
+import PayoffQuoteDialog from '../components/PayoffQuoteDialog';
 import RefuseReasonDialog from '../components/RefuseReasonDialog';
 import PaymentSettlementsPanel, { SettlementsTab } from '../components/PaymentSettlementsPanel';
 import PaymentProofDialog, { PaymentProofValue } from '../components/PaymentProofDialog';
@@ -46,9 +48,9 @@ import DespesasThemeScope from '../theme/DespesasThemeScope';
 import type { MemberResponsible } from '../types/group';
 import { formatShortDate } from '../utils/dates';
 import { expenseRowKey, sortExpensesByOccurrence } from '../utils/cycleOrdering';
-import { prepaymentDebtors } from '../utils/prepayment';
+import { prepaymentDebtors, payoffDebtors } from '../utils/prepayment';
 import { hasPixKey } from '../utils/pixKey';
-import type { PrepaymentAction } from '../types/prepayment';
+import type { PayoffAction, PayoffQuote, PrepaymentAction } from '../types/prepayment';
 import ExpenseFilterBar from '../components/ExpenseFilterBar';
 import { useExpenseFilters } from '../hooks/useExpenseFilters';
 
@@ -63,6 +65,13 @@ const PREPAYMENT_NOTICE: Record<PrepaymentAction, string> = {
   accept: 'Adiantamento aceito.',
   refuse: 'Adiantamento recusado.',
   withdraw: 'Adiantamento retirado.'
+};
+
+const PAYOFF_NOTICE: Record<PayoffAction, string> = {
+  send: 'Quitação enviada. Falta o credor aceitar.',
+  accept: 'Quitação aceita.',
+  refuse: 'Quitação recusada.',
+  withdraw: 'Quitação retirada.'
 };
 
 const formatMoney = (value: number): string =>
@@ -306,6 +315,54 @@ const Payments: React.FC = () => {
     setPrepayTarget({ ...target, step: 'pix' });
   };
 
+  // Quitação antecipada (feature 20261222-quitacao-antecipada-despesa-parcelada, plan §6): a cotação (total,
+  // parcelas incluídas e excluídas) vem do servidor antes de tudo; confirmar leva ao Pix do total e depois ao
+  // comprovante obrigatório, como no adiantamento avulso. Sem `cycles_ago`: o lote atravessa os ciclos.
+  const [payoffTarget, setPayoffTarget] = useState<{
+    expenseId: number;
+    debtorId: number;
+    creditorId: number;
+    quote: PayoffQuote;
+    step: 'quote' | 'pix' | 'proof';
+  } | null>(null);
+
+  const handlePayoffSuccess = useCallback(
+    (action: PayoffAction) => {
+      setDecisionNotice(PAYOFF_NOTICE[action]);
+      if (action === 'send') setPayoffTarget(null);
+      reload();
+    },
+    [reload]
+  );
+  const payoff = useQuotaPayoff(handlePayoffSuccess);
+
+  const startPayoff = async (exp: SummaryExpense, debtorId: number) => {
+    payoff.clearError();
+    const quote = await payoff.quote(exp.id, debtorId);
+    if (quote) setPayoffTarget({ expenseId: exp.id, debtorId, creditorId: exp.userPayerId, quote, step: 'quote' });
+  };
+
+  const continuePayoff = () => {
+    if (!payoffTarget) return;
+    const creditor = members.find(m => m.id === payoffTarget.creditorId);
+
+    // Sem chave Pix a pessoa pode ter pago por outro meio: avisa e vai direto ao comprovante.
+    if (!hasPixKey(creditor)) {
+      setNoPixWarning(creditor ? `${creditor.name} ainda não cadastrou uma chave Pix.` : 'Não foi possível identificar esse credor.');
+      setPayoffTarget({ ...payoffTarget, step: 'proof' });
+      return;
+    }
+
+    setPayoffTarget({ ...payoffTarget, step: 'pix' });
+  };
+
+  const payoffCreditor = payoffTarget ? members.find(m => m.id === payoffTarget.creditorId) : undefined;
+  const payoffDebtorName = payoffTarget
+    ? payoffTarget.debtorId === currentUserId
+      ? 'você'
+      : members.find(m => m.id === payoffTarget.debtorId)?.name ?? 'quem você paga'
+    : '';
+
   // Recusar e retirar um adiantamento abrem um diálogo antes de chamar o servidor (o motivo; a confirmação).
   type PrepaymentRef = { expenseId: number; debtorId: number };
   const [refusingPrepayment, setRefusingPrepayment] = useState<PrepaymentRef | null>(null);
@@ -460,6 +517,18 @@ const Payments: React.FC = () => {
                               {debtor.id === currentUserId ? 'Adiantar minha parte' : `Adiantar a parte de ${debtor.name}`}
                             </Button>
                           ))}
+                          {payoffDebtors(exp, currentUserId, payForUserIds).map(debtor => (
+                            <Button
+                              key={`payoff-${debtor.id}`}
+                              size="small"
+                              variant="outlined"
+                              startIcon={<PaymentsOutlinedIcon />}
+                              disabled={prepayment.busy || payoff.busy}
+                              onClick={() => startPayoff(exp, debtor.id)}
+                            >
+                              {debtor.id === currentUserId ? 'Quitar despesa' : `Quitar despesa de ${debtor.name}`}
+                            </Button>
+                          ))}
                           {canPay(exp) && (
                             <Button
                               size="small"
@@ -576,6 +645,52 @@ const Payments: React.FC = () => {
           onContinue={() => setPrepayTarget({ ...prepayTarget, step: 'proof' })}
         />
       )}
+
+      <PayoffQuoteDialog
+        open={payoffTarget?.step === 'quote'}
+        quote={payoffTarget?.quote ?? null}
+        debtorLabel={payoffDebtorName}
+        onCancel={() => setPayoffTarget(null)}
+        onConfirm={continuePayoff}
+      />
+
+      {payoffTarget?.step === 'pix' && payoffCreditor && hasPixKey(payoffCreditor) && (
+        <PixPaymentDialog
+          open
+          onClose={() => setPayoffTarget(null)}
+          targetEmail={payoffCreditor.email}
+          targetName={payoffCreditor.name}
+          targetAvatarUrl={payoffCreditor.avatar_url}
+          amount={payoffTarget.quote.total}
+          onContinue={() => setPayoffTarget({ ...payoffTarget, step: 'proof' })}
+        />
+      )}
+
+      <Snackbar
+        open={payoff.error !== null && payoffTarget?.step !== 'proof'}
+        autoHideDuration={6000}
+        onClose={payoff.clearError}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      >
+        <Alert onClose={payoff.clearError} severity="error" variant="filled">
+          {payoff.error}
+        </Alert>
+      </Snackbar>
+
+      <PaymentProofDialog
+        open={payoffTarget?.step === 'proof'}
+        title="Enviar comprovante da quitação"
+        description="Anexe o comprovante do Pix com o total. O credor decide se aceita a quitação inteira; só depois de aceita as parcelas entram no acerto."
+        photoLabel="Selecionar comprovante"
+        requirePhoto
+        busy={payoff.busy}
+        error={payoff.error}
+        onClose={() => setPayoffTarget(null)}
+        onConfirm={({ file, note }) => {
+          if (!payoffTarget || !file) return;
+          payoff.send(payoffTarget.expenseId, { debtorId: payoffTarget.debtorId, proof: file, note });
+        }}
+      />
 
       <RefuseReasonDialog
         open={refusingPrepayment !== null}
