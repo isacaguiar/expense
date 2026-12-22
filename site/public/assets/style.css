@@ -614,50 +614,83 @@ html {
   text-underline-offset: 0.2em;
 }
 
-.steps {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 2rem;
+/* "Comece do seu jeito": dois percursos de três passos, sempre visíveis (sem abas nem script). */
+.journey-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 1.25rem 0 0;
 }
-
-.step-number {
+.journey-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0.35rem 1rem;
+  border: 1px solid var(--green);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--green-dark);
+  font-weight: 600;
+  text-decoration: none;
+}
+.journeys {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+  align-items: stretch;
+}
+.journey {
+  padding: 1.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  /* Chegando por #caminho-grupo ou #caminho-individual, o cartão não fica colado no topo da janela. */
+  scroll-margin-top: 1rem;
+}
+.journey h3 {
+  margin: 0 0 1.25rem;
+  font-size: 1.25rem;
+  color: var(--navy);
+}
+.journey-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: journey-step;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+.journey-steps li {
+  display: flex;
+  gap: 0.9rem;
+  align-items: flex-start;
+  counter-increment: journey-step;
+}
+/* Fundo --green-dark: o branco sobre --green dava menos de 4,5:1. */
+.journey-steps li::before {
+  content: counter(journey-step);
+  flex: 0 0 34px;
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: var(--green);
+  background: var(--green-dark);
   color: #fff;
   font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 0.9rem;
 }
-
-.step h3 {
-  font-size: 1rem;
-  margin: 0 0 0.4rem;
+.journey-step-body strong {
+  display: block;
+  margin-bottom: 0.2rem;
+  color: var(--navy);
 }
-
-.step p {
-  font-size: 0.88rem;
-  color: var(--text-muted);
-  margin: 0 0 1rem;
-}
-
-.step-illustration {
-  border: 1px dashed var(--border);
-  border-radius: var(--radius);
-  background: #fff;
-  min-height: 90px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--navy-soft);
-}
-
-.step-illustration svg {
-  width: 48px;
-  height: 48px;
+.journey-step-body p {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--text);
 }
 
 /* ---------- CTA banner ---------- */
@@ -1273,7 +1306,7 @@ html {
     grid-template-columns: 1fr;
   }
 
-  .steps {
+  .journeys {
     grid-template-columns: 1fr;
   }
 }
