@@ -1,6 +1,6 @@
 # Analytics — eventos, campanhas e relatório por canal
 
-> Documento vivo: o que o Expense mede no Google Analytics 4, como nomear os links de campanha e como ler o resultado por canal. Origem: item 066 do backlog (`docs/backlog/metricas-aquisicao-ativacao.md`), construído na feature `20261004-metricas-aquisicao-ativacao` (a pasta vai para `docs/feature/concluidas/` quando o PR mergeia em `dev`). A propriedade GA4 e o consentimento vêm da feature concluída `20260920-analytics-app-e-consentimento`.
+> Documento vivo: o que o Expense mede no Google Analytics 4, como nomear os links de campanha e como ler o resultado por canal. Origem: item 066 do backlog (issue `[BL-066]` no GitHub), construído na feature `20261004-metricas-aquisicao-ativacao` (a pasta vai para `docs/feature/concluidas/` quando o PR mergeia em `dev`). A propriedade GA4 e o consentimento vêm da feature concluída `20260920-analytics-app-e-consentimento`.
 
 Versão: 1.1 · Última atualização: 2026-11-05
 

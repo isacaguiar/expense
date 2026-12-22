@@ -824,7 +824,7 @@ class ExpenseController extends Controller
         $this->afterCommit('aviso de despesa criada', fn () => Notifier::expenseCreated($expense));
 
         // Parcela retroativa nasceu paga em nome do credor sem ele ter registrado a
-        // despesa — avisa ele (docs/backlog/expense-parcela-retroativa-paid-by-sem-consentimento.md).
+        // despesa — avisa ele (item 038 do backlog, issue BL-038).
         if ($bornPaidCount > 0) {
             $this->afterCommit('aviso de parcela já paga', fn () => Notifier::expenseBornPaid($expense, $bornPaidCount));
         }
