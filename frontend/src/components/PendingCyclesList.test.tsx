@@ -205,6 +205,14 @@ describe('PendingCyclesList', () => {
       expect(within(cards()[0]).getByText('R$ 120,00 de R$ 300,00 pagos')).toBeInTheDocument();
     });
 
+    it('does not fill the bar to 100% while something is still pending', async () => {
+      await renderList([pendingCycle({ totals: { total: 13976.62, paid: 13968.62, pending: 8 }, pending_expenses_count: 1 })]);
+
+      const bar = within(cards()[0]).getByRole('progressbar');
+      expect(bar).toHaveAttribute('aria-valuenow', '99');
+      expect(bar).toHaveAccessibleName('Pago: 99% do total');
+    });
+
     // Compra parcelada registrada já paga no cadastro (docs/feature/concluidas/202610/20261027-pagamento-no-cadastro-despesa,
     // CA-F13): a parcela do ciclo conta como paga no `totals.paid` que o servidor manda.
     it('shows the paid installment of a purchase registered as paid, next to a pending expense', async () => {

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Card, CardContent, Grid, Typography } from '@mui/material';
 import type { SummaryCycle, SummaryTotals } from '../hooks/useGroupCycle';
+import { paidPercent, pendingPercent } from '../utils/paymentShare';
 
 // new Date('YYYY-MM-DD') interpreta a string como UTC-meia-noite, o que desloca
 // a data em 1 dia para trás em fusos negativos (ex.: America/Sao_Paulo) —
@@ -12,9 +13,6 @@ const formatDate = (dateStr: string): string => {
 
 const formatMoney = (value: number): string =>
   value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-const percentOf = (part: number, total: number): number =>
-  total > 0 ? Math.round((part / total) * 100) : 0;
 
 type CycleTotalsCardsProps = {
   totals: SummaryTotals;
@@ -55,7 +53,7 @@ const CycleTotalsCards: React.FC<CycleTotalsCardsProps> = ({ totals, cycle, show
             R$ {formatMoney(totals.paid)}
           </Typography>
           <Typography variant="caption" color="text.secondary">
-            {percentOf(totals.paid, totals.total)}% do total
+            {paidPercent(totals.paid, totals.total)}% do total
           </Typography>
         </CardContent>
       </Card>
@@ -70,7 +68,7 @@ const CycleTotalsCards: React.FC<CycleTotalsCardsProps> = ({ totals, cycle, show
             R$ {formatMoney(totals.pending)}
           </Typography>
           <Typography variant="caption" color="text.secondary">
-            {percentOf(totals.pending, totals.total)}% do total
+            {pendingPercent(totals.pending, totals.total, totals.paid)}% do total
           </Typography>
         </CardContent>
       </Card>
