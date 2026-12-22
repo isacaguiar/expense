@@ -847,6 +847,44 @@ html {
 
 /* ---------- Planos ---------- */
 
+/* Condições gratuitas antes da comparação: mesma largura e mesmo ponto de quebra (640px) do .plan-grid. */
+.free-terms {
+  max-width: 860px;
+  margin: 0 auto 2rem;
+}
+.free-terms-title {
+  font-size: 1.15rem;
+  margin: 0 0 0.75rem;
+  color: var(--navy);
+}
+.free-terms-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.free-term {
+  padding: 1.1rem 1.25rem;
+  border: 1px solid var(--green);
+  border-radius: var(--radius);
+  background: var(--green-soft);
+}
+.free-term h3 {
+  margin: 0 0 0.25rem;
+  font-size: 0.95rem;
+  color: var(--navy);
+}
+.free-term p {
+  margin: 0;
+  color: var(--text);
+}
+.free-term .free-term-value {
+  margin-bottom: 0.4rem;
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--green-dark);
+}
+
 .plan-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1211,6 +1249,9 @@ html {
     grid-template-columns: 1fr;
   }
 
+  .free-terms-grid {
+    grid-template-columns: 1fr;
+  }
   .plan-grid {
     grid-template-columns: 1fr;
   }
