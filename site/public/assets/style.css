@@ -392,6 +392,15 @@ html {
   color: var(--text-muted);
 }
 
+.home-page .hero-plan a {
+  display: inline-block;
+  padding-block: 0.3rem;
+  color: var(--green-dark);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
 /* ---------- Exemplo de acerto ---------- */
 
 .settlement-example {

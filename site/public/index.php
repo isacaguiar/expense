@@ -44,19 +44,20 @@ require __DIR__ . '/../src/templates/nav.php';
     <div class="hero-inner">
       <div class="hero-copy">
         <p class="hero-eyebrow"><?= e($config['tagline']) ?></p>
-        <h1>Divida despesas em grupo <span class="accent">e saiba quem deve a quem</span></h1>
-        <p class="hero-lede">Registre quem pagou cada conta, escolha quem entra na divisão e veja quanto cada pessoa precisa pagar ou receber. Para viagens, contas da casa e repúblicas. Sozinho ou em grupo.</p>
+        <h1>Divida as despesas. <span class="accent">Controle seus gastos.</span></h1>
+        <p class="hero-lede">Registre quem pagou, escolha quem divide cada despesa e veja quem deve a quem. A parte de cada participante aparece automaticamente em Meus gastos, sem novo lançamento.</p>
 
         <div class="hero-ctas">
           <a class="btn btn-primary" href="<?= e($config['app_signup_url']) ?>">
             Criar conta grátis <?= icon('arrow-right') ?>
           </a>
-          <a class="btn btn-outline" href="#exemplo">Ver um exemplo</a>
+          <a class="btn btn-outline" href="#como-funciona">Ver como funciona</a>
         </div>
 
         <p class="hero-plan">
           Crie até <?= (int) $config['free_groups_limit'] ?> grupos grátis, sem cartão.<br />
-          Participe de quantos grupos for convidado.
+          Participe de quantos grupos for convidado, sem custo.<br />
+          <a href="#exemplo">Ver um exemplo de divisão</a>
         </p>
       </div>
 
@@ -154,8 +155,8 @@ require __DIR__ . '/../src/templates/nav.php';
       <div class="cta-banner-heading">
         <?php $logoVariant = 'dark'; include __DIR__ . '/../src/templates/logo.php'; ?>
         <div>
-          <h2>Pronto para simplificar suas contas?</h2>
-          <p>Comece agora mesmo e tenha controle total das despesas do seu grupo.</p>
+          <h2>Pronto para dividir as despesas e controlar seus gastos?</h2>
+          <p>Divida as contas com o seu grupo, acompanhe o seu mês em Meus gastos ou faça as duas coisas com a mesma conta.</p>
         </div>
       </div>
       <div class="cta-banner-actions">
