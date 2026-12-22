@@ -11,7 +11,7 @@ Executar em ordem conforme o plano §7. Preparar os destinos internos antes de l
 | ID | Título | Tipo | Plan ref | Gate humano | Status |
 |---|---|---|---|---|---|
 | TASK-946 | Mapear a jornada mensurável da TASK-383 | doc | plan.md §6.1 | antes do merge | Concluída |
-| TASK-947 | Preparar as capturas da Home e de Meus gastos | frontend | plan.md §3 | antes do merge | Pendente |
+| TASK-947 | Preparar as capturas da Home e de Meus gastos | frontend | plan.md §3 | antes do merge | Concluída |
 | TASK-948 | Padronizar o acesso ao cadastro | frontend | plan.md §1 | antes do merge | Pendente |
 | TASK-949 | Reposicionar a abertura da home | frontend | plan.md §1 | antes do merge | Pendente |
 | TASK-950 | Demonstrar a compra de supermercado | frontend | plan.md §2 | antes do merge | Pendente |
