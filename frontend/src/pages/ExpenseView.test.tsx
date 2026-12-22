@@ -4,6 +4,7 @@ import axios from 'axios';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ExpenseView from './ExpenseView';
+import { INVALID_MONEY_MESSAGE } from '../utils/money';
 
 vi.mock('axios');
 
@@ -584,6 +585,99 @@ describe('ExpenseView', () => {
     await waitFor(() => expect(axios.put).toHaveBeenCalled());
     const [, payload] = vi.mocked(axios.put).mock.calls[0];
     expect(payload).toMatchObject({ total_value: 1234.56 });
+  });
+
+  // docs/feature/20261221-valor-e-data-do-cadastro-de-despesa/plan.md §5 (specify §2.2, backlog 197): a tela
+  // preenche o campo com `formatMoneyInput` (ponto de milhar) e o salvar lê de volta com `parseMoney`. A conta
+  // antiga tirava só o primeiro ponto: uma despesa de R$ 1.000.000,00 aberta só para trocar a descrição
+  // era regravada como 1000, porque todo salvamento reenvia `total_value`.
+  describe('valor da edição: o que a tela preenche é lido de volta igual', () => {
+    async function openEdit(totalValue = '1200.00') {
+      const user = userEvent.setup();
+      vi.mocked(axios.put).mockResolvedValue({ data: {} });
+      mockGetResponses({ expense: { ...expenseDetail, total_value: totalValue } });
+
+      render(
+        <MemoryRouter>
+          <ExpenseView />
+        </MemoryRouter>
+      );
+
+      await screen.findByText('Aluguel');
+      await user.click(screen.getByRole('button', { name: 'Editar' }));
+      await screen.findByText('Editar despesa');
+      return user;
+    }
+
+    async function savedPayload() {
+      await waitFor(() => expect(axios.put).toHaveBeenCalled());
+      return vi.mocked(axios.put).mock.calls[0][1] as Record<string, unknown>;
+    }
+
+    it.each([
+      ['999999.99', '999.999,99', 999999.99],
+      ['1000000.00', '1.000.000,00', 1000000],
+      ['1234567.89', '1.234.567,89', 1234567.89],
+      ['12345678.90', '12.345.678,90', 12345678.9],
+    ])('opens %s as %s and, saved only with another description, resends %d', async (total, shown, expected) => {
+      const user = await openEdit(total);
+
+      expect(screen.getByLabelText('Valor')).toHaveValue(shown);
+
+      await user.clear(screen.getByLabelText('Descrição'));
+      await user.type(screen.getByLabelText('Descrição'), 'Aluguel do mês');
+      await user.click(screen.getByRole('button', { name: 'Salvar' }));
+
+      expect(await savedPayload()).toMatchObject({ description: 'Aluguel do mês', total_value: expected });
+    });
+
+    it.each([
+      ['100.50', 100.5],
+      ['1.200,00', 1200],
+    ])('reads the typed value %j as %d', async (typed, expected) => {
+      const user = await openEdit();
+
+      await user.clear(screen.getByLabelText('Valor'));
+      await user.type(screen.getByLabelText('Valor'), typed);
+      await user.click(screen.getByRole('button', { name: 'Salvar' }));
+
+      expect(await savedPayload()).toMatchObject({ total_value: expected });
+    });
+
+    it.each(['1.234', '0', 'abc'])('does not send the value %j and says how to write it', async typed => {
+      const user = await openEdit();
+
+      await user.clear(screen.getByLabelText('Valor'));
+      await user.type(screen.getByLabelText('Valor'), typed);
+      await user.click(screen.getByRole('button', { name: 'Salvar' }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(INVALID_MONEY_MESSAGE);
+      expect(axios.put).not.toHaveBeenCalled();
+    });
+
+    it('keeps the generic message when the value field is empty', async () => {
+      const user = await openEdit();
+
+      await user.clear(screen.getByLabelText('Valor'));
+      await user.click(screen.getByRole('button', { name: 'Salvar' }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('Preencha descrição, valor, credor e ao menos um pagador.');
+      expect(axios.put).not.toHaveBeenCalled();
+    });
+
+    it('keeps the generic message when the description is empty, even if the value is not read', async () => {
+      const user = await openEdit();
+
+      await user.clear(screen.getByLabelText('Descrição'));
+      await user.clear(screen.getByLabelText('Valor'));
+      await user.type(screen.getByLabelText('Valor'), '1.234');
+      await user.click(screen.getByRole('button', { name: 'Salvar' }));
+
+      const alert = await screen.findByRole('alert');
+      expect(alert).toHaveTextContent('Preencha descrição, valor, credor e ao menos um pagador.');
+      expect(alert).not.toHaveTextContent(INVALID_MONEY_MESSAGE);
+      expect(axios.put).not.toHaveBeenCalled();
+    });
   });
 
   // Regressão do item de backlog 040: date_payment vem da API em ISO-8601 com

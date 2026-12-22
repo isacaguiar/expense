@@ -28,6 +28,7 @@ import SuggestedCategoryField from '../components/SuggestedCategoryField';
 import type { ExpenseType } from '../types/expense';
 import type { GroupMember } from '../types/group';
 import type { SpendingCategoryKey } from '../types/spending';
+import { INVALID_MONEY_MESSAGE, formatMoneyInput, parseMoney } from '../utils/money';
 import { SPENDING_CATEGORY_OPTIONS } from '../utils/spendingCategories';
 import { valuePerPersonFallback } from '../utils/valuePerPerson';
 import useProofViewer from '../hooks/useProofViewer';
@@ -223,14 +224,13 @@ const ExpenseView: React.FC = () => {
     if (!expense) return;
 
     setDescription(expense.description);
-    // handleSave() faz parse de `value` como número digitado em pt-BR (ponto =
-    // separador de milhar, vírgula = decimal — mesmo formato do placeholder
-    // "Ex: 150,00"). expense.total_value vem da API em formato de máquina
-    // ("100.00", decimal:2 do backend) — pré-preencher com esse valor cru faz
-    // o parser ler o ponto decimal como separador de milhar e multiplicar o
-    // valor por ~100 se o usuário salvar sem tocar no campo. Formatando aqui
-    // pro mesmo padrão pt-BR que o parser espera.
-    setValue(Number(expense.total_value).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+    // O campo é preenchido com `formatMoneyInput` (pt-BR, ponto de milhar, vírgula nos centavos, como
+    // o placeholder "Ex: 150,00") e handleSave() o lê de volta com `parseMoney`; as duas pontas têm a
+    // ida e volta provada em money.test.ts, para qualquer valor. expense.total_value vem da API em
+    // formato de máquina ("100.00", decimal:2 do backend): preencher o campo com ele cru faria
+    // salvar sem tocar no valor regravá-lo errado.
+    // docs/feature/20261221-valor-e-data-do-cadastro-de-despesa/plan.md §5.
+    setValue(formatMoneyInput(Number(expense.total_value)));
     // date_payment vem cru da API (ISO-8601 com hora e Z — comentário acima de
     // parseLocalDate()); um <input type="date"> só aceita YYYY-MM-DD e
     // descarta silenciosamente qualquer outro formato, renderizando vazio.
@@ -254,10 +254,16 @@ const ExpenseView: React.FC = () => {
   const handleSave = () => {
     if (!expenseId || !expense) return;
 
-    const valueNumber = parseFloat(value.replace('.', '').replace(',', '.'));
+    // Mesma leitura do cadastro e de Meus gastos: vírgula ou ponto como decimal, milhar com ponto.
+    const valueNumber = parseMoney(value);
 
-    if (!description || isNaN(valueNumber) || !payerId || participantIds.length === 0) {
+    if (!description || value.trim() === '' || !payerId || participantIds.length === 0) {
       setSaveError('Preencha descrição, valor, credor e ao menos um pagador.');
+      return;
+    }
+
+    if (valueNumber === null) {
+      setSaveError(INVALID_MONEY_MESSAGE);
       return;
     }
 
