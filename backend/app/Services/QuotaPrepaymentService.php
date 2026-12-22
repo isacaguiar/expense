@@ -430,6 +430,11 @@ class QuotaPrepaymentService
 
         abort_if($prepayment === null, 404);
 
+        // A linha de uma quitação se decide e se retira pelo lote inteiro (plan §3, A1).
+        if ($prepayment->batch_id !== null) {
+            throw new PrepaymentRefused('Esta parte faz parte de uma quitação: decida a quitação inteira.');
+        }
+
         if ($quotaMustBeEligible) {
             $this->prepayableQuota($expense, $debtorId, $cyclesAgo);
         } elseif (($blocked = $this->cycleBlock($expense->group, $cycle['start'])) !== null) {

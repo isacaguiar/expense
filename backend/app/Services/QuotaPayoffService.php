@@ -205,6 +205,59 @@ class QuotaPayoffService
     }
 
     /**
+     * Quem enviou a quitação, ou o devedor, a retira (R4): grava `withdrawn_at` em todas as linhas do lote que
+     * **não estão aceitas** (pendentes, recusadas e expiradas); a aceita nunca. O arquivo só sai **depois** do
+     * commit e só se nenhuma linha viva o usa. 403 para quem não é nenhum dos dois; sem lote 404; sem linha
+     * retirável (já aceita ou já retirada) 422.
+     *
+     * @return Collection<int, QuotaPrepayment> as linhas retiradas
+     *
+     * @throws PrepaymentRefused
+     */
+    public function withdraw(Expense $expense, int $debtorId, int $callerId): Collection
+    {
+        $paths = [];
+
+        $withdrawn = DB::transaction(function () use ($expense, $debtorId, $callerId, &$paths) {
+            $expense->quotas()->orderBy('id')->lockForUpdate()->pluck('id');
+
+            $rows = QuotaPrepayment::where('expense_id', $expense->id)
+                ->where('user_id', $debtorId)
+                ->whereNotNull('batch_id')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            abort_if($rows->isEmpty(), 404);
+
+            abort_unless(
+                $callerId === $debtorId || $rows->contains(fn (QuotaPrepayment $row) => (int) $row->sent_by === $callerId),
+                403,
+                'Só quem enviou a quitação ou o devedor pode retirá-la.'
+            );
+
+            $retirable = $rows->filter(fn (QuotaPrepayment $row) => ! in_array($row->status(), [QuotaPrepayment::STATUS_ACCEPTED, QuotaPrepayment::STATUS_WITHDRAWN], true))->values();
+
+            if ($retirable->isEmpty()) {
+                throw new PrepaymentRefused('Esta quitação já foi aceita ou já foi retirada.');
+            }
+
+            $attributes = ['withdrawn_at' => Carbon::now()];
+            QuotaPrepayment::whereIn('id', $retirable->pluck('id'))->update($attributes);
+            $retirable->each(fn (QuotaPrepayment $row) => $row->forceFill($attributes)->syncOriginal());
+            $paths = $retirable->pluck('proof_path')->unique()->all();
+
+            return $retirable;
+        });
+
+        foreach ($paths as $path) {
+            ProofStorage::deleteIfUnreferenced($path);
+        }
+
+        return $withdrawn;
+    }
+
+    /**
      * @param  array<string, mixed>  $attributes
      * @return array{decided: Collection<int, QuotaPrepayment>, expired: int}
      */
