@@ -21,7 +21,7 @@ Tipo sugerido: frontend
 ## Resolução
 
 Concluído em: 2026-12-20
-Feature: docs/feature/20261220-remover-navbar-e-internallayout/   (migra para `docs/feature/concluidas/202612/` quando o PR mergear em `dev`, ADR-009)
+Feature: docs/feature/concluidas/202612/20261220-remover-navbar-e-internallayout/
 Tasks: TASK-921, TASK-922, TASK-923
 PRs: https://github.com/isacaguiar/expense/pull/514
 
