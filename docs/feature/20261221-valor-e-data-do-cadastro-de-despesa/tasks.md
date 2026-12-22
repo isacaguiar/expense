@@ -4,7 +4,7 @@
 
 Versão: 1.0 · Criado em: 20261221
 
-**Status: aprovado por ele em 2026-12-21; TASK-932 a TASK-937 concluídas.** Estas tasks assumem o `specify.md` v1.1 e o `plan.md` v1.0, ambos aprovados por ele em 2026-12-21 (D1 a D4 nas recomendações).
+**Status: aprovado por ele em 2026-12-21; TASK-932 a TASK-938 concluídas.** Estas tasks assumem o `specify.md` v1.1 e o `plan.md` v1.0, ambos aprovados por ele em 2026-12-21 (D1 a D4 nas recomendações).
 
 Escopo: só `frontend/` e a documentação do backlog. Nenhuma task toca `backend/`, migration, rota, contrato da API ou `00-constitution.md`.
 
@@ -26,7 +26,7 @@ Escopo: só `frontend/` e a documentação do backlog. Nenhuma task toca `backen
 | TASK-935 | Meus gastos: `parseAmount` passa a ler o valor com `parseMoney` | frontend | plan.md §6 | nenhum | Concluída |
 | TASK-936 | Cadastro do grupo: ler o valor digitado com `parseMoney` | frontend | plan.md §3, §4 | nenhum | Concluída |
 | TASK-937 | Cadastro do grupo: abrir com a data local | frontend | plan.md §7 | nenhum | Concluída |
-| TASK-938 | Edição do grupo: preencher com `formatMoneyInput` e ler com `parseMoney` | frontend | plan.md §3, §5 | nenhum | Pendente |
+| TASK-938 | Edição do grupo: preencher com `formatMoneyInput` e ler com `parseMoney` | frontend | plan.md §3, §5 | nenhum | Concluída |
 | TASK-939 | Fechar os itens 197 e 198 do backlog (Resolução, `concluidos/`, README) | doc | plan.md §9 | nenhum | Pendente |
 | TASK-940 | Fechar a feature: suíte cheia, `tsc`, `pr-readiness-checker`, validação local dele e PR único | frontend | plan.md §9 | antes do merge (validação local dele; o merge é dele) | Pendente |
 
