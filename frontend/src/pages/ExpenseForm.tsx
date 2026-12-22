@@ -28,6 +28,8 @@ import {
   proofFileProblem,
   type ExpensePayload
 } from '../utils/expenseRequest';
+import { today } from '../utils/dates';
+import { INVALID_MONEY_MESSAGE, parseMoney } from '../utils/money';
 import { describePaymentOccurrence } from '../utils/paymentOccurrence';
 import { newRequestKey } from '../utils/requestKey';
 import type { ExpenseType } from '../types/expense';
@@ -43,7 +45,8 @@ const ExpenseForm: React.FC = () => {
 
   const [description, setDescription] = useState<string>('');
   const [value, setValue] = useState<string>('');
-  const [date, setDate] = useState<string>(() => new Date().toISOString().slice(0, 10));
+  // Data local, não `toISOString()` (UTC): entre 21h e 23h59 em Brasília o UTC já é amanhã (backlog 198).
+  const [date, setDate] = useState<string>(() => today());
   const [payerId, setPayerId] = useState<string>('');
   const [expenseType, setExpenseType] = useState<ExpenseType>('IN_CASH');
   const [installmentsCount, setInstallmentsCount] = useState<string>('');
@@ -133,10 +136,17 @@ const ExpenseForm: React.FC = () => {
 
     setSaveError(null);
 
-    const valueNumber = parseFloat(value.replace('.', '').replace(',', '.'));
+    // Mesma leitura de Meus gastos: vírgula ou ponto como decimal, milhar com ponto
+    // (docs/feature/20261221-valor-e-data-do-cadastro-de-despesa/plan.md §4).
+    const valueNumber = parseMoney(value);
 
-    if (!description || isNaN(valueNumber) || !payerId) {
+    if (!description || value.trim() === '' || !payerId) {
       setSaveError('Preencha descrição, valor e pagador corretamente.');
+      return;
+    }
+
+    if (valueNumber === null) {
+      setSaveError(INVALID_MONEY_MESSAGE);
       return;
     }
 
