@@ -14,7 +14,7 @@ Executar em ordem conforme o plano §7. Preparar os destinos internos antes de l
 | TASK-947 | Preparar as capturas da Home e de Meus gastos | frontend | plan.md §3 | antes do merge | Concluída |
 | TASK-948 | Padronizar o acesso ao cadastro | frontend | plan.md §1 | antes do merge | Concluída |
 | TASK-949 | Reposicionar a abertura da home | frontend | plan.md §1 | antes do merge | Concluída |
-| TASK-950 | Demonstrar a compra de supermercado | frontend | plan.md §2 | antes do merge | Pendente |
+| TASK-950 | Demonstrar a compra de supermercado | frontend | plan.md §2 | antes do merge | Concluída |
 | TASK-951 | Organizar Recursos pelo fluxo de divisão | frontend | plan.md §4 | antes do merge | Pendente |
 | TASK-952 | Antecipar as condições gratuitas em Preços | frontend | plan.md §4 | antes do merge | Pendente |
 | TASK-953 | Facilitar a consulta ao manual | frontend | plan.md §4 | antes do merge | Pendente |
