@@ -4,13 +4,13 @@
 
 Versão: 1.0 · Criado em: 20261221
 
-**Status: specify v1.0, plan v1.0 e tasks v1.0 aprovados por ele em 2026-12-21; TASK-941 em execução.** Numeração: a maior TASK usada no projeto é a 940 (feature `valor-e-data-do-cadastro-de-despesa`, em outro worktree); esta feature começa na 941. Antes de numerar de novo, conferir o `origin/dev` e os outros worktrees.
+**Status: specify v1.0, plan v1.0 e tasks v1.0 aprovados por ele em 2026-12-21; TASK-941 concluída; TASK-942 em execução.** Numeração: a maior TASK usada no projeto é a 940 (feature `valor-e-data-do-cadastro-de-despesa`, em outro worktree); esta feature começa na 941. Antes de numerar de novo, conferir o `origin/dev` e os outros worktrees.
 
 **Ordem pensada para a árvore ficar verde a cada commit:** primeiro as tasks que só mexem em testes (a rota ainda existe e continua passando), depois a remoção da rota e do método, que já encontra os testes arrumados.
 
 | ID | Título | Tipo | Plan ref | Gate humano | Status |
 |---|---|---|---|---|---|
-| TASK-941 | Apagar os 2 arquivos de teste do endpoint e tirar `gross-debts` das 4 sondas de outras frentes, sem perder cobertura | backend | plan.md §3 | nenhum (integra na branch da feature) | Pendente |
+| TASK-941 | Apagar os 2 arquivos de teste do endpoint e tirar `gross-debts` das 4 sondas de outras frentes, sem perder cobertura | backend | plan.md §3 | nenhum (integra na branch da feature) | Concluída |
 | TASK-942 | Remover a rota `gross-debts` e o `ExpenseController::grossDebts`, com o teste do `404` escrito antes, e provar por mutação que a privacidade segue coberta | backend | plan.md §1, §2, §3, §4 | nenhum (integra na branch da feature) | Pendente |
 | TASK-943 | Tirar o endpoint do `docs/sdd/01-specify.md` (nova versão) | doc | plan.md §5 | nenhum | Pendente |
 | TASK-944 | Fechar os itens 193, 087 e 111 e anotar os 3 itens abertos que citam a rota | doc | plan.md §6 | nenhum | Pendente |

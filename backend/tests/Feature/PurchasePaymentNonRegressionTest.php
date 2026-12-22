@@ -293,8 +293,8 @@ class PurchasePaymentNonRegressionTest extends TestCase
     /**
      * NR-03. Nenhum cálculo lê `paid_at` nem `paid_by` (só são gravados e
      * zerados em `store`, `pay` e `unpay`): trocar os dois não muda nenhuma
-     * resposta. Cobre `summary` (selado, fechado e vigente), `gross-debts`,
-     * `pending-cycles`, `closing-report`, `cycles` e `me/overview`.
+     * resposta. Cobre `summary` (selado, fechado e vigente), `pending-cycles`,
+     * `closing-report`, `cycles` e `me/overview`.
      */
     public function test_changing_paid_at_and_paid_by_changes_no_output(): void
     {
@@ -327,8 +327,6 @@ class PurchasePaymentNonRegressionTest extends TestCase
             'summary vigente' => $this->fetch($token, "/api/groups/{$g}/expenses/summary?cycles_ago=0"),
             'summary de setembro' => $this->fetch($token, "/api/groups/{$g}/expenses/summary?cycles_ago=1"),
             'summary de agosto (selado)' => $this->fetch($token, "/api/groups/{$g}/expenses/summary?cycles_ago=2"),
-            'gross-debts vigente' => $this->fetch($token, "/api/groups/{$g}/expenses/gross-debts?cycles_ago=0"),
-            'gross-debts de setembro' => $this->fetch($token, "/api/groups/{$g}/expenses/gross-debts?cycles_ago=1"),
             'pending-cycles' => $this->fetch($token, "/api/groups/{$g}/expenses/pending-cycles"),
             'closing-report de setembro' => $this->fetch($token, "/api/groups/{$g}/expenses/closing-report?cycle_start=2026-09-01"),
             'closing-report de agosto (selado)' => $this->fetch($token, "/api/groups/{$g}/expenses/closing-report?cycle_start=2026-08-01"),
@@ -599,40 +597,30 @@ class PurchasePaymentNonRegressionTest extends TestCase
     }
 
     /**
-     * NR-07. Fixa a decisão D13: `grossDebts` (a árvore credor→devedores do
-     * Dashboard) PULA a quota paga (`ExpenseController.php:987`), enquanto
-     * `settlements` continua cobrando a mesma dívida até o devedor confirmar o
-     * acerto. A divergência já existe hoje com o ✓ por parcela; este teste a
-     * documenta para a feature não mexer num lado sem querer. Backlog 111.
+     * NR-07. `settlements` segue cobrando a dívida de uma quota paga até o devedor confirmar o
+     * acerto (decisão D13 da feature 20261027-pagamento-no-cadastro-despesa). A árvore
+     * `gross-debts`, que divergia disso (backlog 111), saiu na feature
+     * 20261221-remover-endpoint-gross-debts.
      */
-    public function test_gross_debts_skips_a_paid_quota_and_lists_it_again_when_unpaid(): void
+    public function test_settlements_keep_charging_a_paid_quota_until_the_debtor_confirms(): void
     {
         ['group' => $group, 'users' => $users, 'expense' => $expense] = $this->closedSeptemberScenario();
-        [$creditor, $debtorA, $debtorB] = $users;
-        $token = auth('api')->login($creditor);
+        $token = auth('api')->login($users[0]);
         $g = $group->id;
 
-        $debts = fn () => collect($this->fetch($token, "/api/groups/{$g}/expenses/gross-debts?cycles_ago=1")['creditors'])
-            ->flatMap(fn (array $node) => collect($node['debtors'])
-                ->map(fn (array $debtor) => [$node['creditor']['id'], $debtor['id'], (float) $debtor['amount']]))
-            ->sortBy(1)->values()->all();
+        $settlements = fn () => $this->fetch($token, "/api/groups/{$g}/expenses/summary?cycles_ago=1")['settlements'];
+        $amounts = fn () => array_map(fn (array $settlement) => (float) $settlement['amount'], $settlements());
 
-        $owedByEach = [[$creditor->id, $debtorA->id, 30.0], [$creditor->id, $debtorB->id, 30.0]];
-        $this->assertSame($owedByEach, $debts(), 'pendente: a árvore lista os dois devedores');
+        $this->assertSame([30.0, 30.0], $amounts(), 'pendente: a dívida dos dois devedores é cobrada');
 
         $this->markPaid($expense);
 
-        $this->assertSame([], $debts(), 'paga: a árvore não lista a quota');
-
-        // `settlements` segue cobrando a mesma dívida enquanto não houver confirmação.
-        $settlements = $this->fetch($token, "/api/groups/{$g}/expenses/summary?cycles_ago=1")['settlements'];
-        $this->assertCount(2, $settlements);
-        $this->assertSame([30.0, 30.0], array_map(fn (array $settlement) => (float) $settlement['amount'], $settlements));
-        $this->assertSame([null, null], array_column($settlements, 'confirmedAt'));
+        $this->assertSame([30.0, 30.0], $amounts(), 'paga: segue cobrando até o devedor confirmar');
+        $this->assertSame([null, null], array_column($settlements(), 'confirmedAt'));
 
         $expense->quotas()->update(['paid' => false, 'paid_at' => null, 'paid_by' => null]);
 
-        $this->assertSame($owedByEach, $debts(), 'desfeita: a árvore volta igual');
+        $this->assertSame([30.0, 30.0], $amounts(), 'desfeita: a cobrança volta igual');
     }
 
     /**
@@ -869,16 +857,15 @@ class PurchasePaymentNonRegressionTest extends TestCase
         $this->assertNull($this->pendingCycleItem($group, '2026-09-01'));
     }
 
-    /** NR-05, NR-07 e NR-08 com a compra cadastrada já paga. */
-    public function test_gross_debts_closing_report_and_overview_with_a_purchase_registered_paid_through_the_api(): void
+    /** NR-05, NR-08 e a parte de `settlements` do NR-07 com a compra cadastrada já paga. */
+    public function test_closing_report_and_overview_with_a_purchase_registered_paid_through_the_api(): void
     {
         ['group' => $group, 'users' => $users] = $this->septemberRegisteredPaid();
         [$creditor, $debtorA, $debtorB] = $users;
         $token = auth('api')->login($creditor);
         $g = $group->id;
 
-        // NR-07: a árvore bruta pula a quota paga, e `settlements` segue cobrando (D13).
-        $this->assertSame([], $this->fetch($token, "/api/groups/{$g}/expenses/gross-debts?cycles_ago=1")['creditors']);
+        // NR-07: `settlements` segue cobrando a dívida da quota paga (D13).
         $settlements = $this->fetch($token, "/api/groups/{$g}/expenses/summary?cycles_ago=1")['settlements'];
         $this->assertSame([30.0, 30.0], array_map(fn (array $settlement) => (float) $settlement['amount'], $settlements));
 

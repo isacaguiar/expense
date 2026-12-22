@@ -17,9 +17,10 @@ use Tests\TestCase;
  *
  * Sair do grupo só tira a linha de `ex_groups_members`; a pessoa continua em
  * `ex_expenses_payers` e como credora (`user_payer_id`). `GET /expenses/{id}` e a
- * resposta do `PUT` serializam `payers` com o `User` inteiro, e `gross-debts`
- * devolve e-mail e Pix do credor: sem tratamento, os membros atuais seguiriam
- * recebendo o contato de quem não é mais do grupo (achado A1 da TASK-556).
+ * resposta do `PUT` serializam `payers` com o `User` inteiro: sem tratamento, os
+ * membros atuais seguiriam recebendo o contato de quem não é mais do grupo (achado
+ * A1 da TASK-556). A rota `gross-debts`, que também devolvia o contato do credor,
+ * saiu na feature 20261221-remover-endpoint-gross-debts.
  *
  * Quem saiu aparece só com `id` e `name`; os membros mantêm o JSON de sempre,
  * porque precisam ver o contato uns dos outros.
@@ -58,11 +59,6 @@ class ExpenseControllerFormerMemberPayloadTest extends TestCase
     private function updateAs(User $editor, Expense $expense, array $payload)
     {
         return $this->withToken(auth('api')->login($editor))->putJson("/api/expenses/{$expense->id}", $payload);
-    }
-
-    private function grossDebtsAs(User $viewer, Group $group)
-    {
-        return $this->withToken(auth('api')->login($viewer))->getJson("/api/groups/{$group->id}/expenses/gross-debts");
     }
 
     /** Dá contato completo e foto própria a `$user`, para o teste enxergar o vazamento. */
@@ -211,69 +207,6 @@ class ExpenseControllerFormerMemberPayloadTest extends TestCase
         $this->assertNoContactOfTheFormerMember($response);
     }
 
-    public function test_gross_debts_nulls_email_and_pix_of_a_creditor_who_left_and_keeps_those_of_a_member(): void
-    {
-        ['group' => $group, 'users' => [$editor, $stays]] = $this->makeGroup(2);
-        $this->withFullContact($stays, 'fica@example.test', 'pix-de-quem-fica@example.test', '5511933334444');
-        $former = $this->formerMemberOf($group);
-
-        // O ex-membro é o credor de uma despesa em aberto; `$stays` é credor de outra, em que `$former` também deve.
-        $this->makePurchase($group, $former, [$former, $editor, $stays], 'IN_CASH', 90.00, '2026-10-05');
-        $this->makePurchase($group, $stays, [$stays, $editor, $former], 'IN_CASH', 60.00, '2026-10-06');
-        $group->members()->detach($former->id);
-
-        $response = $this->grossDebtsAs($editor, $group)->assertStatus(200);
-
-        $creditors = collect($response->json('creditors'))->keyBy('creditor.id');
-        $this->assertCount(2, $creditors);
-
-        $gone = $creditors[$former->id]['creditor'];
-        $this->assertSame(['email', 'has_pix', 'id', 'name', 'pix'], collect($gone)->keys()->sort()->values()->all());
-        $this->assertFalse($gone['has_pix']);
-        $this->assertSame($former->id, $gone['id']);
-        $this->assertSame($former->name, $gone['name']);
-        $this->assertNull($gone['email']);
-        $this->assertNull($gone['pix']);
-
-        $kept = $creditors[$stays->id]['creditor'];
-        $this->assertSame('fica@example.test', $kept['email']);
-        $this->assertSame('pix-de-quem-fica@example.test', $kept['pix']);
-
-        // Devedor que saiu já aparecia só com id, nome e valor: segue assim.
-        $formerAsDebtor = collect($creditors[$stays->id]['debtors'])->firstWhere('id', $former->id);
-        $this->assertSame(['amount', 'id', 'name'], collect($formerAsDebtor)->keys()->sort()->values()->all());
-        $this->assertNoContactOfTheFormerMember($response);
-    }
-
-    public function test_gross_debts_nulls_the_contact_of_a_creditor_who_left_even_if_still_a_member_of_another_group(): void
-    {
-        ['group' => $group, 'users' => [$editor]] = $this->makeGroup(1);
-        $former = $this->formerMemberOf($group);
-        $this->makePurchase($group, $former, [$former, $editor], 'IN_CASH', 40.00, '2026-10-05');
-        $group->members()->detach($former->id);
-        Group::create(['name' => 'Outro grupo'])->members()->attach($former->id);
-
-        $node = $this->grossDebtsAs($editor, $group)->assertStatus(200)->json('creditors.0.creditor');
-
-        $this->assertSame($former->id, $node['id']);
-        $this->assertNull($node['email']);
-        $this->assertNull($node['pix']);
-    }
-
-    public function test_gross_debts_keeps_email_and_pix_of_a_creditor_who_is_a_member(): void
-    {
-        ['group' => $group, 'users' => [$creditor, $debtor]] = $this->makeGroup(2);
-        $this->withFullContact($creditor, 'credor@example.test', 'pix-do-credor@example.test', '5511955556666');
-        $this->makePurchase($group, $creditor, [$creditor, $debtor], 'IN_CASH', 80.00, '2026-10-05');
-
-        $node = $this->grossDebtsAs($debtor, $group)->assertStatus(200)->json('creditors.0.creditor');
-
-        $this->assertSame(
-            ['id' => $creditor->id, 'name' => $creditor->name, 'email' => 'credor@example.test', 'pix' => 'pix-do-credor@example.test', 'has_pix' => true],
-            $node
-        );
-    }
-
     /** Quantas consultas SQL `$run` dispara. */
     private function queriesOf(callable $run): int
     {
@@ -311,28 +244,5 @@ class ExpenseControllerFormerMemberPayloadTest extends TestCase
 
         $this->assertSame($show($withOne), $show($withThree));
         $this->assertSame($update($withOne), $update($withThree));
-    }
-
-    public function test_gross_debts_runs_the_same_number_of_queries_with_one_and_with_three_creditors_who_left(): void
-    {
-        ['group' => $withOneGroup, 'users' => [$viewerOne]] = $this->makeGroup(1);
-        $formerOne = $this->formerMemberOf($withOneGroup);
-        $this->makePurchase($withOneGroup, $formerOne, [$formerOne, $viewerOne], 'IN_CASH', 30.00, '2026-10-05');
-        $withOneGroup->members()->detach($formerOne->id);
-
-        ['group' => $withThreeGroup, 'users' => [$viewerThree]] = $this->makeGroup(1);
-        foreach ([5, 6, 7] as $day) {
-            $former = $this->withFullContact(User::factory()->create(), "g{$day}@example.test", "pix-g{$day}@example.test", "551190000000{$day}");
-            $withThreeGroup->members()->attach($former->id);
-            $this->makePurchase($withThreeGroup, $former, [$former, $viewerThree], 'IN_CASH', 30.00, "2026-10-0{$day}");
-            $withThreeGroup->members()->detach($former->id);
-        }
-
-        $this->grossDebtsAs($viewerOne, $withOneGroup)->assertStatus(200);
-
-        $one = $this->queriesOf(fn () => $this->grossDebtsAs($viewerOne, $withOneGroup)->assertStatus(200)->assertJsonCount(1, 'creditors'));
-        $three = $this->queriesOf(fn () => $this->grossDebtsAs($viewerThree, $withThreeGroup)->assertStatus(200)->assertJsonCount(3, 'creditors'));
-
-        $this->assertSame($one, $three);
     }
 }
