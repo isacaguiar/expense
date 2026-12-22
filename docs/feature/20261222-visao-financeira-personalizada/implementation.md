@@ -16,4 +16,4 @@ Preenchido conforme as tasks de `tasks.md` são executadas. Uma linha por task. 
 
 | Task ID | Status | Data | Responsável | Comandos executados / resultado | Observações |
 |---|---|---|---|---|---|
-| — | — | — | — | — | (nenhuma task executada ainda) |
+| TASK-990 | Concluída | 2026-12-22 | Claude | `npx vitest run src/utils/personalScope.test.ts` → 1 arquivo, 16 testes passando; `npx tsc --noEmit` sem erros | `utils/personalScope.ts` novo, sem tela alterada. `isSettlementPending` trata `awaiting_acceptance` como pendente, mesmo com `confirmedAt` preenchido. |
