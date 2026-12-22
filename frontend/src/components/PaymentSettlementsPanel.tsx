@@ -3,6 +3,8 @@ import { Box, Tab, Tabs } from '@mui/material';
 import PayableSettlementList from './PayableSettlementList';
 import type { SummaryBalance, SummarySettlement } from '../hooks/useGroupCycle';
 import { orderSettlementsForViewer, splitSettlementsByConfirmation } from '../utils/cycleOrdering';
+import { filterSettlementsToScope, type PersonalScope } from '../utils/personalScope';
+import type { PersonalView } from '../hooks/usePersonalView';
 
 export type SettlementsTab = 'toPay' | 'paid';
 
@@ -28,6 +30,11 @@ type PaymentSettlementsPanelProps = {
   onDelete?: (settlement: SummarySettlement) => void;
   onComplement?: (settlement: SummarySettlement) => void;
   decisionBusy?: boolean;
+  // Minha visão (feature 20261222-visao-pagamentos-personalizada): com `scope` e `view = 'mine'`, só os
+  // acertos em que o devedor está no meu conjunto ou o credor é o usuário. Sem `scope` (ou na Visão do
+  // grupo) o painel é o de sempre.
+  scope?: PersonalScope | null;
+  view?: PersonalView;
 };
 
 const NO_ONE: readonly number[] = [];
@@ -40,6 +47,7 @@ const EMPTY_MESSAGE: Record<SettlementsTab, string> = {
   paid: 'Nenhum valor pago neste ciclo ainda.'
 };
 const NO_SETTLEMENTS_MESSAGE = 'Ninguém deve nada a ninguém neste ciclo.';
+const NO_PERSONAL_SETTLEMENTS_MESSAGE = 'Nenhum acerto seu neste ciclo.';
 
 /**
  * Acertos do ciclo em duas abas, "Valores a pagar" e "Valores pagos", repartidas só
@@ -64,9 +72,19 @@ const PaymentSettlementsPanel: React.FC<PaymentSettlementsPanelProps> = ({
   onRefuse,
   onDelete,
   onComplement,
-  decisionBusy
+  decisionBusy,
+  scope = null,
+  view = 'group'
 }) => {
-  const { toPay, paid } = useMemo(() => splitSettlementsByConfirmation(settlements), [settlements]);
+  const isMine = view === 'mine' && scope !== null && currentUserId !== null;
+
+  // O recorte vem antes da repartição por `confirmedAt`: as contagens das abas e as listas saem do
+  // mesmo conjunto (R4). Só tira linhas da tela; valores e ações são os de sempre.
+  const shown = useMemo(
+    () => (isMine ? filterSettlementsToScope(settlements ?? [], scope, currentUserId) : settlements),
+    [currentUserId, isMine, scope, settlements]
+  );
+  const { toPay, paid } = useMemo(() => splitSettlementsByConfirmation(shown), [shown]);
 
   const visible = useMemo(() => {
     const nameById = new Map(balances.map(balance => [balance.user_id, balance.name]));
@@ -75,6 +93,7 @@ const PaymentSettlementsPanel: React.FC<PaymentSettlementsPanelProps> = ({
   }, [balances, currentUserId, paid, payForUserIds, tab, toPay]);
 
   const hasAny = toPay.length + paid.length > 0;
+  const hadAnyInGroup = (settlements ?? []).length > 0;
 
   return (
     <Box>
@@ -111,7 +130,13 @@ const PaymentSettlementsPanel: React.FC<PaymentSettlementsPanelProps> = ({
           onComplement={onComplement}
           decisionBusy={decisionBusy}
           rowLayout="route"
-          emptyMessage={hasAny ? EMPTY_MESSAGE[tab] : NO_SETTLEMENTS_MESSAGE}
+          emptyMessage={
+            hasAny
+              ? EMPTY_MESSAGE[tab]
+              : isMine && hadAnyInGroup
+                ? NO_PERSONAL_SETTLEMENTS_MESSAGE
+                : NO_SETTLEMENTS_MESSAGE
+          }
         />
       </Box>
     </Box>
