@@ -12,7 +12,7 @@ type PersonalViewToggleProps = {
 /**
  * Seletor "Minha visão" / "Visão do grupo". O estado sai também em texto (não só em cor) e cada botão
  * traz `aria-pressed`. Usado por Despesas e Pagamentos
- * (docs/feature/20261222-visao-financeira-personalizada/plan.md §3).
+ * (docs/feature/concluidas/202612/20261222-visao-financeira-personalizada/plan.md §3).
  */
 const PersonalViewToggle: React.FC<PersonalViewToggleProps> = ({ view, onChange, isAvailable }) => (
   <Box mb={2}>

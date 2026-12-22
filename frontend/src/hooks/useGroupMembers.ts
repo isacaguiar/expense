@@ -7,7 +7,7 @@ import type { GroupMember } from '../types/group';
  * Membros do grupo como `GET /api/groups/{id}/members` devolve (com `responsibles`, o vínculo "quem
  * paga por quem"), ou `null` enquanto não chegam e se a chamada falha. O `null` é o sinal para a tela
  * ficar na Visão do grupo, e não numa Minha visão incompleta
- * (docs/feature/20261222-visao-financeira-personalizada/plan.md §3).
+ * (docs/feature/concluidas/202612/20261222-visao-financeira-personalizada/plan.md §3).
  */
 export function useGroupMembers(groupId: string | undefined): GroupMember[] | null {
   const [members, setMembers] = useState<GroupMember[] | null>(null);

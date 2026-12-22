@@ -21,7 +21,7 @@ type MyPayableCardProps = {
  * o usuário ou alguém por quem ele paga, com o detalhe por pessoa num `Collapse`. O valor e as linhas
  * saem da mesma função (`pendingByPerson`), então a soma das linhas é o total. Não calcula nada
  * novo: soma o que o backend já compensou
- * (docs/feature/20261222-visao-financeira-personalizada/plan.md §4).
+ * (docs/feature/concluidas/202612/20261222-visao-financeira-personalizada/plan.md §4).
  */
 const MyPayableCard: React.FC<MyPayableCardProps> = ({
   settlements,
