@@ -4,7 +4,7 @@ ID: 089
 Origem: docs/feature/concluidas/202610/20261010-painel-financeiro-pessoal/plan.md §9 e tasks.md (TASK-425); `backend/app/Http/Controllers/AuthController.php` (`dashboard()`), `backend/routes/api.php:39`, `frontend/src/components/Navbar.tsx`, `frontend/src/layouts/InternalLayout.tsx`
 Criado em: 2026-10-22
 Prioridade: BAIXA
-Status: Promovido para TASK-928
+Status: Concluído
 
 > **Atualização de 2026-12-20:** os pontos 2 (`Navbar.tsx`) e 3 (`InternalLayout.tsx`) foram resolvidos pela feature `docs/feature/concluidas/202612/20261220-remover-navbar-e-internallayout/` (item 202, TASK-921): os dois arquivos foram apagados e a decisão D1 foi cumprida pela opção A. **Resta só o ponto 1**, a rota `GET /api/dashboard` (decisão D2). O texto abaixo é o original, mantido como histórico.
 
@@ -41,3 +41,12 @@ Baixo risco, baixo custo. O ganho é de clareza: um único lugar (`/me/overview`
 Relacionado: 074 (o app Flutter vai consumir o contrato; melhor que ele não encontre um `/dashboard` vazio na documentação da API).
 
 Tipo sugerido: backend + frontend
+
+## Resolução
+
+Concluído em: 2026-12-21
+Feature: docs/feature/20261221-remover-rota-api-dashboard/   (migra para `docs/feature/concluidas/202612/` quando o PR mergear em `dev`, ADR-009)
+Tasks: TASK-928, TASK-929, TASK-930, TASK-931
+PRs: PR único da feature contra `dev` (número a preencher ao abrir, na TASK-931)
+
+Nota: removidos `GET /api/dashboard` (ponto 1) e `AuthController::dashboard()`, decisão D2 pela opção A, sem conferência dos logs de produção (risco aceito por ele). Um teste novo trava o `404`. Os pontos 2 e 3 (`Navbar.tsx` e `InternalLayout.tsx`) já tinham saído na feature 20261220-remover-navbar-e-internallayout (item 202).

@@ -10,7 +10,7 @@ Versão: 1.0 · Criado em: 20261221
 |---|---|---|---|---|---|
 | TASK-928 | Remover a rota `GET /api/dashboard` e o `AuthController::dashboard()`, com o teste do `404` escrito antes | backend | plan.md §1, §2 | nenhum (integra na branch da feature) | Concluída |
 | TASK-929 | Tirar a rota do `backend/README.md` e do `docs/sdd/01-specify.md` (v1.21) | doc | plan.md §3 | nenhum | Concluída |
-| TASK-930 | Fechar o item 089 do backlog (Resolução, `concluidos/`, README) | doc | plan.md §4 | nenhum | Pendente |
+| TASK-930 | Fechar o item 089 do backlog (Resolução, `concluidos/`, README) | doc | plan.md §4 | nenhum | Concluída |
 | TASK-931 | Fechar a feature: suíte cheia, `security-reviewer`, `pr-readiness-checker`, validação local dele e PR único | backend | plan.md §5 | antes do merge (validação local dele; o merge é dele) | Pendente |
 
 ## Critérios de aceite
