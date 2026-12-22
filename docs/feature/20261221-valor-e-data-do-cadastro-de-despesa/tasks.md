@@ -4,7 +4,7 @@
 
 Versão: 1.0 · Criado em: 20261221
 
-**Status: aguardando aprovação dele.** Estas tasks assumem o `specify.md` v1.1 e o `plan.md` v1.0, ambos aprovados por ele em 2026-12-21 (D1 a D4 nas recomendações).
+**Status: aprovado por ele em 2026-12-21; TASK-932 concluída.** Estas tasks assumem o `specify.md` v1.1 e o `plan.md` v1.0, ambos aprovados por ele em 2026-12-21 (D1 a D4 nas recomendações).
 
 Escopo: só `frontend/` e a documentação do backlog. Nenhuma task toca `backend/`, migration, rota, contrato da API ou `00-constitution.md`.
 
@@ -20,7 +20,7 @@ Escopo: só `frontend/` e a documentação do backlog. Nenhuma task toca `backen
 
 | ID | Título | Tipo | Plan ref | Gate humano | Status |
 |---|---|---|---|---|---|
-| TASK-932 | Mover `today()` de `SpendingExpenseDialog.tsx` para `utils/dates.ts` | frontend | plan.md §7 | nenhum | Pendente |
+| TASK-932 | Mover `today()` de `SpendingExpenseDialog.tsx` para `utils/dates.ts` | frontend | plan.md §7 | nenhum | Concluída |
 | TASK-933 | Criar `parseMoney` e `INVALID_MONEY_MESSAGE` em `utils/money.ts` | frontend | plan.md §1, §3 | nenhum | Pendente |
 | TASK-934 | Criar `formatMoneyInput` em `utils/money.ts` e provar a ida e volta com `parseMoney` | frontend | plan.md §2 | nenhum | Pendente |
 | TASK-935 | Meus gastos: `parseAmount` passa a ler o valor com `parseMoney` | frontend | plan.md §6 | nenhum | Pendente |

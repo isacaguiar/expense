@@ -11,6 +11,7 @@ import {
   Stack,
   TextField
 } from '@mui/material';
+import { today } from '../utils/dates';
 import { installmentPreview } from '../utils/installmentPreview';
 import { formatMoney } from '../utils/money';
 import { FIRST_SPENDING_MONTH, currentMonth, monthLabel } from '../utils/spendingMonth';
@@ -39,12 +40,6 @@ const AMOUNT_LABEL: Record<SpendingExpenseType, string> = {
   FIXED: 'Valor mensal (R$)'
 };
 const AMOUNT_MAX = 99999999.99;
-
-/** Hoje, `AAAA-MM-DD`, no relógio do usuário. */
-const today = (): string => {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-};
 
 /** Último dia do mês atual, `AAAA-MM-DD`: o teto da data, igual ao do servidor. */
 const lastDayOfCurrentMonth = (): string => {
