@@ -16,6 +16,12 @@ import Payments from './Payments';
 
 vi.mock('axios');
 
+// O padrão da tela é a Minha visão (feature 20261222-visao-pagamentos-personalizada); estes testes
+// tratam de todos os acertos do grupo, então partem da Visão do grupo.
+beforeEach(() => {
+  localStorage.setItem('expense.summaryView.1', 'group');
+});
+
 // O `navigate` tem de ser estável: `useGroupCycle` o usa nas dependências de um efeito, e uma função nova
 // a cada render faria a tela buscar o ciclo de novo sem parar.
 const navigateMock = vi.fn();
