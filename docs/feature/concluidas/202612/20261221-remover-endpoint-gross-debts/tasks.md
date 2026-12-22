@@ -4,7 +4,7 @@
 
 Versão: 1.0 · Criado em: 20261221
 
-**Status: specify v1.0, plan v1.0 e tasks v1.0 aprovados por ele em 2026-12-21; TASK-941 a TASK-945 concluídas; falta o merge do PR (dele).** Numeração: a maior TASK usada no projeto é a 940 (feature `valor-e-data-do-cadastro-de-despesa`, em outro worktree); esta feature começa na 941. Antes de numerar de novo, conferir o `origin/dev` e os outros worktrees.
+**Status: specify v1.0, plan v1.0 e tasks v1.0 aprovados por ele em 2026-12-21; TASK-941 a TASK-945 concluídas; PR #525 mergeado por ele em `dev` em 2026-12-22 (`ed96483119`); issues #488, #437 e #411 fechadas e notas nas #417, #424 e #425; pasta arquivada (ADR-009).**** Numeração: a maior TASK usada no projeto é a 940 (feature `valor-e-data-do-cadastro-de-despesa`, em outro worktree); esta feature começa na 941. Antes de numerar de novo, conferir o `origin/dev` e os outros worktrees.
 
 **Ordem pensada para a árvore ficar verde a cada commit:** primeiro as tasks que só mexem em testes (a rota ainda existe e continua passando), depois a remoção da rota e do método, que já encontra os testes arrumados.
 
