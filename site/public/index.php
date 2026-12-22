@@ -123,8 +123,119 @@ $screens = [
     ],
 ];
 
+// Cenários de uso (TASK-957): casais, casa, uso individual e viagens, sempre à vista e sem script. São exemplos
+// fictícios e as contas fecham com as regras do manual (manual.php, "Entender a divisão") e de
+// docs/sdd/01-specify.md §3.4 e §3.8: a divisão é sempre igual entre os participantes escolhidos, a fixa se
+// repete todo mês e na parcelada cada parcela é dividida. Nada promete peso por pessoa, orçamento nem
+// transferência feita pelo Expense: o Pix sai do aplicativo do banco. Os destinos de `link` são ids de
+// manual.php (TASK-953): se um id sair de lá, o verificador da home acusa. Não há guia publicado, então não
+// há link para guias. Os dois exemplos de viagem são grupos diferentes e não se somam (nomes distintos).
+$scenarios = [
+    [
+        'id' => 'cenario-casais',
+        'title' => 'Casais',
+        'lede' => 'Dividem as contas em comum e anotam, em Meus gastos, o que é só de cada um.',
+        'label' => 'Exemplo fictício: Lia e Davi',
+        'rows' => [
+            ['Lia pagou o mercado', 'R$ 180'],
+            ['Parte de cada um dos dois', 'R$ 90'],
+        ],
+        'result' => ['Davi deve R$ 90 à Lia.', 'O acerto pode ser feito via Pix, pelo aplicativo do banco.'],
+        'link' => ['href' => '/manual.php#saldos', 'label' => 'Como ler os saldos'],
+    ],
+    [
+        'id' => 'cenario-casa',
+        'title' => 'Casa ou república',
+        'lede' => 'Contas que se repetem e compras parceladas, divididas entre quem mora junto.',
+        'label' => 'Exemplo fictício: quatro moradores',
+        'rows' => [
+            ['Aluguel, despesa fixa de todo mês', 'R$ 2.000'],
+            ['Geladeira de R$ 1.200 em 10x, cada parcela', 'R$ 120'],
+        ],
+        'result' => ['Cada morador fica com R$ 500 do aluguel e R$ 30 por parcela da geladeira.', 'A fixa se repete sozinha e as parcelas já ficam distribuídas nos meses seguintes. A parte de cada um aparece em Meus gastos.'],
+        'link' => ['href' => '/manual.php#parcelas', 'label' => 'Como funcionam as parcelas'],
+    ],
+    [
+        'id' => 'cenario-individual',
+        'title' => 'Uso individual',
+        'lede' => 'Sem grupo e sem convidar ninguém: lance os seus gastos e acompanhe o mês.',
+        'label' => 'Exemplo fictício: um mês só seu',
+        'rows' => [
+            ['Aluguel, despesa fixa', 'R$ 1.200'],
+            ['Curso de R$ 900 em 6x, cada parcela', 'R$ 150'],
+            ['Mercado, à vista', 'R$ 340'],
+        ],
+        'result' => ['No mês em que as três contas caem, Meus gastos soma R$ 1.690.', 'O total aparece separado por categoria, e só você vê os seus lançamentos.'],
+        'link' => ['href' => '/manual.php#acompanhar-gastos', 'label' => 'Como acompanhar os gastos'],
+    ],
+];
+
+// Viagens: o exemplo original (R$ 900, R$ 300 por pessoa, Carla transfere R$ 300 para Ana) e, separado,
+// outro passeio em que só parte do grupo divide o gasto (rateio parcial).
+$trips = [
+    [
+        'id' => 'viagem-todos',
+        'title' => 'Fim de semana com amigos',
+        'lede' => 'Três pessoas dividiram os gastos da viagem igualmente.',
+        'label' => 'Exemplo fictício: todos dividem',
+        'rows' => [
+            ['Ana pagou a hospedagem', 'R$ 600'],
+            ['Bruno pagou as compras', 'R$ 300'],
+            ['Carla não adiantou nada', 'R$ 0'],
+        ],
+        'total' => [['R$ 900', ' no total · '], ['R$ 300', ' por pessoa']],
+        'result' => ['Carla transfere R$ 300 para Ana.', 'Bruno já pagou a parte dele. O acerto pode ser feito via Pix, pelo aplicativo do banco.'],
+    ],
+    [
+        'id' => 'viagem-parcial',
+        'title' => 'Passeio de barco só de quem foi',
+        'lede' => 'Quatro amigos viajaram: Elisa, Fábio, Gil e Helena. Só três foram ao passeio, e só eles dividem esse gasto.',
+        'label' => 'Outro exemplo fictício: só parte do grupo divide',
+        'rows' => [
+            ['Fábio pagou o passeio de barco', 'R$ 240'],
+            ['Parte de cada um dos três que foram', 'R$ 80'],
+            ['Parte da Helena, que não foi', 'R$ 0'],
+        ],
+        'result' => ['Elisa e Gil devem R$ 80 cada ao Fábio.', 'Fábio tem R$ 160 a receber por esse passeio. Helena não deve nada, e o gasto não entra em Meus gastos dela. Na despesa, basta marcar só quem participa.'],
+        'link' => ['href' => '/manual.php#rateio-parcial', 'label' => 'Como funciona o rateio parcial'],
+    ],
+];
+
 // "R$ 300,00" não pode quebrar entre o símbolo e o número: troca o espaço comum por espaço não separável (NBSP).
 $nbsp = static fn (string $text): string => str_replace('R$ ', "R\$\u{00A0}", $text);
+
+// Cartão de um exemplo (TASK-957): a mesma marcação para os três cenários e para os dois exemplos de viagem.
+// `$level` é o nível do título: 3 nos cenários, 4 nos exemplos dentro de "Viagens". Os valores com "R$ " passam
+// por `$nbsp` na hora de imprimir.
+$scenarioCard = static function (array $item, int $level) use ($nbsp): void {
+    $titleId = $item['id'] . '-titulo';
+    ?>
+          <article class="scenario" id="<?= e($item['id']) ?>" aria-labelledby="<?= e($titleId) ?>">
+            <h<?= $level ?> id="<?= e($titleId) ?>"><?= e($item['title']) ?></h<?= $level ?>>
+            <p class="scenario-lede"><?= e($nbsp($item['lede'])) ?></p>
+            <p class="example-label"><?= e($item['label']) ?></p>
+            <dl class="example-expenses">
+              <?php foreach ($item['rows'] as [$term, $value]) : ?>
+                <div><dt><?= e($nbsp($term)) ?></dt><dd><?= e($nbsp($value)) ?></dd></div>
+              <?php endforeach; ?>
+            </dl>
+            <?php if (isset($item['total'])) : ?>
+              <p class="example-total">
+                <?php foreach ($item['total'] as [$amount, $text]) : ?>
+                  <strong><?= e($nbsp($amount)) ?></strong><?= e($text) ?>
+                <?php endforeach; ?>
+              </p>
+            <?php endif; ?>
+            <div class="example-result">
+              <p><strong><?= e($nbsp($item['result'][0])) ?></strong></p>
+              <p><?= e($nbsp($item['result'][1])) ?></p>
+            </div>
+            <?php if (isset($item['link'])) : ?>
+              <p class="scenario-link"><a href="<?= e($item['link']['href']) ?>"><?= e($item['link']['label']) ?></a></p>
+            <?php endif; ?>
+          </article>
+<?php
+};
 
 require __DIR__ . '/../src/templates/header.php';
 require __DIR__ . '/../src/templates/nav.php';
@@ -286,25 +397,25 @@ require __DIR__ . '/../src/templates/nav.php';
     </div>
   </section>
 
-  <?php /* Semente do bloco de cenários (TASK-957): preserva o exemplo original da viagem. */ ?>
-  <section class="section section-soft" id="viagem" aria-labelledby="trip-title">
+  <section class="section section-soft" id="cenarios" aria-labelledby="scenarios-title">
     <div class="container">
-      <h2 class="section-title" id="trip-title">Uma viagem em grupo, <span class="accent">na prática</span></h2>
-      <section class="settlement-example scenario-example" aria-labelledby="trip-example-title">
-        <p class="example-label">Exemplo fictício</p>
-        <h3 id="trip-example-title">Fim de semana com amigos</h3>
-        <p>Três pessoas dividiram os gastos da viagem igualmente.</p>
-        <dl class="example-expenses">
-          <div><dt>Ana pagou a hospedagem</dt><dd>R$&nbsp;600</dd></div>
-          <div><dt>Bruno pagou as compras</dt><dd>R$&nbsp;300</dd></div>
-          <div><dt>Carla não adiantou nada</dt><dd>R$&nbsp;0</dd></div>
-        </dl>
-        <p class="example-total"><strong>R$&nbsp;900</strong> no total · <strong>R$&nbsp;300</strong> por pessoa</p>
-        <div class="example-result">
-          <p><strong>Carla transfere R$&nbsp;300 para Ana.</strong></p>
-          <p>Bruno já pagou a parte dele. O acerto pode ser feito via Pix, pelo aplicativo do banco.</p>
-        </div>
-      </section>
+      <div class="section-head">
+        <h2 class="section-title" id="scenarios-title">Casais, casas, viagens <span class="accent">e uso individual</span></h2>
+        <p class="section-lede">Exemplos fictícios de como o app se encaixa em cada rotina. Em todos eles, o valor de cada despesa é dividido igualmente entre quem participa dela.</p>
+      </div>
+      <div class="scenarios">
+        <?php foreach ($scenarios as $scenario) { $scenarioCard($scenario, 3); } ?>
+
+        <section class="scenario-trips" id="viagem" aria-labelledby="trip-title">
+          <div class="scenario-trips-head">
+            <h3 id="trip-title">Viagens</h3>
+            <p>Cada gasto da viagem tem quem pagou e quem participa. Os dois exemplos abaixo são de grupos diferentes e não se somam.</p>
+          </div>
+          <div class="trip-examples">
+            <?php foreach ($trips as $trip) { $scenarioCard($trip, 4); } ?>
+          </div>
+        </section>
+      </div>
     </div>
   </section>
 
