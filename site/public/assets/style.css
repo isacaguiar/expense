@@ -831,6 +831,20 @@ html {
   color: var(--navy);
 }
 
+.resource-block-intro {
+  max-width: 46rem;
+  margin: -0.5rem 0 1.25rem;
+  color: var(--text-muted);
+}
+
+.resource-block-intro a {
+  white-space: nowrap;
+  color: var(--green-dark);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
 /* ---------- Planos ---------- */
 
 .plan-grid {
