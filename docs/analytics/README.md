@@ -10,7 +10,7 @@ Versão: 1.1 · Última atualização: 2026-11-05
 
 - Uma propriedade GA4 só (`G-RNQM4DT19G`) para o site institucional (raiz do domínio) e para o app (`/app`). É a mesma origem, então o cookie de consentimento `scd_consent` e os cookies `_ga*` valem para os dois.
 - **Sem consentimento não há medição.** O script do Google só é carregado depois de "Aceitar" no banner; enquanto isso, nada sai do navegador. Revogar em "Preferências de cookies" interrompe o envio na hora.
-- No app, tudo passa por `frontend/src/analytics/`: `trackPageView` (uma vez por tela) e `trackEvent` (ações, seção 2). No site, o `page_view` é o automático do gtag (`site/public/assets/consent.js`).
+- No app, tudo passa por `frontend/src/analytics/`: `trackPageView` (uma vez por tela) e `trackEvent` (ações, seção 2). No site, o `page_view` é o automático do gtag (`site/public/assets/consent.js`) e as seis interações da seção 2.1 saem do mesmo arquivo.
 - Nenhum envio leva e-mail, nome, valor financeiro, token, `user_id` nem identificador de grupo ou de despesa. O endereço da tela vai sempre sanitizado (ids numéricos viram `:id`, a query é descartada), com uma única exceção: as quatro etiquetas de campanha da seção 3.
 
 ## 2. Eventos de ação (app)
@@ -30,6 +30,29 @@ Regras que valem para todos:
 - Quem já tinha conta e é convidado para um grupo não gera `sign_up`: não é um cadastro novo.
 
 **Acrescentar um evento novo**, nesta ordem: (1) incluir o evento e seus parâmetros em `PARAMETROS_PERMITIDOS` e na assinatura de `frontend/src/analytics/trackEvent.ts`; (2) teste em `trackEvent.test.ts` e na página que dispara; (3) esta tabela; (4) o texto da política de privacidade (`site/src/legal/privacidade.php`), se a ação ainda não estiver descrita; (5) marcar como evento-chave no GA4, se for uma conversão.
+
+### 2.1 Interações do site público
+
+O site mede seis interações, todas do arquivo `site/public/assets/consent.js`. A lista é fechada (`MEASURED`): só esses nomes, só esse parâmetro em cada um e só esses valores saem. O HTML marca o ponto com `data-track` e `data-track-value` (clique e abertura de pergunta) ou `data-track-view` (exposição de título).
+
+| Evento | Quando dispara | Parâmetro | Valores |
+|---|---|---|---|
+| `signup_click` | Clique num link de cadastro (`/app/cadastro`) | `cta_position` | `menu`, `hero`, `pilares`, `como-funciona`, `final`, `precos`, `recursos` |
+| `example_click` | Clique num link que leva ao cartão de exemplo da home | `link_position` | `hero`, `recursos` |
+| `example_view` | O título do cartão de exemplo fica à vista pela primeira vez na carga | nenhum | |
+| `personal_spending_view` | O título do bloco “Meus gastos” fica à vista pela primeira vez na carga | nenhum | |
+| `feature_preview_select` | Clique num atalho de tela da prévia do produto | `preview_screen` | `tela-grupo`, `tela-por-dia`, `tela-por-categoria` |
+| `faq_open` | Abertura de uma resposta do FAQ (fechar não mede) | `faq_question` | o `id` de cada pergunta: `faq-produto`, `faq-sem-grupo`, `faq-divisao`, `faq-lancamento-duplicado`, `faq-pagamento-integral`, `faq-visibilidade`, `faq-categorias`, `faq-parcelas`, `faq-pix`, `faq-gratuidade` |
+
+Regras:
+
+- **Só com consentimento, a cada envio.** O envio relê o cookie `scd_consent` (precisa ser `granted`), exige o ID liberado para o host e o Analytics inicializado. Os ouvintes existem só entre o aceite e a revogação. O que aconteceu antes do aceite não é enviado nem guardado para depois, e um novo aceite não reenvia nada nem duplica ouvintes.
+- **Exposição:** um título conta quando metade dele está à vista (`IntersectionObserver`), uma vez por título em cada carga da página, mesmo que a pessoa revogue e aceite de novo. Quem aceita com o título já à vista conta como exposição. Sem `IntersectionObserver` não há exposição: contar o título só por existir seria inventar o dado.
+- **Nenhum texto, endereço, valor ou identificador.** O parâmetro só assume os valores da tabela; qualquer outro é descartado em silêncio. O `page_location` é o endereço da página, posto pelo próprio gtag: as páginas públicas não montam endereços com e-mail ou token (só, quando houver, as etiquetas de campanha da seção 3).
+- **Cliques são só de links** (`<a data-track>`); a abertura de pergunta é só de `<details data-track>`. Medir não atrasa nem impede a navegação: não há `preventDefault`, e um erro no envio não chega à página.
+- **Sem JavaScript, sem ID ou sem aceite** o caminho do visitante é o mesmo, sem nenhuma medição a mais.
+
+**Acrescentar um ponto medido no site**, nesta ordem: (1) marcar o HTML com valores fixos; (2) incluir o evento e o valor em `MEASURED`, no `consent.js`; (3) esta tabela; (4) a seção “Medição de interações” de `site/README.md`.
 
 ## 3. Campanhas (UTM)
 
@@ -94,6 +117,8 @@ O relatório precisa declarar estes limites sempre que for compartilhado:
 4. **Cadastros por Google só são medidos com o backend novo no ar** (o sinal de conta nova vem da troca do código). Antes disso, aparecem sem `sign_up`.
 5. **A campanha vale a partir do carregamento do app**: recarregar sem as etiquetas na URL a perde.
 6. **Atraso de relatório.** Tempo real e DebugView mostram na hora; os relatórios padrão podem levar horas para refletir o dia.
+7. **Os parâmetros do site só viram colunas depois de registrados** como dimensões personalizadas (seção 7). Sem o registro, o evento chega, mas `cta_position` e os outros não aparecem nos relatórios.
+8. **O clique que sai da página pode se perder.** `signup_click` e o clique no CTA do menu levam a outra página; o envio pode ser cortado na saída. Os testes locais mostram o evento sendo registrado antes da navegação, mas a chegada ao GA4 em produção ainda não foi conferida (DebugView, seção 7).
 
 ## 7. Checklist do GA4
 
@@ -101,6 +126,8 @@ Feito uma vez, por quem tem acesso de edição à propriedade, e registrado abai
 
 - [ ] Marcar `sign_up` e `expense_created` como **eventos-chave** (o evento só aparece na lista depois da primeira ocorrência).
 - [ ] Registrar `method` como **dimensão personalizada** com escopo de evento.
+- [ ] Registrar `cta_position`, `link_position`, `preview_screen` e `faq_question` como **dimensões personalizadas** com escopo de evento (eventos do site, seção 2.1).
+- [ ] No **DebugView**, numa visita ao site em produção com o aviso aceito, conferir os seis eventos da seção 2.1, em especial se o `signup_click` chega antes da troca de página.
 - [ ] Criar o filtro de **tráfego interno** (tráfego da equipe e de testes).
 - [ ] Conferir a **medição aprimorada** (Admin → Fluxos de dados → o fluxo da web). Rolagem, cliques de saída e interações de formulário usam o endereço real da página e, em `/app/aceitar-convite?email=…&token=…`, levariam e-mail e token. Desligar esses eventos ou garantir a redação do próximo item.
 - [ ] Configurar a **redação de dados** (Admin → Fluxos de dados → Redigir dados) para as chaves de query `email`, `token`, `google_code` e `code`.
@@ -117,3 +144,4 @@ Registro de execução:
 
 - **App:** `VITE_GA_MEASUREMENT_ID` vem vazio em desenvolvimento (`frontend/.env.example`) e nada é carregado. Não defina o ID real ao rodar localmente: a visita contaria na propriedade de produção.
 - **Site:** `analytics_id()` (`site/src/helpers.php`) só publica o ID no host de `site_url` (e no `www.` dele); em `localhost` o ID é `null` e o banner não carrega nada.
+- **Site, testando os eventos sem tráfego externo:** abra o Chrome com `--host-resolver-rules="MAP expense.novemax.com.br 127.0.0.1, MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"` e visite `http://expense.novemax.com.br:8090/` com `php -S 127.0.0.1:8090 -t site/public` rodando. O `analytics_id()` ignora a porta e publica o ID pelo caminho de produção, o `gtag.js` não chega a carregar (qualquer outro nome não resolve) e o que o `gtag` receberia aparece em `window.dataLayer`, por exemplo `['event', 'signup_click', { cta_position: 'menu' }]`.
