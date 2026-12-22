@@ -455,7 +455,7 @@ class QuotaPrepaymentService
     }
 
     /** Por que o ciclo que começa em `$cycleStart` não aceita adiantamento, ou nulo se aceita. */
-    private function cycleBlock(Group $group, Carbon $cycleStart): ?string
+    public function cycleBlock(Group $group, Carbon $cycleStart): ?string
     {
         if (BillingCycle::statusFor($group->closing_day, $cycleStart, Carbon::now()) === 'closed') {
             return 'A competência desta parcela já foi fechada.';
