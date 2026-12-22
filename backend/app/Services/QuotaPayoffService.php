@@ -221,12 +221,7 @@ class QuotaPayoffService
         $withdrawn = DB::transaction(function () use ($expense, $debtorId, $callerId, &$paths) {
             $expense->quotas()->orderBy('id')->lockForUpdate()->pluck('id');
 
-            $rows = QuotaPrepayment::where('expense_id', $expense->id)
-                ->where('user_id', $debtorId)
-                ->whereNotNull('batch_id')
-                ->orderBy('id')
-                ->lockForUpdate()
-                ->get();
+            $rows = $this->latestBatchRows($expense, $debtorId);
 
             abort_if($rows->isEmpty(), 404);
 
@@ -258,6 +253,32 @@ class QuotaPayoffService
     }
 
     /**
+     * As linhas, travadas, do **lote mais recente** do devedor na despesa (o de maior `sent_at`, desempate por
+     * `id`). Decidir, retirar e autorizar agem sobre um lote só: as linhas de um lote antigo que sobraram em
+     * parcelas que já não entram (ciclo fechado) não dão a quem as enviou poder sobre o lote novo (TASK-982,
+     * MÉDIO-1 da revisão de segurança). Chamar dentro da transação, depois de travar as parcelas.
+     *
+     * @return Collection<int, QuotaPrepayment>
+     */
+    private function latestBatchRows(Expense $expense, int $debtorId): Collection
+    {
+        $all = QuotaPrepayment::where('expense_id', $expense->id)
+            ->where('user_id', $debtorId)
+            ->whereNotNull('batch_id')
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
+
+        if ($all->isEmpty()) {
+            return $all;
+        }
+
+        $latest = $all->sortBy([['sent_at', 'asc'], ['id', 'asc']])->last()->batch_id;
+
+        return $all->where('batch_id', $latest)->values();
+    }
+
+    /**
      * @param  array<string, mixed>  $attributes
      * @return array{decided: Collection<int, QuotaPrepayment>, expired: int}
      */
@@ -273,12 +294,7 @@ class QuotaPayoffService
             // A parcela primeiro, depois as linhas: a ordem de `submit`, de `unpay` e da 075.
             $expense->quotas()->orderBy('id')->lockForUpdate()->pluck('id');
 
-            $rows = QuotaPrepayment::where('expense_id', $expense->id)
-                ->where('user_id', $debtorId)
-                ->whereNotNull('batch_id')
-                ->orderBy('id')
-                ->lockForUpdate()
-                ->get();
+            $rows = $this->latestBatchRows($expense, $debtorId);
 
             abort_if($rows->isEmpty(), 404);
 

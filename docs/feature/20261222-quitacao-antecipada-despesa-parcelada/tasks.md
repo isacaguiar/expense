@@ -23,6 +23,7 @@ Maior TASK usada antes desta feature: TASK-966 (a feature `20261218-evolucao-lan
 | TASK-979 | Agrupar as linhas de lote em um bloco no `PrepaymentBadges` (aceitar, recusar, retirar o lote) e esconder as ações de linha | frontend | plan.md §6 | nenhum | Pendente |
 | TASK-980 | Texto dos avisos em `notificationText.ts` e conferência do Painel com linha de lote | frontend | plan.md §5 e §6 | nenhum | Pendente |
 | TASK-981 | Atualizar a documentação (`01-specify` e contexto backend/frontend) e fechar o item BL-076 | doc | plan.md §8 | nenhum | Pendente |
+| TASK-982 | Escopar `withdraw` e `decide` ao lote mais recente do devedor (MÉDIO-1 da revisão de segurança da TASK-976) | backend | plan.md §3 e §7 | nenhum | Concluída |
 
 ## Critérios de aceite
 
@@ -41,3 +42,4 @@ Maior TASK usada antes desta feature: TASK-966 (a feature `20261218-evolucao-lan
 - **TASK-979**: teste de tela: linhas com o mesmo `batchId` viram um bloco com um conjunto de ações; linha de lote não mostra botões de linha; linha avulsa segue como na 075.
 - **TASK-980**: teste de `notificationText` para os dois avisos; Painel mostra o estado da linha de lote.
 - **TASK-981**: docs atualizados, `implementation.md` com uma linha por task, e a issue #406 comentada e fechada só com o OK dele.
+- **TASK-982**: teste: quem enviou um lote antigo (linhas sobrando em parcela que já não entra) não retira o lote novo de outro remetente (403); retirar e decidir agem só nas linhas do lote mais recente e deixam as do antigo como estão.

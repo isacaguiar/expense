@@ -145,6 +145,57 @@ class QuotaPayoffServiceWithdrawTest extends TestCase
         $this->assertHttp(404, fn () => $this->service()->withdraw($expense, $debtor->id, $debtor->id));
     }
 
+    /** Um lote antigo recusado do `$oldSender` sobra na parcela 4 (ciclo fechado depois); o lote novo é do devedor. */
+    private function oldBatchLeftover(): array
+    {
+        [$group, $creditor, $debtor, $other, $expense] = $this->prepaymentScenario(self::FOUR, paid: false);
+        $this->linkResponsible($group, $debtor, $other);
+        $oldPath = "comprovantes/{$group->id}/old.jpg";
+        Storage::disk('local')->put($oldPath, 'x');
+        $this->service()->submit($expense, $debtor->id, $other->id, $oldPath, null);
+        $this->service()->refuse($expense, $debtor->id, $creditor->id);
+        $this->closeCycleManually($group, '2026-10-01', '2026-10-31');
+
+        Carbon::setTestNow('2026-08-20');
+        $newPath = "comprovantes/{$group->id}/new.jpg";
+        Storage::disk('local')->put($newPath, 'x');
+        $this->service()->submit($expense, $debtor->id, $debtor->id, $newPath, null);
+
+        return [$group, $creditor, $debtor, $other, $expense, $oldPath, $newPath];
+    }
+
+    public function test_the_sender_of_an_old_batch_cannot_withdraw_the_new_batch_of_someone_else(): void
+    {
+        [, , $debtor, $other, $expense, , $newPath] = $this->oldBatchLeftover();
+
+        $this->assertHttp(403, fn () => $this->service()->withdraw($expense, $debtor->id, $other->id));
+
+        $this->assertSame(2, QuotaPrepayment::whereNull('withdrawn_at')->whereNull('refused_at')->count());
+        Storage::disk('local')->assertExists($newPath);
+    }
+
+    public function test_withdrawing_the_new_batch_leaves_the_old_leftover_row_alone(): void
+    {
+        [, , $debtor, , $expense, $oldPath] = $this->oldBatchLeftover();
+
+        $rows = $this->service()->withdraw($expense, $debtor->id, $debtor->id);
+
+        $this->assertCount(2, $rows);
+        $this->assertSame(1, QuotaPrepayment::whereNull('withdrawn_at')->count(), 'sobrou a linha refusada do lote antigo');
+        Storage::disk('local')->assertExists($oldPath);
+    }
+
+    public function test_deciding_acts_on_the_latest_batch_only(): void
+    {
+        [, $creditor, $debtor, , $expense] = $this->oldBatchLeftover();
+
+        $result = $this->service()->accept($expense, $debtor->id, $creditor->id);
+
+        $this->assertCount(2, $result['decided']);
+        $this->assertSame(0, $result['expired']);
+        $this->assertSame(QuotaPrepayment::STATUS_REFUSED, QuotaPrepayment::where('cycle_start', '2026-10-01')->firstOrFail()->status());
+    }
+
     public function test_the_075_routes_refuse_a_batch_row_with_422(): void
     {
         [, $creditor, $debtor, , $expense] = $this->submitted();
