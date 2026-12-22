@@ -9,6 +9,7 @@ use App\Models\QuotaPrepayment;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -231,5 +232,63 @@ class ExpenseUpdatePayRaceTest extends TestCase
 
         $this->assertFalse($locked);
         $this->assertEquals(250, (float) $expense->fresh()->total_value);
+    }
+
+    /** Credor com um participante a avisar, para o aviso `expensePaid` existir caso o pagamento fosse gravado. */
+    private function scenarioWithParticipant(): array
+    {
+        [$creator, $group, $expense] = $this->scenario();
+        $participant = User::factory()->create();
+        $group->members()->attach($participant->id);
+        $expense->payers()->sync([$creator->id, $participant->id]);
+
+        return [$creator, $group, $expense];
+    }
+
+    private function pay(User $creditor, Expense $expense, array $payload = [])
+    {
+        return $this->withToken(auth('api')->login($creditor))->withHeader('Accept', 'application/json')
+            ->post("/api/expenses/{$expense->id}/pay", $payload);
+    }
+
+    public function test_pay_answers_409_and_leaves_nothing_behind_when_the_quota_vanishes_before_the_write(): void
+    {
+        [$creator, , $expense] = $this->scenarioWithParticipant();
+        $quota = $expense->quotas()->first();
+        $notificationsBefore = DB::table('ex_notifications')->count();
+
+        // O `update()` da despesa apagou e recriou as quotas entre a resolução da quota e a gravação.
+        $this->onFirstQuotaLock(function () use ($expense, $quota) {
+            DB::table('ex_quotas')->where('id', $quota->id)->delete();
+            $expense->quotas()->create(['date_expected' => '2026-08-15', 'number' => 1, 'paid' => false, 'value_quota' => 100]);
+        });
+
+        $this->pay($creator, $expense, ['comprovante' => UploadedFile::fake()->image('p.png')])
+            ->assertStatus(409)
+            ->assertJsonPath('error', 'A despesa foi alterada enquanto o pagamento era enviado. Atualize a tela e tente de novo.');
+
+        $this->assertSame(0, Quota::where('expense_id', $expense->id)->where('paid', true)->count());
+        $this->assertSame(1, Quota::where('expense_id', $expense->id)->count());
+        $this->assertSame([], Storage::disk('local')->allFiles(), 'o comprovante gravado antes da trava não pode ficar órfão');
+        $this->assertSame($notificationsBefore, DB::table('ex_notifications')->count(), 'sem pagamento gravado não há aviso');
+    }
+
+    public function test_pay_without_race_takes_the_quota_lock_and_pays(): void
+    {
+        [$creator, , $expense] = $this->scenarioWithParticipant();
+        $locked = false;
+        DB::beforeExecuting(function (string $sql) use (&$locked) {
+            if (str_contains($sql, 'for update') && str_contains($sql, 'ex_quotas')) {
+                $locked = true;
+            }
+        });
+
+        $this->pay($creator, $expense, ['comprovante' => UploadedFile::fake()->image('p.png')])
+            ->assertStatus(200)
+            ->assertJsonPath('paid', true);
+
+        $this->assertTrue($locked);
+        $this->assertDatabaseHas('ex_quotas', ['expense_id' => $expense->id, 'paid' => true]);
+        $this->assertCount(1, Storage::disk('local')->allFiles());
     }
 }

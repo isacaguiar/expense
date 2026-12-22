@@ -1452,10 +1452,36 @@ class ExpenseController extends Controller
             $update['payment_note'] = $data['descricao'];
         }
 
-        $wasPaid = (bool) $quota->paid;
-        $previousProofPath = $quota->payment_proof_path;
+        // A quota é travada e relida na hora de gravar (feature
+        // 20261222-update-despesa-sem-corrida-com-pagamento, R4): o `update()` da despesa pode ter apagado
+        // e recriado as quotas entre a resolução acima e este ponto, e um `UPDATE` por id numa linha que
+        // já não existe devolveria sucesso sem gravar nada. `$wasPaid` e o comprovante anterior vêm da
+        // linha travada, não da lida antes.
+        $written = DB::transaction(function () use ($quota, $update) {
+            $locked = Quota::whereKey($quota->id)->lockForUpdate()->first();
 
-        $quota->update($update);
+            if ($locked === null) {
+                return null;
+            }
+
+            $wasPaid = (bool) $locked->paid;
+            $previousProofPath = $locked->payment_proof_path;
+
+            $locked->update($update);
+
+            return [$locked, $wasPaid, $previousProofPath];
+        });
+
+        if ($written === null) {
+            // O arquivo já foi gravado em disco e nenhuma quota aponta para ele: sai agora, sem ficar órfão.
+            if (array_key_exists('payment_proof_path', $update)) {
+                ProofStorage::deleteIfUnreferenced($update['payment_proof_path']);
+            }
+
+            return response()->json(['error' => 'A despesa foi alterada enquanto o pagamento era enviado. Atualize a tela e tente de novo.'], 409);
+        }
+
+        [$quota, $wasPaid, $previousProofPath] = $written;
 
         // Foto trocada num `pay()` repetido: o arquivo anterior sai do disco só
         // depois de o banco apontar para o novo (nunca perde o comprovante se a

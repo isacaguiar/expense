@@ -7,7 +7,7 @@ Versão: 1.0 · Criado em: 20261222
 | ID | Título | Tipo | Plan ref | Gate humano | Status |
 |---|---|---|---|---|---|
 | TASK-999 | Reler as quotas sob trava no `update()` e recusar quota paga ou adiantamento antes de apagar, com os testes da corrida | backend | plan.md §1 e §3 | nenhum | Concluída |
-| TASK-1000 | Gravar o `pay()` sob trava e devolver 409 (sem arquivo órfão nem aviso) quando a quota sumiu, com o teste da corrida | backend | plan.md §2 e §3 | nenhum | Pendente |
+| TASK-1000 | Gravar o `pay()` sob trava e devolver 409 (sem arquivo órfão nem aviso) quando a quota sumiu, com o teste da corrida | backend | plan.md §2 e §3 | nenhum | Concluída |
 | TASK-1001 | Conferir se o frontend mostra a mensagem do 409 do `pay` e, se não mostrar, registrar o achado | frontend | plan.md §5 | nenhum | Pendente |
 | TASK-1002 | Registrar a convenção em `06-context-backend.md` e subir a versão | doc | plan.md §4 | nenhum | Pendente |
 | TASK-1003 | Revisar a segurança das duas mudanças (`security-reviewer`) e corrigir os achados críticos e altos | backend | plan.md §0 | antes do merge (revisão de rota que trata dado financeiro) | Pendente |
