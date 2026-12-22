@@ -34,4 +34,4 @@ Concluído em: 2026-12-22
 Feature: docs/feature/20261221-remover-endpoint-gross-debts/
 Tasks: TASK-941, TASK-942, TASK-943, TASK-944, TASK-945
 Resultado: o item perdeu o objeto. O `grossDebts`, que lia `$expense->payer` sem checar nulo, foi removido junto com a rota (item 193); não há mais código para endurecer.
-PRs: <preencher na TASK-945>
+PRs: https://github.com/isacaguiar/expense/pull/525

@@ -36,4 +36,4 @@ Concluído em: 2026-12-22
 Feature: docs/feature/20261221-remover-endpoint-gross-debts/
 Tasks: TASK-941, TASK-942, TASK-943, TASK-944, TASK-945
 Resultado: o item perdeu o objeto. A divergência era entre `grossDebts` e `settlements`; com o `grossDebts` removido (item 193) só resta o `settlements`, que segue cobrando a quota até o devedor confirmar.
-PRs: <preencher na TASK-945>
+PRs: https://github.com/isacaguiar/expense/pull/525

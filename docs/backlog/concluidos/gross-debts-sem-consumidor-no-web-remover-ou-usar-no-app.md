@@ -46,4 +46,4 @@ Concluído em: 2026-12-22
 Feature: docs/feature/20261221-remover-endpoint-gross-debts/ (vai para `docs/feature/concluidas/202612/` depois do merge, ADR-009)
 Tasks: TASK-941, TASK-942, TASK-943, TASK-944, TASK-945
 Resultado: opção B da D1. Saíram a rota `GET /groups/{groupId}/expenses/gross-debts`, o `ExpenseController::grossDebts` e os 12 testes dedicados; as 4 sondas de privacidade foram reapontadas e um teste novo trava o `404`. O `01-specify` foi para a v1.22. O risco de algum cliente ainda chamar a rota foi aceito por ele, com a janela curta de log (cerca de 11 horas) conferida antes.
-PRs: <preencher na TASK-945>
+PRs: https://github.com/isacaguiar/expense/pull/525
