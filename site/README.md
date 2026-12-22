@@ -91,7 +91,8 @@ Valem em qualquer lugar:
 | `site_url` ou `$pagePath` | Nada à mão: canonical, `og:url`, imagem social e `@id` do JSON-LD saem da mesma URL. |
 | Um id em `recursos.php` ou `manual.php` | Os links da home que apontam para ele (`$pillars`, `$scenarios`, `$faq`). O link quebra sem aviso do PHP. |
 | `site/src/legal/privacidade.php` | O bloco `$privacy` e a resposta `faq-visibilidade`. Qualquer commit em `site/src/legal/` muda a data de atualização do documento. |
-| O `id` de uma pergunta de `$faq` | Evite: o id vira âncora, e links salvos ou compartilhados dependem dele. |
+| O `id` de uma pergunta de `$faq` | Evite: o id vira âncora, e links salvos ou compartilhados dependem dele. Ele também é o valor medido em `faq_open`, e um id novo precisa entrar em `MEASURED`. |
+| Um link novo para `app_signup_url`, `#exemplo` ou uma tela da prévia | O `data-track` dele e, se for uma posição nova, o valor em `MEASURED`. Sem isso o clique não aparece no relatório. |
 | Uma página nova | `site/public/sitemap.xml`, `nav` ou `footer_nav` se entrar no menu, e `$pageTitle`, `$pageDescription` e `$pagePath` próprios. |
 
 ## Checklist antes de publicar
@@ -108,6 +109,7 @@ Revise o que a mudança toca, não tudo.
 ### Links
 
 - [ ] “Criar conta grátis” aponta para `app_signup_url` e “Entrar” para `app_login_url`.
+- [ ] Todo link para `app_signup_url` leva `data-track="signup_click"` e uma posição que está em `MEASURED` (seção “Medição de interações”).
 - [ ] As âncoras `#exemplo`, `#meus-gastos` e `#como-funciona` continuam existindo na home: o menu e links externos dependem delas.
 - [ ] Todo link para `recursos.php` ou `manual.php` com âncora aponta para um id que existe.
 - [ ] Só existe link para destino publicado. Sem guia publicado, não há “Guias”.
@@ -171,3 +173,11 @@ Start-Process $chrome -Wait -ArgumentList "--headless=new --disable-gpu --hide-s
 - Ficaram de fora de propósito: `offers` (o preço mora em Preços e o Pro não é vendável), avaliações e `FAQPage`. Para entrarem, o texto visível precisa dar lastro primeiro.
 - `json_ld()` escapa `<`, `>`, `&` e aspas. Se a codificação falhar, a página sai sem o bloco e o motivo vai para o `error_log`, sem erro 500. Nunca monte o `<script>` por concatenação.
 - Depois do deploy, valide a home no Rich Results Test e no Schema Markup Validator.
+
+## Medição de interações
+
+- Seis interações são medidas no Google Analytics, só depois do aceite do aviso de cookies e só no domínio de produção. Sem aceite, depois de revogar ou sem ID (servidor local), nada sai e a página funciona igual. O detalhe de cada evento está em `docs/analytics/README.md`, seção 2.1.
+- A lista é fechada e mora em `MEASURED`, no `site/public/assets/consent.js`: nomes de evento, o parâmetro de cada um e os valores aceitos. Um valor que não está lá é ignorado em silêncio.
+- No HTML, o ponto medido leva `data-track` (o evento) e `data-track-value` (a posição, a tela ou a pergunta), ou `data-track-view` nos dois títulos. Os valores são fixos: nunca texto da página, endereço ou dado de pessoa.
+- Clique só é medido em `<a>`, e a abertura de pergunta só em `<details>`. O `id` de cada pergunta do FAQ é o valor medido.
+- Para medir um ponto novo: marque o HTML, inclua o evento e o valor em `MEASURED` e na tabela do `docs/analytics/README.md`, e confira no navegador que nada sai antes do aceite.

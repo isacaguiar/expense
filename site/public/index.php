@@ -51,6 +51,7 @@ $pillars = [
     ],
     [
         'id' => 'meus-gastos',
+        'view' => 'personal_spending_view',
         'icon' => 'pie-chart',
         'title' => 'Controle os seus gastos',
         'lede' => 'Não tem grupo? O Meus gastos funciona sozinho e mostra quanto você gastou no mês e em quê.',
@@ -441,7 +442,7 @@ require __DIR__ . '/../src/templates/nav.php';
         <p class="hero-lede">Registre quem pagou, escolha quem divide cada despesa e veja quem deve a quem. A parte de cada participante aparece automaticamente em Meus gastos, sem novo lançamento.</p>
 
         <div class="hero-ctas">
-          <a class="btn btn-primary" href="<?= e($config['app_signup_url']) ?>">
+          <a class="btn btn-primary" href="<?= e($config['app_signup_url']) ?>" data-track="signup_click" data-track-value="hero">
             Criar conta grátis <?= icon('arrow-right') ?>
           </a>
           <a class="btn btn-outline" href="#como-funciona">Ver como funciona</a>
@@ -450,13 +451,13 @@ require __DIR__ . '/../src/templates/nav.php';
         <p class="hero-plan">
           Crie até <?= (int) $config['free_groups_limit'] ?> grupos grátis, sem cartão.<br />
           Participe de quantos grupos for convidado, sem custo.<br />
-          <a href="#exemplo">Ver um exemplo de divisão</a>
+          <a href="#exemplo" data-track="example_click" data-track-value="hero">Ver um exemplo de divisão</a>
         </p>
       </div>
 
       <section class="settlement-example" id="exemplo" aria-labelledby="example-title" tabindex="-1">
         <p class="example-label">Exemplo fictício, na visão da Ana</p>
-        <h2 id="example-title">Você lança uma vez e acompanha tudo.</h2>
+        <h2 id="example-title" data-track-view="example_view">Você lança uma vez e acompanha tudo.</h2>
         <p>Ana pagou o supermercado e divide a compra igualmente com Bruno e Carla.</p>
         <dl class="example-expenses">
           <div><dt>Ana pagou o supermercado</dt><dd>R$&nbsp;300</dd></div>
@@ -484,7 +485,7 @@ require __DIR__ . '/../src/templates/nav.php';
         <?php foreach ($pillars as $pillar) : ?>
           <article class="pillar" id="<?= e($pillar['id']) ?>" aria-labelledby="<?= e($pillar['id']) ?>-titulo">
             <span class="icon-box"><?= icon($pillar['icon']) ?></span>
-            <h3 id="<?= e($pillar['id']) ?>-titulo"><?= e($pillar['title']) ?></h3>
+            <h3 id="<?= e($pillar['id']) ?>-titulo"<?php if (isset($pillar['view'])) : ?> data-track-view="<?= e($pillar['view']) ?>"<?php endif; ?>><?= e($pillar['title']) ?></h3>
             <p class="pillar-lede"><?= e($pillar['lede']) ?></p>
             <ul class="pillar-list">
               <?php foreach ($pillar['items'] as $item) : ?>
@@ -500,7 +501,7 @@ require __DIR__ . '/../src/templates/nav.php';
         <?php endforeach; ?>
       </div>
       <p class="section-more">
-        <a href="<?= e($config['app_signup_url']) ?>">Criar conta grátis <?= icon('arrow-right') ?></a>
+        <a href="<?= e($config['app_signup_url']) ?>" data-track="signup_click" data-track-value="pilares">Criar conta grátis <?= icon('arrow-right') ?></a>
       </p>
     </div>
   </section>
@@ -534,7 +535,7 @@ require __DIR__ . '/../src/templates/nav.php';
         <?php endforeach; ?>
       </div>
       <p class="section-more">
-        <a href="<?= e($config['app_signup_url']) ?>">Criar conta grátis <?= icon('arrow-right') ?></a>
+        <a href="<?= e($config['app_signup_url']) ?>" data-track="signup_click" data-track-value="como-funciona">Criar conta grátis <?= icon('arrow-right') ?></a>
       </p>
     </div>
   </section>
@@ -546,7 +547,7 @@ require __DIR__ . '/../src/templates/nav.php';
         <p class="section-lede">Telas reais, com dados fictícios do mesmo mês: o grupo Casa (Ana, Bruno e Carla) e o Meus gastos da Ana. Cada imagem pode ser aberta ampliada, em outra aba.</p>
         <nav class="preview-links" aria-label="Escolha uma tela">
           <?php foreach ($screens as $screen) : ?>
-            <a href="#<?= e($screen['id']) ?>"><?= e($screen['nav']) ?></a>
+            <a href="#<?= e($screen['id']) ?>" data-track="feature_preview_select" data-track-value="<?= e($screen['id']) ?>"><?= e($screen['nav']) ?></a>
           <?php endforeach; ?>
         </nav>
       </div>
@@ -643,7 +644,7 @@ require __DIR__ . '/../src/templates/nav.php';
       </div>
       <div class="faq-list">
         <?php foreach ($faq as $entry) : ?>
-          <details class="faq-entry" id="<?= e($entry['id']) ?>">
+          <details class="faq-entry" id="<?= e($entry['id']) ?>" data-track="faq_open" data-track-value="<?= e($entry['id']) ?>">
             <summary><?= e($nbsp($entry['question'])) ?></summary>
             <div class="faq-answer">
               <?php foreach ($entry['answer'] as $paragraph) : ?>
@@ -670,7 +671,7 @@ require __DIR__ . '/../src/templates/nav.php';
         </div>
       </div>
       <div class="cta-banner-actions">
-        <a class="btn btn-primary" href="<?= e($config['app_signup_url']) ?>">
+        <a class="btn btn-primary" href="<?= e($config['app_signup_url']) ?>" data-track="signup_click" data-track-value="final">
           Criar conta grátis <?= icon('arrow-right') ?>
         </a>
         <a class="btn btn-on-dark" href="/precos.php">Ver os planos</a>

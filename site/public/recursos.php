@@ -56,7 +56,7 @@ $blocks = [
         'id' => 'meus-gastos',
         'title' => 'Seus gastos, só seus',
         'intro' => 'No exemplo da página inicial, Ana paga R$' . "\u{00A0}" . '300 no supermercado e divide com Bruno e Carla: no grupo ela tem R$' . "\u{00A0}" . '200 a receber, e em Meus gastos aparecem os R$' . "\u{00A0}" . '100 da cota dela.',
-        'link' => ['href' => '/#exemplo', 'label' => 'Ver o exemplo'],
+        'link' => ['href' => '/#exemplo', 'label' => 'Ver o exemplo', 'example_click' => 'recursos'],
         'items' => [
             ['icon' => 'pie-chart', 'title' => 'Total e categorias', 'text' => 'Veja o total do mês e quanto foi para Alimentação, Moradia, Transporte, Saúde, Lazer e Outros.'],
             ['icon' => 'layers', 'title' => 'Gastos só seus', 'text' => 'Lance o que você pagou sozinho: à vista, parcelado ou fixo, como o aluguel que se repete todo mês.'],
@@ -96,7 +96,7 @@ require __DIR__ . '/../src/templates/nav.php';
             <p class="resource-block-intro">
               <?= e($block['intro']) ?>
               <?php if (isset($block['link'])) : ?>
-                <a href="<?= e($block['link']['href']) ?>"><?= e($block['link']['label']) ?></a>
+                <a href="<?= e($block['link']['href']) ?>"<?php if (isset($block['link']['example_click'])) : ?> data-track="example_click" data-track-value="<?= e($block['link']['example_click']) ?>"<?php endif; ?>><?= e($block['link']['label']) ?></a>
               <?php endif; ?>
             </p>
           <?php endif; ?>
@@ -124,7 +124,7 @@ require __DIR__ . '/../src/templates/nav.php';
         </div>
       </div>
       <div class="cta-banner-actions">
-        <a class="btn btn-primary" href="<?= e($config['app_signup_url']) ?>">
+        <a class="btn btn-primary" href="<?= e($config['app_signup_url']) ?>" data-track="signup_click" data-track-value="recursos">
           Criar conta grátis <?= icon('arrow-right') ?>
         </a>
         <a class="btn btn-on-dark" href="/precos.php">Ver os planos</a>

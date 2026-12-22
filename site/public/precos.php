@@ -71,6 +71,8 @@ require __DIR__ . '/../src/templates/nav.php';
             <a
               class="btn <?= $plan['highlight'] ? 'btn-primary' : 'btn-outline' ?> plan-cta"
               href="<?= e($config['app_signup_url']) ?>"
+              data-track="signup_click"
+              data-track-value="precos"
             ><?= e($plan['cta_label']) ?></a>
           </article>
         <?php endforeach; ?>
