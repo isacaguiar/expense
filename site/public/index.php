@@ -15,6 +15,18 @@ $pageDescription = 'Divida despesas entre quem participa, veja o saldo e acerte 
 $pagePath = '/';
 $bodyClass = 'home-page';
 
+// Imagem de compartilhamento da home (TASK-960): 1200x630, gerada de site/tools/og-home.html. O texto da imagem e o
+// alt dizem o mesmo (exemplo fictício, R$ 300 divididos entre três, R$ 100 por participante): mudou o exemplo de
+// `#exemplo`, regenerar a imagem e reescrever o alt. Largura e altura são as do arquivo; o header.php as lê daqui.
+$socialImage = [
+    'file' => 'og-home.png',
+    'width' => 1200,
+    'height' => 630,
+    'alt' => 'Exemplo fictício do ' . $config['brand_name'] . ': Ana pagou R$ 300 no supermercado e a compra foi dividida '
+        . 'igualmente entre Ana, Bruno e Carla, R$ 100 por participante. A parte da Ana entra sozinha em Meus gastos. '
+        . 'Divida as despesas. Controle seus gastos.',
+];
+
 // Dois pilares, lado a lado no desktop e empilhados no celular (TASK-954). O primeiro é o benefício
 // principal; o segundo mantém o id `meus-gastos`, que a home sempre expôs. Cada afirmação tem lastro em
 // docs/sdd/01-specify.md (§3.4 divisão, §3.8 Meus gastos) e nas features de Meus gastos arquivadas em
