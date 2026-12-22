@@ -6,6 +6,8 @@ Criado em: 2026-10-22
 Prioridade: BAIXA
 Status: Aberto
 
+> **Atualização de 2026-12-20:** os pontos 2 (`Navbar.tsx`) e 3 (`InternalLayout.tsx`) foram resolvidos pela feature `docs/feature/concluidas/202612/20261220-remover-navbar-e-internallayout/` (item 202, TASK-921): os dois arquivos foram apagados e a decisão D1 foi cumprida pela opção A. **Resta só o ponto 1**, a rota `GET /api/dashboard` (decisão D2). O texto abaixo é o original, mantido como histórico.
+
 ## Descrição
 Três restos que ficaram em evidência quando se procurou, para o Painel, "onde está o dashboard do usuário":
 
