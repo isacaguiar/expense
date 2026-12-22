@@ -62,18 +62,20 @@ require __DIR__ . '/../src/templates/nav.php';
       </div>
 
       <section class="settlement-example" id="exemplo" aria-labelledby="example-title" tabindex="-1">
-        <p class="example-label">Exemplo de divisão</p>
-        <h2 id="example-title">Fim de semana com amigos</h2>
-        <p>Três pessoas dividiram os gastos da viagem igualmente.</p>
+        <p class="example-label">Exemplo fictício, na visão da Ana</p>
+        <h2 id="example-title">Você lança uma vez e acompanha tudo.</h2>
+        <p>Ana pagou o supermercado e divide a compra igualmente com Bruno e Carla.</p>
         <dl class="example-expenses">
-          <div><dt>Ana pagou a hospedagem</dt><dd>R$ 600</dd></div>
-          <div><dt>Bruno pagou as compras</dt><dd>R$ 300</dd></div>
-          <div><dt>Carla não adiantou nada</dt><dd>R$ 0</dd></div>
+          <div><dt>Ana pagou o supermercado</dt><dd>R$&nbsp;300</dd></div>
+          <div><dt>Parte de cada um dos três participantes</dt><dd>R$&nbsp;100</dd></div>
         </dl>
-        <p class="example-total"><strong>R$ 900</strong> no total · <strong>R$ 300</strong> por pessoa</p>
         <div class="example-result">
-          <p><strong>Carla transfere R$ 300 para Ana.</strong></p>
-          <p>Bruno já pagou a parte dele. O acerto pode ser feito via Pix.</p>
+          <p><strong>Saldo no grupo: Ana tem R$&nbsp;200 a receber.</strong></p>
+          <p>Bruno e Carla devem R$&nbsp;100 cada. O acerto pode ser feito via Pix, pelo aplicativo do banco.</p>
+        </div>
+        <div class="example-personal">
+          <p><strong>Gasto pessoal, em Meus gastos: R$&nbsp;100.</strong></p>
+          <p>É a parte da Ana na compra. Entra sozinha, sem novo lançamento, e não muda com o acerto.</p>
         </div>
       </section>
     </div>
@@ -147,6 +149,28 @@ require __DIR__ . '/../src/templates/nav.php';
           alt="Painel do Shared Expense com totais do ciclo, lista de despesas e saldos por pessoa."
         />
       </figure>
+    </div>
+  </section>
+
+  <?php /* Semente do bloco de cenários (TASK-957): preserva o exemplo original da viagem. */ ?>
+  <section class="section section-soft" id="viagem" aria-labelledby="trip-title">
+    <div class="container">
+      <h2 class="section-title" id="trip-title">Uma viagem em grupo, <span class="accent">na prática</span></h2>
+      <section class="settlement-example scenario-example" aria-labelledby="trip-example-title">
+        <p class="example-label">Exemplo fictício</p>
+        <h3 id="trip-example-title">Fim de semana com amigos</h3>
+        <p>Três pessoas dividiram os gastos da viagem igualmente.</p>
+        <dl class="example-expenses">
+          <div><dt>Ana pagou a hospedagem</dt><dd>R$&nbsp;600</dd></div>
+          <div><dt>Bruno pagou as compras</dt><dd>R$&nbsp;300</dd></div>
+          <div><dt>Carla não adiantou nada</dt><dd>R$&nbsp;0</dd></div>
+        </dl>
+        <p class="example-total"><strong>R$&nbsp;900</strong> no total · <strong>R$&nbsp;300</strong> por pessoa</p>
+        <div class="example-result">
+          <p><strong>Carla transfere R$&nbsp;300 para Ana.</strong></p>
+          <p>Bruno já pagou a parte dele. O acerto pode ser feito via Pix, pelo aplicativo do banco.</p>
+        </div>
+      </section>
     </div>
   </section>
 

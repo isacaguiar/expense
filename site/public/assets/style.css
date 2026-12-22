@@ -412,7 +412,8 @@ html {
   scroll-margin-top: 7rem;
 }
 
-.settlement-example h2 {
+.settlement-example h2,
+.settlement-example h3 {
   font-size: clamp(1.25rem, 3vw, 1.55rem);
   line-height: 1.2;
   margin: 0 0 0.4rem;
@@ -460,6 +461,28 @@ html {
 .example-result p + p {
   margin-top: 0.2rem;
   font-size: 0.9rem;
+}
+
+/* Destaque do gasto pessoal por borda, tamanho e peso do texto, sem depender da cor. */
+.home-page .example-personal {
+  margin-top: 0.6rem;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--green-dark);
+  border-radius: 0.65rem;
+}
+
+.home-page .example-personal p:first-child {
+  font-size: 1.1rem;
+}
+
+.home-page .example-personal p + p {
+  margin-top: 0.2rem;
+  font-size: 0.9rem;
+}
+
+.home-page .scenario-example {
+  max-width: 36rem;
+  margin-inline: auto;
 }
 
 .product-preview {
