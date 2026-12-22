@@ -2,6 +2,7 @@ import React from 'react';
 import { Box, Button, Card, Chip, CircularProgress, LinearProgress, Stack, Typography } from '@mui/material';
 import { cycleStatusChip } from '../hooks/useGroupCycle';
 import { useGroupPendingCycles, type PendingCycle } from '../hooks/useGroupPendingCycles';
+import { paidPercent } from '../utils/paymentShare';
 
 // new Date('YYYY-MM-DD') interpreta a string como UTC-meia-noite, o que desloca
 // a data em 1 dia para trás em fusos negativos (ex.: America/Sao_Paulo) —
@@ -20,8 +21,7 @@ const formatDayMonth = (dateStr: string): string => {
 const formatMoney = (value: number): string =>
   value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-const percentPaid = ({ total, paid }: PendingCycle['totals']): number =>
-  total > 0 ? Math.min(100, Math.round((paid / total) * 100)) : 0;
+const percentPaid = ({ total, paid }: PendingCycle['totals']): number => paidPercent(paid, total);
 
 type StatusChip = {
   label: string;

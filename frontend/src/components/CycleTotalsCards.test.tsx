@@ -59,6 +59,14 @@ describe('CycleTotalsCards', () => {
     expect(within(cardOf('A pagar')).getByText('0% do total')).toBeInTheDocument();
   });
 
+  // Bugfix 20261222-percentual-pago-arredonda-para-100: R$ 8,00 pendentes em R$ 13.976,62 mostravam "100%" e "0%".
+  it('does not show 100% paid nor 0% to pay while something is still pending', () => {
+    render(<CycleTotalsCards totals={{ total: 13976.62, paid: 13968.62, pending: 8 }} cycle={cycle} />);
+
+    expect(within(cardOf('Pago')).getByText('99% do total')).toBeInTheDocument();
+    expect(within(cardOf('A pagar')).getByText('1% do total')).toBeInTheDocument();
+  });
+
   it('shows 0% instead of dividing by zero when the cycle has no expenses', () => {
     render(<CycleTotalsCards totals={{ total: 0, paid: 0, pending: 0 }} cycle={cycle} />);
 
