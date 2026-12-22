@@ -9,7 +9,7 @@ Este skill só faz o scaffold do artefato do BFF (Bug-Fix Flow) — ver `docs/bu
 
 Execute, nesta ordem:
 
-1. **Confirme que é bug, não feature.** BFF é só para corrigir comportamento que já existe e está quebrado. Se o pedido é desenvolvimento novo (tela, endpoint, campo, regra nova), pare e diga que o caminho é `/nova-feature`. Se já existe item em `docs/backlog/` para isso, o caminho é `/promover-backlog <ID>`.
+1. **Confirme que é bug, não feature.** BFF é só para corrigir comportamento que já existe e está quebrado. Se o pedido é desenvolvimento novo (tela, endpoint, campo, regra nova), pare e diga que o caminho é `/nova-feature`. Se já existe issue `[BL-<ID>]` do backlog para isso, o caminho é `/promover-backlog <ID>`.
 
 2. **Rode a Triagem com o usuário** — as 4 caixas de `docs/bugfix/README.md` §"Quando usar o BFF" (não repita a lista aqui; use a de lá). Se você já tem informação suficiente da conversa para marcar alguma com confiança, marque e **pare**: o trabalho vira feature (`/nova-feature`), não BFF. Se nenhuma se aplica, siga. Na dúvida real sobre uma caixa, pergunte ao usuário antes de decidir — não presuma.
 

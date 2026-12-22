@@ -1,6 +1,6 @@
 # ADR-012: Backlog espelhado no board do GitHub Projects
 
-Status: Aceita
+Status: Substituída pelo ADR-013 (2026-12-22)
 Data: 2026-12-15
 
 ## Contexto
