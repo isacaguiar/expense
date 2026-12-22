@@ -1,0 +1,173 @@
+# Site público
+
+Site de apresentação do Shared Expense: a home, Recursos, Preços, o manual de uso, Contato, Sugestões, Excluir conta e os documentos legais. É PHP puro, sem build nem dependências, separado do app web (`frontend/`, servido em `/app/`) e do backend.
+
+Este arquivo guarda o que o código não deixa evidente: **onde entra cada novidade**, **o que revisar junto** e **o que conferir antes de publicar**. Os documentos legais têm README próprio: `site/src/legal/README.md`.
+
+## Ver e publicar
+
+Na raiz do repositório:
+
+```bash
+php -S 127.0.0.1:8090 -t site/public
+```
+
+Abra `http://127.0.0.1:8090/`. Fora do domínio de produção o Google Analytics não é carregado (`analytics_id()`, em `site/src/helpers.php`), então o servidor local não conta visita.
+
+O deploy (`.github/workflows/deploy-site.yml`) roda a cada push na `main`: publica `site/public/` em `/www/` e `site/src/` em `/src/`. `site/tools/` e este arquivo não vão ao ar. Uma mudança só aparece em produção depois que a `main` a recebe.
+
+## Mapa
+
+As páginas citadas sem pasta ficam em `site/public/`.
+
+| Onde | O que é |
+|---|---|
+| `index.php` | Home. Os textos ficam em arrays no topo do arquivo (`$pillars`, `$moreResources`, `$journeys`, `$screens`, `$scenarios`, `$trips`, `$privacy`, `$faq`) e o HTML os percorre. |
+| `recursos.php` | O que o produto faz, por tema: `#grupos`, `#divisao`, `#saldos-e-acerto`, `#meus-gastos` e `#contato-e-avisos`. |
+| `precos.php` | Planos (vêm de `site/src/config.php`) e condições gratuitas. |
+| `manual.php` | Passo a passo (“como eu faço?”), com ids como `#criar-conta`, `#entender-divisao`, `#rateio-parcial`, `#parcelas`, `#saldos`, `#pagar` e `#acompanhar-gastos`. |
+| `contato.php`, `sugestoes.php`, `excluir-conta.php` | Suporte. |
+| `privacidade.php`, `termos.php` | Cabeçalho e navegação. O texto jurídico fica em `site/src/legal/`. |
+| `site/src/config.php` | Fonte única de marca, endereços, menu, planos e limite de grupos. |
+| `site/src/helpers.php` | `e()`, `asset()`, `json_ld()`, `analytics_id()` e `icon()`. |
+| `site/src/templates/` | `header.php` (metadados), `nav.php`, `footer.php`, `consent.php` e `logo.php`. |
+| `site/public/assets/` | Estilos, scripts, capturas do app e imagem social. |
+| `site/tools/` | `og-home.html` (fonte da imagem social) e `gerar-datas-legais.sh` (roda no deploy). |
+| `site/public/sitemap.xml` e `site/public/robots.txt` | Indexação. O `robots.txt` bloqueia `/app/`. |
+
+## Uma fonte só
+
+Cada dado mora num lugar. As páginas leem de lá e não repetem o valor no meio do texto.
+
+| Dado | Chave em `site/src/config.php` | Quem lê |
+|---|---|---|
+| Marca | `brand_name` | Títulos, `og:site_name` e nome no JSON-LD. |
+| Slogan e descrição padrão | `tagline` e `description` | O slogan abre o Hero. A descrição vale só para a página que não declara a sua. |
+| Endereço do site | `site_url` | Canonical, `og:url`, URL da imagem social e `@id` do JSON-LD. |
+| Cadastro e entrada | `app_signup_url` e `app_login_url` | Botões do menu, do Hero e da chamada final. |
+| Limite de grupos grátis | `free_groups_limit` | Hero e FAQ da home, Recursos, Preços e manual. Espelha `MAX_GROUPS_CREATED_PER_USER`, em `backend/app/Http/Controllers/GroupController.php`: o site não lê o backend, então mudou lá, mude aqui. |
+| Planos | `plans` | Preços. O Pro aparece como “em breve” e o produto não cobra nada: não o apresente como contratável. |
+| Menu e rodapé | `nav` e `footer_nav` | Navegação. A home toma do `footer_nav` o rótulo do link da política de privacidade. |
+| Google Analytics | `ga_measurement_id` | Só no domínio de produção e só depois do aceite (`site/public/assets/consent.js`). O app usa a mesma propriedade: trocar exige mudar nos dois. |
+
+## Onde entra uma novidade
+
+**Hero** é a primeira dobra da home: o `h1`, o texto de abertura, os botões e o exemplo `#exemplo`. Responda na ordem e pare na primeira resposta “sim”.
+
+| # | Pergunta | Onde entra |
+|---|---|---|
+| 1 | Muda quem usa o produto ou a promessa que cabe em uma frase? | **Hero** e o exemplo `#exemplo`. Junto vão o título e a descrição da home, a imagem social e o JSON-LD (veja “Mudou isto, revise aquilo”). É decisão de produto, não ajuste de texto. |
+| 2 | É um fluxo que a pessoa repete (todo mês, a cada compra) e dá para mostrar numa tela ou num caso curto? | **Demonstração**: uma tela real em `#demonstracao` (`$screens`) ou um caso em `#cenarios` (`$scenarios` e `$trips`). Só vira item de `#pilares` se mudar o que um dos dois pilares promete. |
+| 3 | É uma dúvida de quem ainda não tem conta (preço, cartão, privacidade, “preciso de grupo?”)? | **FAQ** da home (`$faq`). Se for sobre quem vê o quê, o bloco de privacidade (`$privacy`). |
+| 4 | É detalhe, variação ou exceção de um fluxo que já existe (um campo, uma opção, um formato)? | Fora da home. **Recursos** (`recursos.php`) se responde “o produto faz isso?”. **Ajuda** (`manual.php`) se responde “como eu faço?”. A home recebe, no máximo, um link para o id certo. |
+| 5 | É preço, plano ou limite? | `site/src/config.php` e **Preços**. A home lê o config. |
+| 6 | É texto jurídico? | `site/src/legal/`, com as regras do README dessa pasta. |
+
+Valem em qualquer lugar:
+
+- **Não repita listas.** O que cabe numa frase de um pilar não vira cartão de “Mais recursos” (`$moreResources`). Lista que cresce manda o detalhe para Recursos ou Ajuda.
+- **Cada trecho se entende sozinho.** Quem chega por uma âncora (`#exemplo`, `#faq-pix`) lê só aquele trecho: nomeie as pessoas e repita os valores em vez de escrever “como acima”.
+- **Exemplos com nome são fictícios, e dizem isso.**
+- **Toda afirmação tem lastro** no manual, no backend ou em `docs/sdd/01-specify.md` (§3.4 Despesas, §3.8 Meus gastos e a regra 10 da seção 4). Funcionalidade que ainda não existe não entra.
+
+## O que a página não promete
+
+- A divisão é sempre **igual** entre as pessoas marcadas na despesa. Não há peso nem percentual por pessoa, e quem pagou pode ou não participar.
+- O Expense gera o QR Code e o Pix Copia e Cola, mas **não move dinheiro**: o Pix sai do aplicativo do banco, direto para a pessoa.
+- Meus gastos é **privado** e não é saldo. A parte de cada participante entra sozinha, e acertar a conta não a reduz.
+- Nada de orçamento, metas ou integração bancária, nem avaliações, depoimentos ou números de uso inventados.
+- O plano Pro fica “em breve” enquanto o produto não cobrar.
+- Capturas e exemplos não trazem dado real nem QR Code utilizável.
+
+## Mudou isto, revise aquilo
+
+| Mudou | Revise junto |
+|---|---|
+| Valores ou nomes do `#exemplo` | `site/tools/og-home.html`, a imagem `site/public/assets/og-home.png` regenerada e o `alt` em `$socialImage` (seção “Imagem social”). |
+| `$pageDescription` | Ela só afirma o que o texto visível diz e fica abaixo de 160 caracteres. `og:description`, `twitter:description` e o `description` do JSON-LD usam a mesma. |
+| Título de um item de `$pillars` ou de `$moreResources` | O JSON-LD: `$featureList` é montada desses títulos. |
+| A resposta de `faq-produto`, em especial “Funciona no navegador, no computador e no celular.” | `operatingSystem` do JSON-LD, que se apoia nessa frase. |
+| Uma captura em `site/public/assets/` | `$screens`: `width`, `height`, `alt` e `caption` conforme a imagem nova. A `app-home.png` também é a imagem social padrão das páginas internas, e o `header.php` assume 1349 × 592. |
+| `site_url` ou `$pagePath` | Nada à mão: canonical, `og:url`, imagem social e `@id` do JSON-LD saem da mesma URL. |
+| Um id em `recursos.php` ou `manual.php` | Os links da home que apontam para ele (`$pillars`, `$scenarios`, `$faq`). O link quebra sem aviso do PHP. |
+| `site/src/legal/privacidade.php` | O bloco `$privacy` e a resposta `faq-visibilidade`. Qualquer commit em `site/src/legal/` muda a data de atualização do documento. |
+| O `id` de uma pergunta de `$faq` | Evite: o id vira âncora, e links salvos ou compartilhados dependem dele. |
+| Uma página nova | `site/public/sitemap.xml`, `nav` ou `footer_nav` se entrar no menu, e `$pageTitle`, `$pageDescription` e `$pagePath` próprios. |
+
+## Checklist antes de publicar
+
+Revise o que a mudança toca, não tudo.
+
+### Telas
+
+- [ ] As três capturas (`app-home.png`, `app-meus-gastos-por-dia.png` e `app-meus-gastos-por-categoria.png`, em `site/public/assets/`) mostram o app de hoje, com dados 100% fictícios do mesmo mês e totais que fecham entre as telas e com o `#exemplo`.
+- [ ] Nenhum dado real, e-mail real ou QR Code utilizável aparece nelas.
+- [ ] `width`, `height`, `alt` e `caption` de `$screens` correspondem ao arquivo atual. Releia a imagem, não a legenda antiga.
+- [ ] Trocou o arquivo mantendo o nome? O endereço não muda e `asset()` não acrescenta versão, então navegadores e plataformas que guardaram a imagem podem mostrar a antiga por um tempo.
+
+### Links
+
+- [ ] “Criar conta grátis” aponta para `app_signup_url` e “Entrar” para `app_login_url`.
+- [ ] As âncoras `#exemplo`, `#meus-gastos` e `#como-funciona` continuam existindo na home: o menu e links externos dependem delas.
+- [ ] Todo link para `recursos.php` ou `manual.php` com âncora aponta para um id que existe.
+- [ ] Só existe link para destino publicado. Sem guia publicado, não há “Guias”.
+- [ ] Os nomes dos documentos legais são os de `footer_nav`.
+
+### Limites
+
+- [ ] O limite de grupos vem só de `free_groups_limit`, e nenhum texto escreve o número.
+- [ ] O limite é de grupos **criados**. Participar por convite não conta, e o texto deixa essa diferença clara.
+- [ ] Cadastro “sem cartão”, “grátis” e o Pro “em breve” só continuam no ar enquanto forem verdade.
+
+### FAQ
+
+- [ ] Cada pergunta é um `<details>` nativo, fechado e sem script, com um `id` que começa por `faq-`.
+- [ ] Cada resposta se entende sozinha, tem lastro e não promete o que a seção “O que a página não promete” proíbe.
+- [ ] Antes de acrescentar uma pergunta, veja se alguma existente já a cobre.
+- [ ] `faq-gratuidade` e `faq-visibilidade` seguem o config e a política de privacidade.
+
+### Metadados
+
+- [ ] O título da home segue “Dividir despesas e controlar gastos | marca” (a marca vem de `brand_name`), e cada página tem um único `h1`.
+- [ ] A descrição só diz o que o texto visível diz e cabe em 160 caracteres.
+- [ ] Canonical, `og:url` e `@id` do JSON-LD saem de `site_url` mais `$pagePath`.
+- [ ] Páginas internas declaram `$pageTitle`, `$pageDescription` e `$pagePath`. Só a home declara `$socialImage` e `$structuredData`.
+- [ ] `og:image` e `twitter:image` apontam para um arquivo que existe, com as dimensões reais.
+
+### Layout e acesso
+
+- [ ] Larguras de 320, 360, 390, 768 e 1440 px: sem rolagem horizontal e com os valores (“R$ 300”) inteiros, sem quebra entre o símbolo e o número.
+- [ ] Teclado: ordem de foco coerente, foco visível e botões de cadastro alcançáveis com o aviso de cookies aberto e fechado.
+- [ ] Contraste de pelo menos 4,5:1 no texto comum e 3:1 no texto grande, e nada essencial depende de animação.
+
+Para conferir: `php -l` em cada arquivo PHP alterado e o site local no navegador, nas larguras acima.
+
+## Imagem social
+
+A imagem da home é `site/public/assets/og-home.png`, de 1200 × 630 px. Ela é gerada de `site/tools/og-home.html`, não desenhada à mão. A regra é: **mudou o `#exemplo`, regenere a imagem e reescreva o `alt`**. O texto da imagem e o `alt` (`$socialImage`, em `index.php`) precisam dizer o mesmo.
+
+O conteúdo da imagem segue as regras da página: exemplo fictício, divisão igual, nenhum QR Code nem promessa de transferência e nada a menos de 50 px das bordas (algumas plataformas recortam em 2:1).
+
+Para regenerar, no Windows, a partir da raiz do repositório:
+
+```powershell
+$repo   = (Resolve-Path .).Path
+$chrome = "C:\Program Files\Google\Chrome\Application\chrome.exe"
+$perfil = Join-Path $env:TEMP "og-home-chrome"
+$fonte  = "file:///" + (($repo -replace '\\', '/') -replace ' ', '%20') + "/site/tools/og-home.html"
+$saida  = Join-Path $repo "site\public\assets\og-home.png"
+Start-Process $chrome -Wait -ArgumentList "--headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=1 --window-size=1200,630 `"--user-data-dir=$perfil`" `"--screenshot=$saida`" `"$fonte`""
+```
+
+- O perfil temporário (`--user-data-dir`) evita mexer no perfil do seu Chrome.
+- As aspas em volta dos caminhos são necessárias quando o caminho tem espaço: sem elas o Chrome não gera a imagem. O `%20` deixa a URL `file:///` válida.
+- O desenho usa as fontes do sistema (Segoe UI no Windows). Ao escrever este guia, o comando reproduziu o PNG publicado byte a byte, mas outra máquina ou outra versão do Chrome pode diferir. Confira a imagem à vista, não pelo hash.
+- A prévia só pode ser vista numa plataforma depois do deploy. Elas guardam a imagem em cache: use o depurador de links da plataforma (o do Facebook e o do LinkedIn, por exemplo) para pedir uma nova leitura.
+
+## Dados estruturados (JSON-LD)
+
+- Só a home emite: `WebSite` e `WebApplication`, declarados em `$structuredData` (`index.php`) e impressos pelo `header.php` por `json_ld()`.
+- Tudo deriva de dados da própria página (marca, descrição, títulos dos recursos), para não afirmar o que o texto visível não diz.
+- Ficaram de fora de propósito: `offers` (o preço mora em Preços e o Pro não é vendável), avaliações e `FAQPage`. Para entrarem, o texto visível precisa dar lastro primeiro.
+- `json_ld()` escapa `<`, `>`, `&` e aspas. Se a codificação falhar, a página sai sem o bloco e o motivo vai para o `error_log`, sem erro 500. Nunca monte o `<script>` por concatenação.
+- Depois do deploy, valide a home no Rich Results Test e no Schema Markup Validator.
