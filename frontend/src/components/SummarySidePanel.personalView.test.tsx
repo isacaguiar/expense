@@ -52,6 +52,17 @@ describe('SummarySidePanel - Minha visão', () => {
     expect(screen.getByText('Seus valores e os de quem você paga')).toBeInTheDocument();
   });
 
+  it('mostra "Meu total a pagar" só na Minha visão', async () => {
+    const user = userEvent.setup();
+    render(panel());
+
+    expect(screen.getByText('Meu total a pagar')).toBeInTheDocument();
+    expect(screen.getByText(/70,00/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Visão do grupo' }));
+    expect(screen.queryByText('Meu total a pagar')).not.toBeInTheDocument();
+  });
+
   it('na Visão do grupo mostra todos, como antes, e lembra a escolha por grupo', async () => {
     const user = userEvent.setup();
     const { unmount } = render(panel());

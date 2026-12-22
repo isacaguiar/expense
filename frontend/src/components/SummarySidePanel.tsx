@@ -9,6 +9,7 @@ import { sortBalancesForViewer } from '../utils/cycleOrdering';
 import { filterBalancesToScope, filterSettlementsToScope, type PersonalScope } from '../utils/personalScope';
 import { usePersonalView } from '../hooks/usePersonalView';
 import PersonalViewToggle from './PersonalViewToggle';
+import MyPayableCard from './MyPayableCard';
 
 type SummarySidePanelProps = {
   balances: SummaryBalance[];
@@ -90,6 +91,10 @@ const SummarySidePanel: React.FC<SummarySidePanelProps> = ({
 
         {scope !== undefined && (
           <PersonalViewToggle view={personal.view} onChange={personal.setView} isAvailable={personal.isAvailable} />
+        )}
+
+        {isMine && (
+          <MyPayableCard settlements={settlements} balances={balances} scope={scope!} viewerId={currentUserId!} />
         )}
 
         <Tabs value={tab} onChange={(_, value: PanelTab) => setTab(value)} sx={{ mb: 2 }}>
