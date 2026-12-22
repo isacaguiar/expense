@@ -25,10 +25,10 @@ Nenhuma marcada → segue no BFF.
 
 ## 2. Correção
 
-- **O que muda e por quê:** `percentOf` passa a truncar em vez de arredondar quando sobra pendência: o Pago nunca passa de 99% enquanto `pending > 0`, e o A pagar mostra "menos de 1%" quando há pendência abaixo de 1%. Total zero continua em 0%. Sem casas decimais novas, para não mudar o layout (proposta; se preferir uma casa decimal, é o único ponto a decidir).
-- **Arquivos tocados:** `CycleTotalsCards.tsx` e `CycleTotalsCards.test.tsx` (e os testes que citarem o texto, se houver).
-- **Teste de regressão:** total 13.976,62, pago 13.968,62, pendente 8,00 → Pago "99%" e A pagar "menos de 1%"; sem pendência → 100% e 0%; total zero → 0%.
-- **Riscos / efeitos colaterais:** muda o texto também no Relatório de Fechamento. Não é a feature `20261222-visao-financeira-personalizada` (esta só rotula o cartão do total; a TASK-993 toca o mesmo arquivo, sem conflito de linha, mas conferir no merge).
+- **O que muda e por quê:** uma função nova, `utils/paymentShare.ts` (`paidPercent`, `pendingPercent`), mantém o arredondamento de hoje e só impõe o limite: o Pago nunca passa de 99% enquanto houver pendência, e o A pagar nunca mostra 0% enquanto houver pendência (mostra 1%). Comparação em centavos inteiros. Total zero continua em 0%. Sem casas decimais, para não mudar o layout. Em vez de truncar (proposta inicial), manter o `Math.round` evita alterar os testes e os valores que já estavam certos. A mesma causa estava na barra de `PendingCyclesList` (`Pago: 100% do total` com pendência), então ela usa a mesma função.
+- **Arquivos tocados:** `utils/paymentShare.ts` (novo), `CycleTotalsCards.tsx`, `PendingCyclesList.tsx` e os testes `paymentShare.test.ts`, `CycleTotalsCards.test.tsx`, `PendingCyclesList.test.tsx`. Uma só causa (percentual arredondado), sem rota, API nem migration: a Triagem segue sem caixa marcada.
+- **Teste de regressão:** total 13.976,62, pago 13.968,62, pendente 8,00 → Pago "99% do total", A pagar "1% do total" e barra `aria-valuenow` 99; sem pendência 100% e 0%; total zero 0%.
+- **Riscos / efeitos colaterais:** muda o texto também no Relatório de Fechamento (mesmo componente). A feature `20261222-visao-financeira-personalizada` (TASK-993) toca o rótulo do primeiro cartão do mesmo arquivo, sem conflito de linha; conferir no merge.
 
 ## 3. Implementação (log)
 
@@ -36,4 +36,5 @@ Uma linha por verificação. Comando real + resultado obtido — não "testado" 
 
 | Data | Comando | Resultado |
 |---|---|---|
-| <AAAA-MM-DD> | <ex.: `cd frontend && npx tsc --noEmit`> | <ex.: sem erros> |
+| 2026-12-22 | `cd frontend && npx tsc --noEmit` | sem erros |
+| 2026-12-22 | `npx vitest run` em `paymentShare`, `CycleTotalsCards`, `PendingCyclesList`, `ClosingReportPanel` e `ExpenseManager` | 5 arquivos, 223 testes, todos passam |
