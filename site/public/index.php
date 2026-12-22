@@ -10,24 +10,53 @@ $pageDescription = 'Divida despesas de viagens, da casa ou da república e contr
 $pagePath = '/';
 $bodyClass = 'home-page';
 
-$featureCards = [
-    // O texto anterior ("Grupos ilimitados") contradizia
-    // MAX_GROUPS_CREATED_PER_USER = 3 no backend. O número vem do config para
-    // não ser escrito solto aqui.
-    ['icon' => 'users', 'title' => sprintf('Até %d grupos, de graça', $config['free_groups_limit']), 'text' => 'Crie um grupo para cada contexto — a casa, a viagem, a turma — e participe de quantos você for convidado.'],
-    ['icon' => 'layers', 'title' => 'Despesas fixas e variáveis', 'text' => 'Cadastre contas mensais ou despesas eventuais em poucos segundos.'],
-    ['icon' => 'calculator', 'title' => 'Divisão automática', 'text' => 'Escolha quem participa de cada despesa. O valor é dividido igualmente entre essas pessoas.'],
-    ['icon' => 'dollar', 'title' => 'Saldos e pagamentos', 'text' => 'Veja quem pagou, quem deve e quem precisa receber de forma clara.'],
-    ['icon' => 'bar-chart', 'title' => 'Histórico e relatórios', 'text' => 'Consulte os ciclos anteriores mês a mês, com o que foi gasto e como ficou o acerto.'],
-    ['icon' => 'smartphone', 'title' => 'Acerto via Pix', 'text' => 'Use o QR Code ou Pix Copia e Cola. A transferência acontece direto entre os participantes.'],
+// Dois pilares, lado a lado no desktop e empilhados no celular (TASK-954). O primeiro é o benefício
+// principal; o segundo mantém o id `meus-gastos`, que a home sempre expôs. Cada afirmação tem lastro em
+// docs/sdd/01-specify.md (§3.4 divisão, §3.8 Meus gastos) e nas features de Meus gastos arquivadas em
+// docs/feature/concluidas/202612/. Nada aspiracional. Os destinos de `links` são ids de recursos.php e
+// manual.php (TASK-951 e TASK-953): se um id sair de lá, o verificador da home acusa.
+$pillars = [
+    [
+        'id' => 'grupos',
+        'icon' => 'users',
+        'title' => 'Divida as despesas em grupo',
+        'lede' => 'Para a casa, a viagem, a turma: cada pessoa vê o que deve e o que tem a receber.',
+        'items' => [
+            ['title' => 'Registre quem pagou.', 'text' => 'Lance a despesa uma vez e informe quem adiantou o valor.'],
+            ['title' => 'Escolha quem participa.', 'text' => 'O valor é dividido igualmente entre essas pessoas, e não entre o grupo inteiro.'],
+            ['title' => 'Veja o saldo de cada um.', 'text' => 'Veja quem deve, quanto e para quem, sem fazer conta.'],
+            ['title' => 'Acerte pelo banco.', 'text' => 'O Pix sai do aplicativo do seu banco, direto para a pessoa.'],
+        ],
+        'links' => [
+            ['href' => '/recursos.php#divisao', 'label' => 'Recursos da divisão'],
+            ['href' => '/manual.php#entender-divisao', 'label' => 'Como a divisão funciona'],
+        ],
+    ],
+    [
+        'id' => 'meus-gastos',
+        'icon' => 'pie-chart',
+        'title' => 'Controle os seus gastos',
+        'lede' => 'Não tem grupo? O Meus gastos funciona sozinho e mostra quanto você gastou no mês e em quê.',
+        'items' => [
+            ['title' => 'Total, categorias e origem.', 'text' => 'Veja o total do mês e quanto foi para Alimentação, Moradia, Transporte, Saúde, Lazer e Outros, com filtros por origem (cada grupo ou os seus lançamentos) e por categoria.'],
+            ['title' => 'Gastos só seus.', 'text' => 'Lance o que você pagou sozinho: à vista, parcelado ou fixo, como o aluguel que se repete todo mês.'],
+            ['title' => 'As suas cotas entram sozinhas.', 'text' => 'Se você divide despesas em grupos, a sua parte aparece aqui sem digitar de novo.'],
+            ['title' => 'Só você vê.', 'text' => 'Os seus lançamentos e categorias são privados e não mudam nenhum grupo.'],
+        ],
+        'links' => [
+            ['href' => '/recursos.php#meus-gastos', 'label' => 'Recursos do Meus gastos'],
+            ['href' => '/manual.php#acompanhar-gastos', 'label' => 'Como acompanhar os gastos'],
+        ],
+    ],
 ];
 
-// Cada afirmação tem lastro nas features de Meus gastos arquivadas em
-// docs/feature/concluidas/202612/. Nada aspiracional.
-$spendingCards = [
-    ['icon' => 'pie-chart', 'title' => 'Total e categorias', 'text' => 'Veja o total do mês e quanto foi para Alimentação, Moradia, Transporte, Saúde, Lazer e Outros.'],
-    ['icon' => 'layers', 'title' => 'Gastos só seus', 'text' => 'Lance o que você pagou sozinho: à vista, parcelado ou fixo, como o aluguel que se repete todo mês.'],
-    ['icon' => 'users', 'title' => 'As suas cotas entram sozinhas', 'text' => 'Se você divide despesas em grupos, a sua parte aparece aqui sem digitar de novo.'],
+// Recursos que não são de um pilar só, sem repetir o que os pilares já dizem (divisão, saldo e acerto
+// moram no pilar do grupo; total, categorias e gastos pessoais, no do Meus gastos). O limite de grupos
+// grátis fica no hero e em Preços, vindo do config.
+$moreResources = [
+    ['icon' => 'layers', 'title' => 'Fixas, parceladas e à vista', 'text' => 'Aluguel todo mês, geladeira em 10x, mercado de sábado: os três tipos valem nos grupos e nos seus gastos pessoais.'],
+    ['icon' => 'bar-chart', 'title' => 'Histórico e relatórios', 'text' => 'Consulte os ciclos anteriores mês a mês, com o que foi gasto e como ficou o acerto.'],
+    ['icon' => 'smartphone', 'title' => 'Pix com QR Code', 'text' => 'O sistema gera o QR Code e o Pix Copia e Cola com o valor certo. O pagamento acontece direto entre as pessoas, pelos bancos delas.'],
 ];
 
 $steps = [
@@ -81,19 +110,29 @@ require __DIR__ . '/../src/templates/nav.php';
     </div>
   </section>
 
-  <section class="section section-soft" id="meus-gastos" aria-labelledby="spending-title">
+  <section class="section section-soft" id="pilares" aria-labelledby="pillars-title">
     <div class="container">
       <div class="section-head">
-        <h2 class="section-title" id="spending-title">Não tem grupo? <span class="accent">Controle o seu mês.</span></h2>
-        <p class="section-lede">O Meus gastos mostra quanto você gastou no mês e em quê. Só você vê.</p>
+        <h2 class="section-title" id="pillars-title">Dois jeitos de usar, <span class="accent">uma só conta</span></h2>
+        <p class="section-lede">Divida as despesas com o seu grupo, acompanhe o seu mês sozinho ou faça as duas coisas.</p>
       </div>
-      <div class="feature-grid">
-        <?php foreach ($spendingCards as $card) : ?>
-          <div class="feature-card">
-            <span class="icon-box"><?= icon($card['icon']) ?></span>
-            <h3><?= e($card['title']) ?></h3>
-            <p><?= e($card['text']) ?></p>
-          </div>
+      <div class="pillars">
+        <?php foreach ($pillars as $pillar) : ?>
+          <article class="pillar" id="<?= e($pillar['id']) ?>" aria-labelledby="<?= e($pillar['id']) ?>-titulo">
+            <span class="icon-box"><?= icon($pillar['icon']) ?></span>
+            <h3 id="<?= e($pillar['id']) ?>-titulo"><?= e($pillar['title']) ?></h3>
+            <p class="pillar-lede"><?= e($pillar['lede']) ?></p>
+            <ul class="pillar-list">
+              <?php foreach ($pillar['items'] as $item) : ?>
+                <li><strong><?= e($item['title']) ?></strong> <?= e($item['text']) ?></li>
+              <?php endforeach; ?>
+            </ul>
+            <p class="pillar-links">
+              <?php foreach ($pillar['links'] as $link) : ?>
+                <a href="<?= e($link['href']) ?>"><?= e($link['label']) ?></a>
+              <?php endforeach; ?>
+            </p>
+          </article>
         <?php endforeach; ?>
       </div>
       <p class="section-more">
@@ -104,9 +143,9 @@ require __DIR__ . '/../src/templates/nav.php';
 
   <section class="section" id="beneficios">
     <div class="container" id="recursos">
-      <h2 class="section-title">Tudo o que você precisa para <span class="accent">organizar as despesas</span></h2>
-      <div class="feature-grid">
-        <?php foreach ($featureCards as $card) : ?>
+      <h2 class="section-title">Mais recursos <span class="accent">para o dia a dia</span></h2>
+      <div class="feature-grid feature-grid-trio">
+        <?php foreach ($moreResources as $card) : ?>
           <div class="feature-card">
             <span class="icon-box"><?= icon($card['icon']) ?></span>
             <h3><?= e($card['title']) ?></h3>
