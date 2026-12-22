@@ -58,7 +58,6 @@ Quando o PR do bugfix estiver aberto (não é preciso esperar o merge):
 
 | Arquivo | Título | Criado em | Branch | Status |
 |---|---|---|---|---|
-| [20261222-percentual-pago-arredonda-para-100.md](20261222-percentual-pago-arredonda-para-100.md) | Percentual de pago mostra 100% com valor pendente | 20261222 | `fix/20261222-percentual-pago-arredonda-para-100` | Aberto |
 | [20260830-login-remover-botao-microsoft.md](20260830-login-remover-botao-microsoft.md) | Botão "Microsoft" morto na tela de login | 2026-08-30 | `fix/20260830-login-remover-botao-microsoft` | Aberto |
 | [20260901-expense-store-update-422.md](20260901-expense-store-update-422.md) | Testes de despesa (store/update/destroy) falham com 422 após virada de mês | 2026-09-01 | `fix/20260901-expense-store-update-422` | Aberto |
 | [20260921-cadastro-codigo-email-nao-chega.md](20260921-cadastro-codigo-email-nao-chega.md) | Código de confirmação do cadastro não chega ao e-mail (produção) | 2026-09-21 | `fix/20260921-cadastro-codigo-email-nao-chega` | Aberto |
@@ -67,6 +66,7 @@ Quando o PR do bugfix estiver aberto (não é preciso esperar o merge):
 
 | Arquivo | Título | Concluído em | PR |
 |---|---|---|---|
+| [concluidos/202612/20261222-percentual-pago-arredonda-para-100.md](concluidos/202612/20261222-percentual-pago-arredonda-para-100.md) | Percentual de pago mostra 100% com valor pendente | 2026-12-22 | #535 |
 | [concluidos/202611/20261110-testes-convite-com-data-fixa.md](concluidos/202611/20261110-testes-convite-com-data-fixa.md) | Dois testes do convite pendente fixam a validade em 10/11 e passaram a falhar (CI vermelho em todo PR contra `dev`; corrigido congelando o relógio nos testes) | 2026-11-10 | #270 |
 | [concluidos/202611/20261103-get-expenses-sem-index-no-controller.md](concluidos/202611/20261103-get-expenses-sem-index-no-controller.md) | `GET /api/expenses` registrado sem `ExpenseController@index`: 500 para qualquer usuário autenticado (corrigido com `->except('index')`) | 2026-11-03 | #266 |
 | [concluidos/202609/20260930-logo-email-marca-novemax.md](concluidos/202609/20260930-logo-email-marca-novemax.md) | Logo e marca "Novemax" nos e-mails do sistema (deveria ser Shared Expense) | 2026-10-30 | #257 (escalado para a feature `20260930-recuperacao-acesso`) |

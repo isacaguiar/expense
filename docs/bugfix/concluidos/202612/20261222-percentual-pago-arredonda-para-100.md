@@ -38,3 +38,8 @@ Uma linha por verificação. Comando real + resultado obtido — não "testado" 
 |---|---|---|
 | 2026-12-22 | `cd frontend && npx tsc --noEmit` | sem erros |
 | 2026-12-22 | `npx vitest run` em `paymentShare`, `CycleTotalsCards`, `PendingCyclesList`, `ClosingReportPanel` e `ExpenseManager` | 5 arquivos, 223 testes, todos passam |
+
+## Resolução
+Concluído em: 2026-12-22
+Branch: fix/20261222-percentual-pago-arredonda-para-100
+PR: https://github.com/isacaguiar/expense/pull/535

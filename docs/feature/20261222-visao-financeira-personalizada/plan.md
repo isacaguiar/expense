@@ -2,7 +2,7 @@
 
 > Traduz `specify.md` em decisão técnica, item por item. Toda task em `tasks.md` aponta para uma seção daqui.
 
-Versão: 1.0 · Criado em: 20261222
+Versão: 1.1 · Criado em: 20261222
 
 **Resumo.** Feature **só de frontend**, sem rota, campo, migration nem cálculo novo (Constitution §4.1 não é tocada). Recorta no cliente dados que o backend já devolve (`summary.balances`, `summary.settlements`, `GET /members` com `responsibles`). Decisões D4 a D8 do specify aprovadas como recomendadas em 2026-12-22.
 
@@ -38,6 +38,14 @@ Versão: 1.0 · Criado em: 20261222
 - Ao tocar no valor de "Meu total a pagar", chamar em `useExpenseFilters` os setters que já existem: `setDebtorKeys(scope.ids.map(String))` (confirmar o formato da `key` em `utils/expenseFilters.ts:35-56`) e `setStatusFilter('pending')`. Nenhum filtro novo. Um chip "Filtro do meu total — desfazer" restaura `[]` e `'all'`. R7 vale: os totais e o painel não reagem.
 - É a única task que mexe na lista; fica separada e pode ser cortada sem afetar o resto.
 
+## 5.1 Pagamentos (specify §3.4, v1.1)
+
+- **Hook e seletor compartilhados.** Na TASK-991, em vez de pôr o estado só dentro de `SummarySidePanel`, extrair `hooks/usePersonalView(groupId, scope)` (devolve `view`, `setView`, `isAvailable`, lendo e gravando `localStorage` na chave `expense.summaryView.<groupId>`) e o componente `PersonalViewToggle`. As duas telas os usam; é o que torna a preferência uma só por grupo (R16).
+- **Recorte.** `PaymentSettlementsPanel` recebe `scope` e `view` por prop e aplica `filterSettlementsToScope` **antes** de `splitSettlementsByConfirmation`, para as contagens (R14) e a repartição saírem do mesmo conjunto. Em `Payments.tsx` o `scope` sai de `buildPersonalScope(members, currentUserId)`; `payForUserIds` (já calculado ali, `:116-123`) continua alimentando a ordem e os botões, sem mudança.
+- **Sem `scope`** (vínculo ainda não carregou): Visão do grupo e seletor desabilitado, como na Despesas (CA-10).
+- **Não tocar:** `PayableSettlementList` (ações, Pix, comprovante), `ExpenseFilterBar` e a lista de despesas.
+- **Testes:** `PaymentSettlementsPanel.test.tsx` novo caso por CA-15 a CA-18; os testes atuais do painel (`.test`, `.responsible`, `.decision`, `.rowLayout`) passam **sem edição**, porque sem `scope` o comportamento é o de hoje.
+
 ## 6. Testes (specify §6)
 
 - **Unidade** (`personalScope.test.ts`): usuário sem vínculos (CA-1); dois que o indicam, 210/90/50 = 350 (CA-2); acerto de terceiro excluído (CA-3); a receber mantido (CA-7); membro com dois responsáveis uma vez só (CA-8); centavos (R$ 0,10 + R$ 0,20 = 0,30 sem erro de ponto flutuante); `awaiting_acceptance` pendente; grupo vazio (CA-12).
@@ -59,4 +67,4 @@ Versão: 1.0 · Criado em: 20261222
 
 ## 9. Ordem de execução
 
-`TASK-990` (funções puras) → `TASK-991` (seletor e carregamento) → `TASK-992` (total e detalhe) → `TASK-993` (rótulo do grupo, independente, pode ir em qualquer ponto) → `TASK-994` (atalho, opcional, depende de 991) → `TASK-995` (fechamento). Não há dependência de backend nem de migration; o critério de ordem é construir de dentro para fora (lógica pura antes da interface).
+`TASK-990` (funções puras) → `TASK-991` (hook, seletor e carregamento, na Despesas) → `TASK-992` (total e detalhe) → `TASK-993` (rótulo do grupo, independente) → `TASK-994` (atalho, opcional, depende de 991) → `TASK-996` (recorte do painel de Pagamentos, depende de 990) → `TASK-997` (seletor e vínculo em Pagamentos, depende de 991 e 996) → `TASK-995` (fechamento, por último). Não há dependência de backend nem de migration; o critério de ordem é construir de dentro para fora (lógica pura antes da interface).
