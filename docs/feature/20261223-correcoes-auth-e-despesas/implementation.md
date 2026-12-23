@@ -75,3 +75,17 @@ Decisões do plano (§3) mantidas: sem `Hash::check` fictício para igualar o te
 | 2026-12-23 | `./vendor/bin/phpunit` em `AuthControllerLoginNullPasswordTest`, `...RequiresVerifiedEmailTest`, `...DeactivatedAccountTest`, `...LoginLogTest`, `GoogleLoginDeactivatedAccountTest`, `GoogleAuthControllerTest` | `OK (41 tests, 137 assertions)` |
 | 2026-12-23 | `./vendor/bin/phpunit tests/Feature/AccountAuthorizationMatrixTest.php tests/Feature/AuthControllerRegisterDeprecatedTest.php` | `OK (18 tests, 37 assertions)` |
 | 2026-12-23 | `./vendor/bin/pint --test app/Http/Controllers/AuthController.php tests/Feature/AuthControllerLoginNullPasswordTest.php` | PASS, 2 arquivos |
+
+## TASK-1013: `payers` e `user_payer_id` malformados dão 422 no `store()` (BL-125)
+
+`ExpenseController::store` (`:676-678`): `user_payer_id` e `payers.*` ganharam a regra `integer` antes do `Rule::exists`. Um elemento em array falha em `integer` e a resposta é 422, sem chegar ao `sync`. Teste novo em `ExpenseControllerStoreMalformedInputTest`.
+
+**Pendência do specify resolvida:** o BL-125 dizia "não verificado se `user_payer_id` como array também derruba o `store()`". Derruba: o RED mostrou 500 nos dois casos (`payers: [[id]]` e `user_payer_id: [id]`).
+
+**Achado fora do escopo (não corrigido):** `user_creator_id` é validado (`required|exists:ex_users,id`, `:675`) mas **não é usado**: a despesa grava `user_creator_id => auth()->id()` (`:825`). Por isso um array nesse campo não dá 500, a despesa é criada (201). Escrevi um teste para o caso, vi que não é do mesmo defeito e o removi. O campo ignorado é candidato a item de backlog (só com aprovação do usuário, escreve em repositório público).
+
+| Data | Comando | Resultado |
+|---|---|---|
+| 2026-12-23 | `./vendor/bin/phpunit tests/Feature/ExpenseControllerStoreMalformedInputTest.php` (antes da correção) | RED esperado: `payers: [[id]]` e `user_payer_id: [id]` respondiam 500 (esperado 422); `payers: ['abc']` já dava 422; `user_creator_id` em array dava 201 (fora do escopo, ver acima) |
+| 2026-12-23 | `./vendor/bin/phpunit` em `ExpenseControllerStoreMalformedInputTest`, `ExpenseControllerStoreTest`, `...StoreIdempotencyTest`, `...StorePaymentTest`, `...StoreNoticesTest`, `ExpenseControllerUpdateFormerMemberTest` (depois da correção) | `OK (129 tests, 555 assertions)` |
+| 2026-12-23 | `./vendor/bin/pint --test app/Http/Controllers/ExpenseController.php tests/Feature/ExpenseControllerStoreMalformedInputTest.php` | PASS, 2 arquivos |

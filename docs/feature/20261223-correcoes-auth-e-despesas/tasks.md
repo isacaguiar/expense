@@ -10,7 +10,7 @@ Versão: 1.0 · Criado em: 20261223
 | TASK-1010 | Esconder "Remover despesa fixa" de quem não é dono da despesa (BL-126), com o teste | frontend | plan.md §1 | nenhum | Concluída |
 | TASK-1011 | Codificar o e-mail nos links de recuperação de senha e de convite com `http_build_query` (BL-121), com os testes | backend | plan.md §2 | nenhum | Concluída |
 | TASK-1012 | Responder 401 no login de conta sem senha (BL-134), com os testes | backend | plan.md §3 | nenhum | Concluída |
-| TASK-1013 | Recusar com 422 `payers` e `user_payer_id` malformados no `store()` (BL-125), com os testes | backend | plan.md §4 | nenhum | Pendente |
+| TASK-1013 | Recusar com 422 `payers` e `user_payer_id` malformados no `store()` (BL-125), com os testes | backend | plan.md §4 | nenhum | Concluída |
 | TASK-1014 | Migrar o `LoginPage` para `setSession` e parar de gravar `refreshToken` (BL-046), com o teste | frontend | plan.md §5 | nenhum | Pendente |
 | TASK-1015 | Registrar no `Notifier::expensePaid` que o devedor que saiu continua sendo avisado (BL-127) | backend | plan.md §6 | nenhum | Pendente |
 | TASK-1016 | Revisar a segurança das mudanças de backend (`security-reviewer`) e corrigir os achados críticos e altos | backend | plan.md §7 | antes do merge (rotas de login, convite e despesa) | Pendente |
