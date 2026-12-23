@@ -9,8 +9,8 @@ Versão: 1.0 · Criado em: 20261222
 | TASK-1004 | Extrair a regra "todas as quotas em ciclo fechado" do `store()` para `rejectIfAllQuotasClosed`, sem mudar comportamento | backend | plan.md §3 | nenhum | Concluída |
 | TASK-1005 | Conferir a competência da nova `date_payment` no `update()` de À Vista e Fixa, com os testes | backend | plan.md §1, §2 e §5 | nenhum | Concluída |
 | TASK-1006 | Conferir as quotas finais da Parcelada (geradas ou enviadas) no `update()`, com os testes | backend | plan.md §1, §3 e §5 | nenhum | Concluída |
-| TASK-1007 | Registrar a convenção em `06-context-backend.md` e subir a versão | doc | plan.md §6 | nenhum | Pendente |
-| TASK-1008 | Revisar a segurança da mudança (`security-reviewer`) e corrigir os achados críticos e altos | backend | plan.md §7 | antes do merge (revisão de rota que trata dado financeiro) | Pendente |
+| TASK-1007 | Registrar a convenção em `06-context-backend.md` e subir a versão | doc | plan.md §6 | nenhum | Concluída |
+| TASK-1008 | Revisar a segurança da mudança (`security-reviewer`) e corrigir os achados críticos e altos | backend | plan.md §7 | antes do merge (revisão de rota que trata dado financeiro) | Concluída (relatório aprovado por ele em 2026-12-22; BAIXOS aceitos, INFO-3 sem issue) |
 
 ## Critérios de aceite
 
