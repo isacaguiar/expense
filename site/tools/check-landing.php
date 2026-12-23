@@ -6,7 +6,7 @@ declare(strict_types=1);
  * Verificação repetível do HTML público do site (TASK-965).
  *
  * Renderiza cada página em um processo PHP próprio, sem servidor e sem rede, e confere os contratos
- * de `docs/feature/20261218-evolucao-landing-page/plan.md` §6.2: títulos, H1, descrição, canonical,
+ * de `docs/feature/concluidas/202612/20261218-evolucao-landing-page/plan.md` §6.2: títulos, H1, descrição, canonical,
  * imagem social, IDs únicos, âncoras, links, imagens, limite de grupos, exemplos, FAQ, JSON-LD,
  * marcação de medição, navegação e aviso de cookies; mais as referências do `site/README.md`.
  * Também renderiza uma página fora da home (`contato.php`) para detectar vazamento dos metadados da home.

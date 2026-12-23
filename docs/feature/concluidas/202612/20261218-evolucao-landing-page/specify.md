@@ -24,7 +24,7 @@ Preservar “Entrar”, padronizar a ação principal como “Criar conta gráti
 
 Abrir com “Você lança uma vez e acompanha tudo.” Mostrar uma compra fictícia de supermercado em que Ana paga R$ 300 e participa da divisão igual com Bruno e Carla. Considerando apenas essa compra, Ana tem R$ 200 a receber e vê R$ 100 em Meus gastos. Bruno e Carla devem R$ 100 cada. Identificar a perspectiva de Ana e diferenciar valor pago, saldo e gasto pessoal.
 
-Respeitar [01-specify.md §3.8](../../sdd/01-specify.md#38-meus-gastos-visão-pessoal-do-mês). A cota depende da participação na despesa. Pagar por terceiros, por si só, não gera gasto pessoal. O acerto não reduz o gasto. Lançamentos privados e classificações individuais não alteram o grupo. Não prometer metas de orçamento, integração bancária ou transferências executadas pelo Expense.
+Respeitar [01-specify.md §3.8](../../../../sdd/01-specify.md#38-meus-gastos-visão-pessoal-do-mês). A cota depende da participação na despesa. Pagar por terceiros, por si só, não gera gasto pessoal. O acerto não reduz o gasto. Lançamentos privados e classificações individuais não alteram o grupo. Não prometer metas de orçamento, integração bancária ou transferências executadas pelo Expense.
 
 ### 2.3 Jornada e demonstração do produto
 
