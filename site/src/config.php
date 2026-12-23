@@ -120,7 +120,7 @@ return [
                 'Meus gastos: controle pessoal do mês, com categorias',
                 'Notificações no app',
             ],
-            'cta_label' => 'Criar minha conta grátis',
+            'cta_label' => 'Criar conta grátis',
         ],
         [
             'name' => 'Pro',

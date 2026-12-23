@@ -1,0 +1,148 @@
+<!doctype html>
+<!--
+  Fonte da imagem social da home: site/public/assets/og-home.png (1200 x 630 px).
+
+  A imagem é gerada deste arquivo, não desenhada à mão. Quando o exemplo da home (`#exemplo`, em
+  site/public/index.php) mudar de valores ou de nomes, edite os textos abaixo, gere de novo e ajuste a
+  descrição `$socialImage['alt']` da home: o texto da imagem e o alt precisam dizer o mesmo.
+
+  Como gerar (Chrome headless, escala 1, viewport 1200 x 630, sem barra de rolagem):
+
+    "C:\Program Files\Google\Chrome\Application\chrome.exe" --headless=new --disable-gpu ^
+      --hide-scrollbars --force-device-scale-factor=1 --window-size=1200,630 ^
+      --screenshot=site\public\assets\og-home.png file:///<caminho absoluto>/site/tools/og-home.html
+
+  Regras de conteúdo (as mesmas da home): exemplo fictício e declarado como tal; a divisão é sempre igual
+  entre os participantes; o Pix sai do aplicativo do banco, então a imagem não mostra QR Code nem promete
+  transferência; nenhum dado real. Todo o conteúdo fica a mais de 50 px das bordas, para sobreviver ao
+  recorte de 2:1 de algumas plataformas (que tira cerca de 15 px do alto e de baixo). Cores e tipografia vêm de site/public/assets/style.css.
+-->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Imagem social da home</title>
+<style>
+  :root {
+    --navy: #0b2545;
+    --green: #16a673;
+    --green-dark: #0a7a4f;
+    --green-soft: #e3f5ec;
+    --bg: #ffffff;
+    --bg-soft: #f7faf9;
+    --text: #1f2430;
+    --text-muted: #64748b;
+    --border: #e5e9ef;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1200px; height: 630px; overflow: hidden; }
+  body {
+    position: relative;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.2;
+  }
+  .glow {
+    position: absolute;
+    right: -180px;
+    top: -140px;
+    width: 720px;
+    height: 720px;
+    border-radius: 50%;
+    background: var(--green-soft);
+    opacity: .7;
+  }
+  .canvas {
+    position: relative;
+    width: 1200px;
+    height: 630px;
+    padding: 56px 72px;
+    display: flex;
+    gap: 56px;
+    align-items: stretch;
+  }
+  .left {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .brand { display: flex; align-items: center; gap: 16px; }
+  .brand img { width: 64px; height: 64px; object-fit: contain; }
+  .brand-word { font-size: 44px; font-weight: 700; white-space: nowrap; }
+  .brand-navy { color: var(--navy); }
+  .brand-green { color: var(--green); }
+  h1 {
+    font-size: 56px;
+    font-weight: 700;
+    line-height: 1.12;
+    color: var(--navy);
+    letter-spacing: -0.5px;
+  }
+  h1 .accent { color: var(--green-dark); display: block; }
+  .tagline { font-size: 30px; color: var(--text-muted); }
+
+  .card {
+    flex: 0 0 420px;
+    align-self: center;
+    background: var(--bg-soft);
+    border: 2px solid var(--border);
+    border-radius: 24px;
+    padding: 26px 30px 0;
+    overflow: hidden;
+    box-shadow: 0 12px 32px rgba(11, 37, 69, .10);
+  }
+  .chip {
+    display: inline-block;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--green-dark);
+    background: var(--green-soft);
+    border-radius: 999px;
+    padding: 6px 16px;
+  }
+  .what { margin-top: 16px; margin-bottom: 4px; font-size: 26px; color: var(--text); }
+  .amount { font-size: 70px; font-weight: 700; line-height: 1.1; color: var(--navy); }
+  .amount.share { color: var(--green-dark); }
+  .split {
+    margin: 12px 0 10px;
+    padding-top: 14px;
+    border-top: 2px solid var(--border);
+    font-size: 24px;
+    color: var(--text-muted);
+  }
+  .per { font-size: 26px; color: var(--text); }
+  .own {
+    margin: 18px -30px 0;
+    padding: 16px 30px 20px;
+    background: var(--green-soft);
+    font-size: 22px;
+    line-height: 1.3;
+    color: var(--text);
+  }
+</style>
+</head>
+<body>
+  <div class="glow" aria-hidden="true"></div>
+  <div class="canvas">
+    <div class="left">
+      <div class="brand">
+        <img src="../public/assets/logo-expense.png" alt="">
+        <span class="brand-word"><span class="brand-navy">Shared</span> <span class="brand-green">Expense</span></span>
+      </div>
+      <h1>Divida as despesas. <span class="accent">Controle seus gastos.</span></h1>
+      <p class="tagline">Controle e divisão de despesas</p>
+    </div>
+    <div class="card">
+      <span class="chip">Exemplo fictício</span>
+      <p class="what">Ana pagou o supermercado</p>
+      <p class="amount">R$&nbsp;300</p>
+      <p class="split">Dividido igualmente entre Ana, Bruno e Carla</p>
+      <p class="amount share">R$&nbsp;100</p>
+      <p class="per">por participante</p>
+      <p class="own">A parte da Ana entra sozinha em Meus gastos.</p>
+    </div>
+  </div>
+</body>
+</html>

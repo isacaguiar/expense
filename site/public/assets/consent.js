@@ -15,6 +15,26 @@
  * mesma origem (ver `frontend/src/analytics/consent.ts`). Mudar o nome do
  * cookie ou os valores aceitos aqui exige mudar lá também: são deploys
  * separados, sem código compartilhado.
+ *
+ * Interações medidas (home e páginas públicas): seis eventos, listados em
+ * `MEASURED` abaixo, marcados no HTML com `data-track` e `data-track-value`
+ * (clique em link e abertura de pergunta) ou `data-track-view` (primeira exposição de um
+ * título). Só o que está em `MEASURED` sai, e só com os valores listados: um
+ * atributo desconhecido, ou com outro valor, é ignorado em silêncio. A lista é
+ * fechada de propósito, para que nenhum texto, endereço, valor ou identificador
+ * chegue ao Analytics por engano. Para medir um ponto novo: marque o HTML, inclua
+ * o evento e o valor em `MEASURED`, em `docs/analytics/README.md` (seção 2.1) e
+ * em `site/README.md`.
+ *
+ * O envio exige, a cada vez: decisão atual `granted` (relida do cookie, então uma
+ * revogação em outra aba vale na hora), ID liberado para o host (`SCD_GA_ID`) e o
+ * Analytics inicializado. Os ouvintes só existem entre o aceite e a revogação, e
+ * nada é guardado para enviar depois: o que aconteceu antes do aceite não sai.
+ *
+ * Espaço do aviso: ele é `position: fixed` e não ocupa lugar na página. Enquanto está visível, este
+ * arquivo publica a altura dele em `--consent-space` (no <html>) e o `style.css` a usa para deixar o
+ * fim da página rolar até ficar acima do aviso e para o foco e as âncoras pararem acima dele. Ao
+ * ocultar o aviso a propriedade é retirada, sem espaço residual.
  */
 (function () {
   'use strict';
@@ -49,13 +69,19 @@
   function loadAnalytics() {
     var id = window.SCD_GA_ID;
 
-    if (!id || window.SCD_GA_LOADED) {
+    if (!id) {
+      return;
+    }
+
+    // Também num novo "aceitar" na mesma carga: a revogação negou o armazenamento
+    // e o gtag.js, já carregado, não o concede de volta sozinho.
+    window.gtag('consent', 'update', { analytics_storage: 'granted' });
+
+    if (window.SCD_GA_LOADED) {
       return;
     }
 
     window.SCD_GA_LOADED = true;
-
-    window.gtag('consent', 'update', { analytics_storage: 'granted' });
 
     var script = document.createElement('script');
     script.async = true;
@@ -66,15 +92,238 @@
     window.gtag('config', id);
   }
 
+  // --- Interações medidas -------------------------------------------------------------------
+
+  // Eventos permitidos, o parâmetro que cada um leva e os únicos valores aceitos. `on` diz o que
+  // dispara: `click` (<a> com `data-track`), `toggle` (abrir um <details> com `data-track`) ou
+  // `view` (primeira exposição de um título com `data-track-view`, sem parâmetro).
+  var MEASURED = {
+    signup_click: {
+      on: 'click',
+      param: 'cta_position',
+      values: ['menu', 'hero', 'pilares', 'como-funciona', 'final', 'precos', 'recursos']
+    },
+    example_click: {
+      on: 'click',
+      param: 'link_position',
+      values: ['hero', 'recursos']
+    },
+    feature_preview_select: {
+      on: 'click',
+      param: 'preview_screen',
+      values: ['tela-grupo', 'tela-por-dia', 'tela-por-categoria']
+    },
+    faq_open: {
+      on: 'toggle',
+      param: 'faq_question',
+      values: [
+        'faq-produto',
+        'faq-sem-grupo',
+        'faq-divisao',
+        'faq-lancamento-duplicado',
+        'faq-pagamento-integral',
+        'faq-visibilidade',
+        'faq-categorias',
+        'faq-parcelas',
+        'faq-pix',
+        'faq-gratuidade'
+      ]
+    },
+    example_view: { on: 'view' },
+    personal_spending_view: { on: 'view' }
+  };
+
+  function spec(name, on) {
+    return typeof name === 'string' &&
+      Object.prototype.hasOwnProperty.call(MEASURED, name) &&
+      MEASURED[name].on === on
+      ? MEASURED[name]
+      : null;
+  }
+
+  // Tudo o que precisa valer no momento do envio, não só no início da carga.
+  function canMeasure() {
+    return (
+      decision() === 'granted' &&
+      !!window.SCD_GA_ID &&
+      window.SCD_GA_LOADED === true &&
+      typeof window.gtag === 'function'
+    );
+  }
+
+  function send(name, definition, value) {
+    var params = {};
+
+    if (!definition || !canMeasure()) {
+      return false;
+    }
+
+    if (definition.param) {
+      if (typeof value !== 'string' || definition.values.indexOf(value) === -1) {
+        return false;
+      }
+
+      params[definition.param] = value;
+    }
+
+    // Medir nunca pode atrapalhar a navegação: o clique segue o seu destino, sem
+    // `preventDefault` nem espera, e um erro aqui não chega à página.
+    try {
+      window.gtag('event', name, params);
+    } catch (error) {
+      return false;
+    }
+
+    return true;
+  }
+
+  function onClick(event) {
+    // Só links: um `data-track` posto num contêiner não faz todo clique dentro dele virar evento.
+    var node = event.target && event.target.closest ? event.target.closest('a[data-track]') : null;
+
+    if (!node) {
+      return;
+    }
+
+    var name = node.getAttribute('data-track');
+    var definition = spec(name, 'click');
+
+    if (definition) {
+      send(name, definition, node.getAttribute('data-track-value'));
+    }
+  }
+
+  // `toggle` não sobe na árvore: por isso o ouvinte é de captura.
+  function onToggle(event) {
+    var node = event.target;
+
+    if (!node || !node.matches || !node.matches('details[data-track]') || !node.open) {
+      return;
+    }
+
+    var name = node.getAttribute('data-track');
+    var definition = spec(name, 'toggle');
+
+    if (definition) {
+      send(name, definition, node.getAttribute('data-track-value'));
+    }
+  }
+
+  // Exposições já enviadas nesta carga da página: cada título conta uma vez, mesmo que a pessoa
+  // revogue e aceite de novo.
+  var seen = {};
+  var observer = null;
+
+  // O segundo argumento é o observador que disparou o callback: `observer` pode já ser `null` se a
+  // revogação desligou tudo com notificações ainda na fila.
+  function onView(entries, source) {
+    entries.forEach(function (entry) {
+      var name = entry.target.getAttribute('data-track-view');
+
+      if (!entry.isIntersecting || !spec(name, 'view')) {
+        return;
+      }
+
+      if (seen[name] || send(name, MEASURED[name], null)) {
+        seen[name] = true;
+        source.unobserve(entry.target);
+      }
+    });
+  }
+
+  function startViews() {
+    // Sem IntersectionObserver não há medição de exposição: contar o título como visto só por
+    // existir na página seria inventar o dado.
+    if (observer || typeof window.IntersectionObserver !== 'function') {
+      return;
+    }
+
+    observer = new window.IntersectionObserver(onView, { threshold: 0.5 });
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-track-view]'), function (node) {
+      if (!seen[node.getAttribute('data-track-view')]) {
+        observer.observe(node);
+      }
+    });
+  }
+
+  var measuring = false;
+
+  function startMeasuring() {
+    if (measuring || !canMeasure()) {
+      return;
+    }
+
+    measuring = true;
+    document.addEventListener('click', onClick);
+    document.addEventListener('toggle', onToggle, true);
+    startViews();
+  }
+
+  function stopMeasuring() {
+    measuring = false;
+    document.removeEventListener('click', onClick);
+    document.removeEventListener('toggle', onToggle, true);
+
+    if (observer) {
+      observer.disconnect();
+      observer = null;
+    }
+  }
+
+  // --- Espaço do aviso aberto ---------------------------------------------------------------
+
+  var SPACE = '--consent-space';
+
+  function reserveSpace() {
+    var root = document.documentElement;
+
+    if (!banner || banner.hidden) {
+      root.style.removeProperty(SPACE);
+      return;
+    }
+
+    // Arredonda para cima: o aviso tem altura fracionária, e faltar um pixel deixaria uma fresta.
+    root.style.setProperty(SPACE, Math.ceil(banner.getBoundingClientRect().height) + 'px');
+  }
+
+  // A altura muda sem o aviso ser aberto nem fechado: redimensionar a janela, girar o aparelho,
+  // aumentar o texto. O ResizeObserver cobre os três; sem ele resta o `resize` da janela.
+  function watchSpace() {
+    if (!banner) {
+      return;
+    }
+
+    if (typeof window.ResizeObserver === 'function') {
+      new window.ResizeObserver(reserveSpace).observe(banner);
+    } else {
+      window.addEventListener('resize', reserveSpace);
+    }
+  }
+
   function show() {
     if (banner) {
       banner.hidden = false;
+      reserveSpace();
     }
   }
 
   function hide() {
     if (banner) {
       banner.hidden = true;
+      reserveSpace();
+    }
+  }
+
+  // Reabrir pelo botão do rodapé: o botão está no fim da página, onde o aviso acaba de aparecer.
+  // `nearest` só rola se ele tiver ficado sob o aviso, e respeita a margem de rolagem do `style.css`.
+  function reopen(event) {
+    var trigger = event && event.currentTarget;
+
+    show();
+
+    if (trigger && typeof trigger.scrollIntoView === 'function') {
+      trigger.scrollIntoView({ block: 'nearest' });
     }
   }
 
@@ -84,8 +333,11 @@
 
     if (value === 'granted') {
       loadAnalytics();
+      startMeasuring();
       return;
     }
+
+    stopMeasuring();
 
     // Numa primeira visita isto é redundante (o padrão já é negado), mas é o
     // que faz a revogação valer na hora, sem esperar o próximo carregamento.
@@ -106,13 +358,16 @@
   // sem este script — clicar nele sem JS não faria nada.
   Array.prototype.forEach.call(document.querySelectorAll('[data-consent-open]'), function (button) {
     button.hidden = false;
-    button.addEventListener('click', show);
+    button.addEventListener('click', reopen);
   });
+
+  watchSpace();
 
   var current = decision();
 
   if (current === 'granted') {
     loadAnalytics();
+    startMeasuring();
   } else if (current === null) {
     show();
   }
