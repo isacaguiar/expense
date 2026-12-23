@@ -76,7 +76,8 @@ class ProofStorageTest extends TestCase
     {
         Storage::fake('local');
         $file = tempnam(sys_get_temp_dir(), 'bin');
-        file_put_contents($file, random_bytes(64));
+        // Fixo, com bytes nulos: bytes aleatórios às vezes parecem texto e o PHP devolve `txt` (flake no CI).
+        file_put_contents($file, str_repeat("\x00\x01\x9f\xff", 16));
 
         $path = ProofStorage::store(new UploadedFile($file, 'x.zzz', 'application/octet-stream', null, true), 42);
 

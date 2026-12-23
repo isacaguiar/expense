@@ -144,3 +144,12 @@ Gate humano: revisão aprovada pelo usuário em 2026-12-23, aceitando o achado b
 | 2026-12-23 | os 5 arquivos que falharam, rodados um a um (`CategoryIcon`, `PayableSettlementList.decision`, `RequireAuth`, `MySpending.analytics`, `PaymentsEntry`) | todos passam (7, 31, 2, 4 e 2 testes) |
 
 Limitação: a suíte inteira do frontend não fechou verde numa só execução por causa da memória da máquina; o CI do PR é a confirmação em ambiente limpo.
+
+## CI do PR #550: `ProofStorageTest` instável (fora do escopo, corrigido para destravar)
+
+O CI Backend do PR falhou em 1 teste de 2669: `Tests\Unit\ProofStorageTest > store never uses the client extension even for content of an unknown type` esperou `.bin`/`.dat` e recebeu `.txt`. Nenhum arquivo do diff da feature toca `ProofStorage`. Causa: o teste gravava `random_bytes(64)` e, em parte dos sorteios, o PHP no Linux classifica o conteúdo como texto. Correção: conteúdo fixo com bytes nulos (`str_repeat("\x00\x01\x9f\xff", 16)`), que nunca é lido como texto. Só `backend/tests/Unit/ProofStorageTest.php` mudou, nenhum código de produção.
+
+| Data | Comando | Resultado |
+|---|---|---|
+| 2026-12-23 | `phpunit tests/Unit/ProofStorageTest.php` (3 execuções, Windows) | `OK (7 tests, 17 assertions)` nas três |
+| 2026-12-23 | `pint --test` no arquivo | PASS |
