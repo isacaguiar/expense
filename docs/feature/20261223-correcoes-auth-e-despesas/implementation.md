@@ -112,3 +112,23 @@ Só comentário no docblock de `Notifier::expensePaid`: quem saiu do grupo e ain
 | 2026-12-23 | `git diff --stat` | só `Notifier.php` (comentário) e este arquivo |
 | 2026-12-23 | `php -l` e `./vendor/bin/pint --test app/Support/Notifier.php` | sem erro de sintaxe; PASS |
 | 2026-12-23 | `./vendor/bin/phpunit --filter NotifierTriggersTest` | `OK (20 tests, 82 assertions)` |
+
+## TASK-1016: revisão de segurança (`security-reviewer`)
+
+Revisão somente leitura de `871548df0f..HEAD` (TASK-1009, 1011, 1012, 1013; a 1015 é só comentário). **Zero críticos, zero altos, zero médios; 1 baixo e 3 informativos.** Nenhuma rota foi criada ou alterada.
+
+| Severidade | Achado | Destino |
+|---|---|---|
+| Baixo | `AuthController::login` (35-40): conta sem senha responde sem `Hash::check`, então há diferença de tempo para conta com senha. O canal já existia entre e-mail inexistente e conta existente; o patch o estende às contas Google. Corpo e status são idênticos (401). | Decisão do usuário: aceitar o risco ou virar task própria (hash fictício no ramo sem senha, também para e-mail inexistente). |
+| Info | `Log::warning` do ramo novo registra só o e-mail, mesmo padrão das linhas 29/43. | Sem ação. |
+| Info | `stopRecurrence`: o 422 de `year`/`month` roda antes da autorização; não vaza existência. 404 para não membro e para despesa deletada, 403 só para membro, igual a `update`/`destroy`. | Sem ação. |
+| Info | `store()` valida `user_creator_id` (`exists:ex_users,id`) mas grava `auth()->id()`: sem forja de criador; permite sondar ids de usuário pelo 422 (já enumeráveis por outros meios). | Limpeza em task própria, com o contrato do front; candidato a item de backlog (precisa do OK do usuário). |
+| Info | Token de recuperação segue em `?token=` na query, caso já aceito pelo projeto. | Sem ação. |
+
+Os três pontos que o revisor não conferiu (fora do diff), conferidos por mim:
+
+- **Throttle do login:** `routes/api.php:31` declara `Route::post('/login', …)` sem `throttle` na rota. Pré-existente e fora do escopo desta feature; vira candidato a item de backlog (precisa do OK do usuário).
+- **`group_id` no `store()`:** `'required|exists:ex_groups,id'` (linha 651) e `Group::findOrFail` (654) rodam antes das regras de `payers`; o `Rule::exists` (678, 680) usa esse valor já validado.
+- **Blade dos e-mails:** `password-reset.blade.php` (28, 32) e o de ativação (70, 74) usam `{{ }}`, escapado.
+
+Gate humano pendente: aprovação desta revisão antes do merge (`tasks.md`, TASK-1016).
