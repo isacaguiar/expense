@@ -66,6 +66,7 @@ Quando o PR do bugfix estiver aberto (não é preciso esperar o merge):
 
 | Arquivo | Título | Concluído em | PR |
 |---|---|---|---|
+| [concluidos/202612/20261223-resumo-meu-a-pagar-nota-expansivel.md](concluidos/202612/20261223-resumo-meu-a-pagar-nota-expansivel.md) | Frase de "nada a pagar" estica a célula "Meu a pagar" | 2026-12-23 | #563 |
 | [concluidos/202612/20261222-percentual-pago-arredonda-para-100.md](concluidos/202612/20261222-percentual-pago-arredonda-para-100.md) | Percentual de pago mostra 100% com valor pendente | 2026-12-22 | #535 |
 | [concluidos/202611/20261110-testes-convite-com-data-fixa.md](concluidos/202611/20261110-testes-convite-com-data-fixa.md) | Dois testes do convite pendente fixam a validade em 10/11 e passaram a falhar (CI vermelho em todo PR contra `dev`; corrigido congelando o relógio nos testes) | 2026-11-10 | #270 |
 | [concluidos/202611/20261103-get-expenses-sem-index-no-controller.md](concluidos/202611/20261103-get-expenses-sem-index-no-controller.md) | `GET /api/expenses` registrado sem `ExpenseController@index`: 500 para qualquer usuário autenticado (corrigido com `->except('index')`) | 2026-11-03 | #266 |
