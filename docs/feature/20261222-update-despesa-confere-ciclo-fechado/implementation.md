@@ -1,4 +1,4 @@
-# Implementation — <Nome da Feature>
+# Implementation — `update()` de despesa confere a competência da nova data
 
 > Como as tasks de `tasks.md` viram código. O fluxo (branch, checklist pré-PR, gates) é o de `docs/sdd/04-implementation.md` — só documente aqui um desvio específico desta feature, se houver.
 
