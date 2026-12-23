@@ -102,3 +102,13 @@ Decisões do plano (§3) mantidas: sem `Hash::check` fictício para igualar o te
 | 2026-12-23 | `npx vite build` (saída em diretório temporário) | `built` sem erros |
 
 Observação de ambiente: a máquina estava com ~0,6 GB de memória livre e o Vitest falhou algumas vezes com "Timeout waiting for worker to respond" na partida do worker (`forks` e `threads`); repetir a execução resolveu. Não é falha de teste. O `beforeEach` do arquivo continua devolvendo `refresh_token: 'refresh-123'` (payload antigo e fictício); o teste novo usa o payload real e cobre o caso.
+
+## TASK-1015: registro da decisão D3-A em `Notifier::expensePaid` (BL-127)
+
+Só comentário no docblock de `Notifier::expensePaid`: quem saiu do grupo e ainda deve uma parcela continua recebendo o aviso de pagamento, com o nome do grupo e a descrição da despesa. Motivo: ele continua devedor (o item 086 deixa sair quem só deve) e precisa saber que o credor marcou a parcela. Decisão D3-A do usuário, 2026-12-23. Nenhum comportamento muda; a issue #458 fecha na TASK-1017.
+
+| Data | Comando | Resultado |
+|---|---|---|
+| 2026-12-23 | `git diff --stat` | só `Notifier.php` (comentário) e este arquivo |
+| 2026-12-23 | `php -l` e `./vendor/bin/pint --test app/Support/Notifier.php` | sem erro de sintaxe; PASS |
+| 2026-12-23 | `./vendor/bin/phpunit --filter NotifierTriggersTest` | `OK (20 tests, 82 assertions)` |

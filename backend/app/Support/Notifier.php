@@ -147,6 +147,12 @@ class Notifier
      * `$actor` é quem registrou o pagamento quando não foi o credor (cadastro em
      * nome de outra pessoa, mesma feature, D4): o aviso leva o nome dele, e ele
      * não recebe o aviso do que fez. Sem `$actor` o autor é o credor, como em `pay()`.
+     *
+     * Quem saiu do grupo e ainda deve uma parcela continua sendo avisado, de
+     * propósito: `expense->payers` não filtra por pertencer ao grupo e o aviso
+     * leva o nome do grupo e a descrição da despesa. Ele continua devedor e
+     * precisa saber que o credor marcou a parcela (feature
+     * 20261223-correcoes-auth-e-despesas, BL-127, decisão D3-A).
      */
     public static function expensePaid(Expense $expense, Quota $quota, float|string|null $amount = null, ?User $actor = null): void
     {
