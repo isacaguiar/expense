@@ -114,5 +114,16 @@ foreach (['editor-chefe', 'redator', 'revisor'] as $nome) {
     };
 }
 
+// --- skill /novo-artigo ------------------------------------------------------------------------------
+$skill = ler("$raiz/.claude/skills/novo-artigo/SKILL.md");
+
+item($skill !== null && preg_match('/\A---\nname: novo-artigo\n/', $skill) === 1, 'skill novo-artigo existe com name: novo-artigo');
+
+foreach (['PORTÃO 1', 'PORTÃO 2', 'PORTÃO 3', 'gh pr view', 'git branch -d', 'git push origin --delete'] as $trecho) {
+    item($skill !== null && str_contains($skill, $trecho), "skill novo-artigo cita \"$trecho\"");
+}
+
+item($skill !== null && !str_contains($skill, 'git branch -D'), 'skill novo-artigo nunca manda usar git branch -D');
+
 echo '== ' . ($falhas === 0 ? 'tudo OK' : "$falhas FALHA(S)") . "\n";
 exit($falhas === 0 ? 0 : 1);
