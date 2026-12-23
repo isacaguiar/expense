@@ -93,6 +93,7 @@ Valem em qualquer lugar:
 | `site/src/legal/privacidade.php` | O bloco `$privacy` e a resposta `faq-visibilidade`. Qualquer commit em `site/src/legal/` muda a data de atualização do documento. |
 | O `id` de uma pergunta de `$faq` | Evite: o id vira âncora, e links salvos ou compartilhados dependem dele. Ele também é o valor medido em `faq_open`, e um id novo precisa entrar em `MEASURED`. |
 | Um link novo para `app_signup_url`, `#exemplo` ou uma tela da prévia | O `data-track` dele e, se for uma posição nova, o valor em `MEASURED`. Sem isso o clique não aparece no relatório. |
+| O texto, os botões ou o CSS do aviso de cookies (`consent.php`, `.consent-banner*`) | Nada de espaço à mão: o `consent.js` mede a altura do aviso. Um elemento novo fixo na base da tela tem de somar a própria altura a `--consent-space` (seção “Aviso de cookies fixo”). |
 | Uma página nova | `site/public/sitemap.xml`, `nav` ou `footer_nav` se entrar no menu, e `$pageTitle`, `$pageDescription` e `$pagePath` próprios. |
 
 ## Checklist antes de publicar
@@ -140,6 +141,7 @@ Revise o que a mudança toca, não tudo.
 
 - [ ] Larguras de 320, 360, 390, 768 e 1440 px: sem rolagem horizontal e com os valores (“R$ 300”) inteiros, sem quebra entre o símbolo e o número.
 - [ ] Teclado: ordem de foco coerente, foco visível e botões de cadastro alcançáveis com o aviso de cookies aberto e fechado.
+- [ ] Aviso de cookies aberto: no fim da página o rodapé e o botão “Preferências de cookies” ficam acima do aviso, e o foco por Tab e os atalhos `#` não terminam debaixo dele. Fechado, não sobra espaço.
 - [ ] Contraste de pelo menos 4,5:1 no texto comum e 3:1 no texto grande, e nada essencial depende de animação.
 
 Para conferir: `php -l` em cada arquivo PHP alterado e o site local no navegador, nas larguras acima.
@@ -181,3 +183,11 @@ Start-Process $chrome -Wait -ArgumentList "--headless=new --disable-gpu --hide-s
 - No HTML, o ponto medido leva `data-track` (o evento) e `data-track-value` (a posição, a tela ou a pergunta), ou `data-track-view` nos dois títulos. Os valores são fixos: nunca texto da página, endereço ou dado de pessoa.
 - Clique só é medido em `<a>`, e a abertura de pergunta só em `<details>`. O `id` de cada pergunta do FAQ é o valor medido.
 - Para medir um ponto novo: marque o HTML, inclua o evento e o valor em `MEASURED` e na tabela do `docs/analytics/README.md`, e confira no navegador que nada sai antes do aceite.
+
+## Aviso de cookies fixo
+
+- O aviso é `position: fixed` e não ocupa lugar na página. Enquanto ele está visível, o `consent.js` publica a altura dele na propriedade `--consent-space` do `<html>`, e o `style.css` a usa em dois lugares: `padding-bottom` do `body` (o fim da página rola até ficar acima do aviso) e `scroll-padding-bottom` do `html` (Tab, `#` e `scrollIntoView` param acima do aviso, não debaixo dele).
+- Ao fechar o aviso a propriedade é retirada e os dois valores caem em 0: a página fica exatamente como antes, sem espaço sobrando. Redimensionar a janela, girar o aparelho ou aumentar o texto atualizam o valor (`ResizeObserver`; sem ele, o evento `resize`).
+- Reabrir pelo botão “Preferências de cookies” do rodapé rola o botão para cima do aviso se ele tiver ficado debaixo.
+- Não ponha `padding-bottom` nem `scroll-padding-bottom` próprios em `html` ou `body` sem somar `var(--consent-space, 0px)`, nem outro elemento fixo na base da tela sem contar com o aviso.
+- Para conferir: abra a página sem o cookie `scd_consent`, vá ao fim e percorra a página com Tab; nenhum link deve ficar sob o aviso. Recuse, reabra pelo rodapé e confira que o espaço some e volta.
