@@ -1037,9 +1037,11 @@ class ExpenseController extends Controller
             'month' => 'required|integer|between:1,12',
         ]);
 
-        $expense = Expense::findOrFail($expenseId);
+        // Mesma regra de `update()` e `destroy()`: membro (404 se não for ou se a despesa foi excluída)
+        // e, depois, criador ou credor (403). Encerrar a cobrança é decisão de quem a criou.
+        $expense = $this->findExpenseForMember($expenseId);
+        $this->authorizeExpenseOwner($expense);
         $group = Group::findOrFail($expense->group_id);
-        $this->authorizeGroupMembership($group);
 
         if ($expense->expense_type !== 'FIXED') {
             return response()->json(['error' => 'Esta despesa não é do tipo Fixa.'], 422);
