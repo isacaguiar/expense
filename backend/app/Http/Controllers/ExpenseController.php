@@ -584,6 +584,32 @@ class ExpenseController extends Controller
         return null;
     }
 
+    /**
+     * Retorna uma resposta 422 se TODAS as quotas (`date_expected`) caem em competência já fechada por
+     * data: a Parcelada só tocaria histórico. Basta uma quota em ciclo aberto para passar (a Parcelada
+     * retroativa é permitida de propósito). Regra única de criar (`store()`) e de editar (`update()`).
+     *
+     * @param  iterable<array{date_expected: string}>  $quotas
+     */
+    private function rejectIfAllQuotasClosed(Group $group, iterable $quotas): ?\Illuminate\Http\JsonResponse
+    {
+        $allClosed = collect($quotas)->every(
+            fn ($quota) => BillingCycle::statusFor(
+                $group->closing_day,
+                Carbon::parse($quota['date_expected']),
+                Carbon::now()
+            ) === 'closed'
+        );
+
+        if (! $allClosed) {
+            return null;
+        }
+
+        return response()->json([
+            'error' => 'Esta despesa parcelada está inteira em competências já fechadas. Para registrá-la, ao menos a última parcela precisa cair num ciclo ainda aberto.',
+        ], 422);
+    }
+
     public function store(Request $request)
     {
         $request->validate([
@@ -668,18 +694,8 @@ class ExpenseController extends Controller
             // já fechada (por data), a despesa só tocaria histórico e é
             // recusada. Ver docs/feature/concluidas/202609/20260903-despesa-parcelada-retroativa/
             // plan.md §1.
-            $allQuotasClosed = collect($quotas)->every(
-                fn ($quota) => BillingCycle::statusFor(
-                    $group->closing_day,
-                    Carbon::parse($quota['date_expected']),
-                    Carbon::now()
-                ) === 'closed'
-            );
-
-            if ($allQuotasClosed) {
-                return response()->json([
-                    'error' => 'Esta despesa parcelada está inteira em competências já fechadas. Para registrá-la, ao menos a última parcela precisa cair num ciclo ainda aberto.',
-                ], 422);
+            if ($response = $this->rejectIfAllQuotasClosed($group, $quotas)) {
+                return $response;
             }
         } elseif ($response = $this->rejectIfCompetenceClosed($group, Carbon::parse($request->date_payment))) {
             // IN_CASH / FIXED: criar uma despesa nova com date_payment numa
