@@ -30,7 +30,7 @@ Executar em ordem conforme o plano §7. Preparar os destinos internos antes de l
 | TASK-963 | Medir interações públicas consentidas | frontend | plan.md §6.1 | antes do merge | Concluída |
 | TASK-964 | Proteger o acesso aos controles com o aviso de cookies | frontend | plan.md §6.2 | antes do merge | Concluída |
 | TASK-965 | Automatizar a verificação do HTML público | frontend | plan.md §6.2 | antes do merge | Concluída |
-| TASK-966 | Validar a jornada integrada | frontend | plan.md §6.2 | antes do merge | Pendente |
+| TASK-966 | Validar a jornada integrada | frontend | plan.md §6.2 | antes do merge | Concluída |
 
 ## Critérios de aceite
 
