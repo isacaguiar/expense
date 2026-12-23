@@ -2,9 +2,10 @@
 
 > Feature: o `PUT /api/expenses/{id}` passa a recusar a edição que leva a despesa (ou as quotas) para uma competência já fechada, como o `store()` já faz ao criar. Origem: item de backlog BL-077 (issue #407), achado da TASK-401 da feature `rateio-parcelas-no-backend`.
 
-Versão: 1.1 · Criado em: 20261222
+Versão: 1.2 · Criado em: 20261222
 
 > v1.1 (2026-12-22): decisões D1-A, D2-A, D3-A e D4-A aprovadas por ele; §3 vira "Decisões adotadas".
+> v1.2 (2026-12-22): na TASK-1005 o teste existente `test_update_of_the_total_value_of_a_fixed_expense_leaves_its_quotas_alone` (Fixa de 05/06 para 10/06, mês já fechado, espera 200) mostrou que a data da Fixa é a âncora da recorrência e que uma Fixa antiga a tem num mês fechado. Ele escolheu a opção B: D4 vira D4-B'.
 
 ---
 
@@ -41,7 +42,7 @@ Como o `store()`: a Parcelada retroativa é permitida de propósito (ao menos um
 | D1 | À Vista e Fixa | A) a mesma do `store()`<br>B) só recusar se a competência estiver selada | **A** | Uma regra só para criar e editar; B deixa editar mês fechado que ainda recalcula ao vivo. |
 | D2 | Parcelada | A) a do `store()`: todas as quotas finais em ciclo fechado<br>B) qualquer quota nova em ciclo fechado | **A** | A Parcelada retroativa é permitida de propósito; B a quebraria na edição. |
 | D3 | Quotas do cliente | A) conferir também<br>B) conferir só a `date_payment` | **A** | Senão a brecha continua por `quotas`. |
-| D4 | Fixa: o `rejectIfCycleClosed` do topo pula a Fixa; o `store()` não pula. Editar a `date_payment` de uma Fixa para um mês fechado | A) conferir a nova data, como o `store()`<br>B) deixar como está (Fixa é recorrente, o template não é uma competência) | **A** | O `store()` recusa a Fixa criada em mês fechado; a edição não pode ser a porta dos fundos. A Fixa não regenera quotas, então só a data final é conferida. |
+| D4 | Fixa: editar a `date_payment` (o `rejectIfCycleClosed` do topo pula a Fixa; o `store()` não) | A) conferir qualquer nova data em mês fechado<br>B') **adotada:** recusar só quando a nova data cai numa competência **diferente da gravada** e fechada; ajustar o dia dentro da mesma competência segue permitido<br>C) não conferir a Fixa | **B'** (escolha dele) | A data da Fixa é a âncora da recorrência e uma Fixa antiga a tem num mês fechado; um teste existente fixa que o dia pode ser ajustado ali. Puxar a Fixa para trás, para um mês fechado que ela não ocupava, é o que mexeria no histórico. |
 
 ## 4. Fora de escopo desta feature
 

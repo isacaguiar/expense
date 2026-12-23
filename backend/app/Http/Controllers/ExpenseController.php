@@ -352,6 +352,32 @@ class ExpenseController extends Controller
             $newQuotas = $this->regeneratedQuotas($expense, $data);
         }
 
+        // Competência da data FINAL (feature 20261222-update-despesa-confere-ciclo-fechado): o
+        // `rejectIfCycleClosed` do topo só olha a data já gravada. Mover a `date_payment` de uma
+        // À Vista ou Fixa para um mês fechado alteraria um histórico imutável, então vale a regra do
+        // `store()`. Só quando a data muda: o web reenvia a mesma data em todo salvamento, e a gravada
+        // já passou pela conferência do topo. Não depende de `$newQuotas`: uma À Vista com quota paga
+        // muda a data sem refazer quotas.
+        //
+        // Fixa (decisão D4-B' do specify): a data é a âncora da recorrência, e uma Fixa antiga tem a
+        // sua num mês fechado. Ajustar o dia DENTRO da mesma competência segue permitido; só é recusado
+        // levá-la para uma competência diferente da gravada que esteja fechada.
+        $finalType = $changingType ? $data['expense_type'] : $expense->expense_type;
+        $dateChanged = array_key_exists('date_payment', $data)
+            && Carbon::parse($data['date_payment'])->toDateString() !== $expense->date_payment->toDateString();
+
+        if ($dateChanged && $finalType !== 'IN_INSTALLMENTS') {
+            $newDate = Carbon::parse($data['date_payment']);
+            $sameCompetenceAsStored = $expense->expense_type === 'FIXED'
+                && BillingCycle::cycleFor($expense->group->closing_day, $newDate)['start']->equalTo(
+                    BillingCycle::cycleFor($expense->group->closing_day, $expense->date_payment)['start']
+                );
+
+            if (! $sameCompetenceAsStored && ($response = $this->rejectIfCompetenceClosed($expense->group, $newDate))) {
+                return $response;
+            }
+        }
+
         // Uma transação só: apagar e recriar as quotas é a parte que pode falhar no
         // meio, e a despesa não pode ficar com a edição aplicada e as quotas
         // parciais (mesmo padrão do store()).

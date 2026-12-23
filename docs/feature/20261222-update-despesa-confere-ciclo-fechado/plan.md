@@ -21,7 +21,7 @@ Uma única mudança de código, em `ExpenseController::update()`, mais uma extra
 
 - Se `$finalType !== 'IN_INSTALLMENTS'` e `$dateChanged`: `rejectIfCompetenceClosed($expense->group, Carbon::parse($data['date_payment']))`, devolvendo a resposta se houver.
 - **Não depende de `$newQuotas`:** uma À Vista com quota paga muda só a `date_payment` sem refazer quotas (a quota paga trava valor e tipo, não a data). Condicionar a `$newQuotas` deixaria essa porta aberta.
-- **Fixa entra pela mesma linha** (D4-A): o `rejectIfCycleClosed` do topo a pula, o `store()` não. A Fixa não regenera quotas, então só a data final é conferida.
+- **Fixa (D4-B', specify v1.2):** o `rejectIfCycleClosed` do topo a pula e o `store()` não. A data da Fixa é a âncora da recorrência, e uma Fixa antiga a tem num mês fechado. Por isso ela só é recusada quando a nova data cai numa competência **diferente** da gravada (`BillingCycle::cycleFor(...)['start']` diferente) e fechada; ajustar o dia dentro da mesma competência segue permitido (`ExpenseControllerShowUpdateDestroyTest`, `test_update_of_the_total_value_of_a_fixed_expense_leaves_its_quotas_alone`). A Fixa não regenera quotas, então só a data final é conferida.
 - **Por que reaproveitar `rejectIfCompetenceClosed` e não escrever outra:** ele já cobre fechamento por data (`BillingCycle::statusFor`) e fechamento manual ativo (`isManuallyClosedAndActive`), "único ponto de checagem" por comentário do próprio código.
 
 ## 3. Parcelada: só recusar se todas as quotas finais caem em ciclo fechado (specify §2.3 e §2.4, D2-A e D3-A)
@@ -47,15 +47,17 @@ Uma única mudança de código, em `ExpenseController::update()`, mais uma extra
 | À Vista, para mês aberto | 200, quota na data nova |
 | À Vista, mesma data reenviada (como o web) | 200 sem conferência nova |
 | À Vista **com quota paga**, só a data para mês fechado | 422 (a porta sem `$newQuotas`) |
-| Fixa, `date_payment` para mês fechado | 422 |
+| Fixa, `date_payment` para mês fechado vindo de outra competência | 422 |
 | Fixa, para mês aberto | 200 |
+| Fixa com a data em mês fechado, ajustando o dia no mesmo mês | 200 |
+| Fixa com a data em mês fechado, indo para outro mês fechado | 422 |
 | Parcelada, nova data com todas as parcelas em fechado | 422 com o texto da Parcelada |
 | Parcelada, nova data com ao menos uma parcela em ciclo aberto | 200 (retroativa continua valendo) |
 | Troca À Vista→Parcelada com `quotas` todas em fechado | 422 (D3-A) |
 | Troca À Vista→Parcelada com `quotas` com uma em aberto | 200 |
 | Edição só de descrição numa despesa qualquer | 200, sem conferência nova |
 
-Mutantes obrigatórios: sem a conferência da À Vista, 3 ou mais falham; sem a conferência independente de `$newQuotas`, o caso da quota paga falha. Regressão: `ExpenseControllerStoreTest`, `ExpenseControllerStorePaymentTest`, `ExpenseControllerShowUpdateDestroyTest`, `ExpenseUpdatePayRaceTest` e a suíte backend completa.
+Mutantes obrigatórios: sem a conferência da À Vista, 3 ou mais falham; sem a exceção da mesma competência da Fixa, o caso do ajuste de dia falha; sem a conferência independente de `$newQuotas`, o caso da quota paga falha. Regressão: `ExpenseControllerStoreTest`, `ExpenseControllerStorePaymentTest`, `ExpenseControllerShowUpdateDestroyTest`, `ExpenseUpdatePayRaceTest` e a suíte backend completa.
 
 ## 6. Documentação
 
