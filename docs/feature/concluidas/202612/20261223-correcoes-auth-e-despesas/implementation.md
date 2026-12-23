@@ -153,3 +153,9 @@ O CI Backend do PR falhou em 1 teste de 2669: `Tests\Unit\ProofStorageTest > sto
 |---|---|---|
 | 2026-12-23 | `phpunit tests/Unit/ProofStorageTest.php` (3 execuções, Windows) | `OK (7 tests, 17 assertions)` nas três |
 | 2026-12-23 | `pint --test` no arquivo | PASS |
+
+## TASK-1017 e encerramento
+
+PR #550 mergeado por Isac em `dev` (`a49e9e1f5a`, 2026-12-23). Com a aprovação dele, as seis issues foram fechadas com comentário citando o PR: #447, #451, #452, #458 e #381 com a correção, e #453 (BL-127) sem código, pela decisão D3-A. `gh issue view` confirma as seis `CLOSED` com um comentário cada. Pasta arquivada em `docs/feature/concluidas/202612/` (ADR-009).
+
+Itens que seguem sem issue, à espera de decisão do usuário: `throttle` no `POST /api/login`; limpeza do `user_creator_id` validado e ignorado no `store()`; diferença de tempo no login (achado baixo, aceito).
