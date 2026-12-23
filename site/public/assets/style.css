@@ -1586,6 +1586,24 @@ html {
   margin-left: auto;
 }
 
+/*
+ * Espaço do aviso aberto (TASK-964). O aviso é `fixed` e não ocupa lugar na página: sem isto ele
+ * cobre o fim dela (rodapé, política de privacidade, botão de preferências) e qualquer controle que
+ * o navegador role até a borda da janela ao receber foco ou ao ser destino de uma âncora.
+ * O `consent.js` publica a altura do aviso em `--consent-space` enquanto ele está visível e retira a
+ * propriedade ao ocultá-lo; sem ela os dois valores caem em 0 e a página é a mesma de antes.
+ *   - `padding-bottom` do body: o fim da página rola até ficar acima do aviso;
+ *   - `scroll-padding-bottom` do html: Tab, âncoras e `scrollIntoView` param acima do aviso, não
+ *     debaixo dele.
+ */
+html {
+  scroll-padding-bottom: var(--consent-space, 0px);
+}
+
+body {
+  padding-bottom: var(--consent-space, 0px);
+}
+
 /* ---------- Responsive ---------- */
 
 @media (max-width: 960px) {

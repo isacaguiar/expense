@@ -30,6 +30,11 @@
  * revogação em outra aba vale na hora), ID liberado para o host (`SCD_GA_ID`) e o
  * Analytics inicializado. Os ouvintes só existem entre o aceite e a revogação, e
  * nada é guardado para enviar depois: o que aconteceu antes do aceite não sai.
+ *
+ * Espaço do aviso: ele é `position: fixed` e não ocupa lugar na página. Enquanto está visível, este
+ * arquivo publica a altura dele em `--consent-space` (no <html>) e o `style.css` a usa para deixar o
+ * fim da página rolar até ficar acima do aviso e para o foco e as âncoras pararem acima dele. Ao
+ * ocultar o aviso a propriedade é retirada, sem espaço residual.
  */
 (function () {
   'use strict';
@@ -266,15 +271,59 @@
     }
   }
 
+  // --- Espaço do aviso aberto ---------------------------------------------------------------
+
+  var SPACE = '--consent-space';
+
+  function reserveSpace() {
+    var root = document.documentElement;
+
+    if (!banner || banner.hidden) {
+      root.style.removeProperty(SPACE);
+      return;
+    }
+
+    // Arredonda para cima: o aviso tem altura fracionária, e faltar um pixel deixaria uma fresta.
+    root.style.setProperty(SPACE, Math.ceil(banner.getBoundingClientRect().height) + 'px');
+  }
+
+  // A altura muda sem o aviso ser aberto nem fechado: redimensionar a janela, girar o aparelho,
+  // aumentar o texto. O ResizeObserver cobre os três; sem ele resta o `resize` da janela.
+  function watchSpace() {
+    if (!banner) {
+      return;
+    }
+
+    if (typeof window.ResizeObserver === 'function') {
+      new window.ResizeObserver(reserveSpace).observe(banner);
+    } else {
+      window.addEventListener('resize', reserveSpace);
+    }
+  }
+
   function show() {
     if (banner) {
       banner.hidden = false;
+      reserveSpace();
     }
   }
 
   function hide() {
     if (banner) {
       banner.hidden = true;
+      reserveSpace();
+    }
+  }
+
+  // Reabrir pelo botão do rodapé: o botão está no fim da página, onde o aviso acaba de aparecer.
+  // `nearest` só rola se ele tiver ficado sob o aviso, e respeita a margem de rolagem do `style.css`.
+  function reopen(event) {
+    var trigger = event && event.currentTarget;
+
+    show();
+
+    if (trigger && typeof trigger.scrollIntoView === 'function') {
+      trigger.scrollIntoView({ block: 'nearest' });
     }
   }
 
@@ -309,8 +358,10 @@
   // sem este script — clicar nele sem JS não faria nada.
   Array.prototype.forEach.call(document.querySelectorAll('[data-consent-open]'), function (button) {
     button.hidden = false;
-    button.addEventListener('click', show);
+    button.addEventListener('click', reopen);
   });
+
+  watchSpace();
 
   var current = decision();
 
