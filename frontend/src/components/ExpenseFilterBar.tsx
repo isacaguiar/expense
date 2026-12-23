@@ -1,8 +1,9 @@
 import React from 'react';
-import { Autocomplete, Box, TextField, ToggleButton, ToggleButtonGroup } from '@mui/material';
+import { Autocomplete, Box, MenuItem, TextField } from '@mui/material';
 import SearchOutlinedIcon from '@mui/icons-material/SearchOutlined';
 import type { ExpenseFilterControls } from '../hooks/useExpenseFilters';
 import type { FilterOption } from '../utils/expenseFilters';
+import type { ResponsibilityFilter } from '../utils/myShare';
 
 // O projeto não configura o locale do MUI; sem estes textos o Autocomplete
 // aparece em inglês ("No options", "Clear").
@@ -20,8 +21,7 @@ type PersonFilterProps = {
   onChange: (keys: string[]) => void;
 };
 
-// Select múltiplo de pessoas, igual para Credor e Devedores. Em tela estreita
-// ocupa a linha inteira, em vez de espremer os chips ao lado da busca.
+// Select múltiplo de pessoas, igual para Credor e Devedores.
 const PersonFilter: React.FC<PersonFilterProps> = ({ label, options, selected, onChange }) => (
   <Autocomplete
     multiple
@@ -35,28 +35,80 @@ const PersonFilter: React.FC<PersonFilterProps> = ({ label, options, selected, o
     isOptionEqualToValue={(option, value) => option.key === value.key}
     onChange={(_, values) => onChange(values.map(value => value.key))}
     renderInput={params => <TextField {...params} label={label} />}
-    sx={{ width: { xs: '100%', sm: 240 } }}
+    sx={{ minWidth: 0 }}
   />
 );
 
+type Option<T extends string> = { value: T; label: string };
+
+type ChoiceFilterProps<T extends string> = {
+  label: string;
+  value: T;
+  options: ReadonlyArray<Option<T>>;
+  onChange: (value: T) => void;
+};
+
+// Lista suspensa de escolha única (Tipo, Status, Responsabilidade).
+const ChoiceFilter = <T extends string>({ label, value, options, onChange }: ChoiceFilterProps<T>) => (
+  <TextField
+    select
+    size="small"
+    label={label}
+    value={value}
+    onChange={e => onChange(e.target.value as T)}
+    sx={{ minWidth: 0 }}
+  >
+    {options.map(option => (
+      <MenuItem key={option.value} value={option.value}>
+        {option.label}
+      </MenuItem>
+    ))}
+  </TextField>
+);
+
+const TYPE_OPTIONS = [
+  { value: 'all', label: 'Todos' },
+  { value: 'fixed', label: 'Fixas' },
+  { value: 'variable', label: 'Variáveis' }
+] as const;
+
+const STATUS_OPTIONS = [
+  { value: 'all', label: 'Todos' },
+  { value: 'paid', label: 'Pagas' },
+  { value: 'pending', label: 'Pendentes' }
+] as const;
+
+const RESPONSIBILITY_OPTIONS = [
+  { value: 'all', label: 'Todas' },
+  { value: 'mine', label: 'Minhas' },
+  { value: 'others', label: 'Quem você paga' }
+] as const;
+
 type ExpenseFilterBarProps = {
   filters: ExpenseFilterControls;
+  /** Ausente = sem o campo "Responsabilidade" (Pagamentos, Visão do grupo). */
+  responsibility?: { value: ResponsibilityFilter; onChange: (value: ResponsibilityFilter) => void };
 };
 
 /**
  * Busca e filtros da lista de despesas (credor, devedores, tipo, status), os mesmos
  * em Despesas e em Pagamentos. Só desenha e repassa os `onChange` ao estado de
- * `useExpenseFilters`; quem filtra é `utils/expenseFilters.ts`.
- * docs/feature/concluidas/202610/20261026-organizacao-despesas-pagamentos/plan.md §4
+ * `useExpenseFilters`; quem filtra é `utils/expenseFilters.ts` (e `utils/myShare.ts`
+ * para a responsabilidade). docs/feature/concluidas/202612/20261223-despesas-resumo-e-minha-parte/plan.md §2
  */
-const ExpenseFilterBar: React.FC<ExpenseFilterBarProps> = ({ filters }) => (
-  <Box display="flex" gap={2} mb={3} flexWrap="wrap" alignItems="center">
+const ExpenseFilterBar: React.FC<ExpenseFilterBarProps> = ({ filters, responsibility }) => (
+  <Box
+    display="grid"
+    gap={2}
+    mb={3}
+    sx={{ gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(3, minmax(0, 1fr))' } }}
+  >
     <TextField
       label="Buscar despesa"
       value={filters.search}
       onChange={e => filters.setSearch(e.target.value)}
       size="small"
-      sx={{ minWidth: 240 }}
+      sx={{ gridColumn: { xs: '1 / -1', sm: 'auto' }, minWidth: 0 }}
       InputProps={{
         startAdornment: <SearchOutlinedIcon fontSize="small" sx={{ color: 'text.secondary', mr: 1 }} />
       }}
@@ -73,28 +125,21 @@ const ExpenseFilterBar: React.FC<ExpenseFilterBarProps> = ({ filters }) => (
       selected={filters.selectedDebtors}
       onChange={filters.setDebtorKeys}
     />
-    <ToggleButtonGroup
-      aria-label="Tipo"
-      value={filters.typeFilter}
-      exclusive
-      size="small"
-      onChange={(_, value) => value && filters.setTypeFilter(value)}
-    >
-      <ToggleButton value="all">Todas</ToggleButton>
-      <ToggleButton value="fixed">Fixas</ToggleButton>
-      <ToggleButton value="variable">Variáveis</ToggleButton>
-    </ToggleButtonGroup>
-    <ToggleButtonGroup
-      aria-label="Status"
+    {responsibility && (
+      <ChoiceFilter
+        label="Responsabilidade"
+        value={responsibility.value}
+        options={RESPONSIBILITY_OPTIONS}
+        onChange={responsibility.onChange}
+      />
+    )}
+    <ChoiceFilter label="Tipo" value={filters.typeFilter} options={TYPE_OPTIONS} onChange={filters.setTypeFilter} />
+    <ChoiceFilter
+      label="Status"
       value={filters.statusFilter}
-      exclusive
-      size="small"
-      onChange={(_, value) => value && filters.setStatusFilter(value)}
-    >
-      <ToggleButton value="all">Todas</ToggleButton>
-      <ToggleButton value="paid">Pagas</ToggleButton>
-      <ToggleButton value="pending">Pendentes</ToggleButton>
-    </ToggleButtonGroup>
+      options={STATUS_OPTIONS}
+      onChange={filters.setStatusFilter}
+    />
   </Box>
 );
 

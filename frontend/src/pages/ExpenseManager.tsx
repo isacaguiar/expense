@@ -1,4 +1,4 @@
-import React, { useId, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import axios from 'axios';
 import { API_BASE_URL } from '../config';
 import {
@@ -14,7 +14,6 @@ import {
   DialogTitle,
   DialogContent,
   DialogActions,
-  Grid,
   IconButton,
   Link as MuiLink,
   Paper,
@@ -47,9 +46,8 @@ import SavingsOutlinedIcon from '@mui/icons-material/SavingsOutlined';
 import ImageOutlinedIcon from '@mui/icons-material/ImageOutlined';
 import { useGroupCycle, cycleStatusChip, SummaryExpense } from '../hooks/useGroupCycle';
 import { usePaymentActions } from '../hooks/usePaymentActions';
-import SummarySidePanel from '../components/SummarySidePanel';
+import FinancialSummaryCard from '../components/FinancialSummaryCard';
 import CycleClosingAlert from '../components/CycleClosingAlert';
-import CycleTotalsCards from '../components/CycleTotalsCards';
 import { usePersistedFlag } from '../hooks/usePersistedFlag';
 import PaymentProofDialog, { PaymentProofValue } from '../components/PaymentProofDialog';
 import { brandColors } from '../theme/brandColors';
@@ -60,8 +58,15 @@ import { useExpenseFilters } from '../hooks/useExpenseFilters';
 import { formatShortDate } from '../utils/dates';
 import { expenseRowKey, sortExpensesByOccurrence } from '../utils/cycleOrdering';
 import { useCurrentUserId } from '../hooks/useCurrentUserId';
+import { usePersonalView } from '../hooks/usePersonalView';
 import { useGroupMembers } from '../hooks/useGroupMembers';
 import { buildPersonalScope } from '../utils/personalScope';
+import {
+  filterByResponsibility,
+  idsForResponsibility,
+  shareCents,
+  type ResponsibilityFilter
+} from '../utils/myShare';
 import useProofViewer from '../hooks/useProofViewer';
 
 // exp.date vem como 'YYYY-MM-DD'; new Date(string) interpreta como meia-noite UTC,
@@ -95,7 +100,7 @@ const detailTypeLabel = (exp: SummaryExpense): string => {
   return exp.isFixed ? 'Fixa' : 'Variável';
 };
 
-// Preferência de esconder os cartões de totais ('1' = escondidos). O `Profile` limpa o localStorage ao sair.
+// Preferência de recolher o resumo financeiro ('1' = recolhido). O `Profile` limpa o localStorage ao sair.
 const TOTALS_HIDDEN_KEY = 'expense.despesas.totalsHidden';
 
 const ExpenseManager: React.FC = () => {
@@ -105,20 +110,20 @@ const ExpenseManager: React.FC = () => {
   const { proofLinkProps, proofViewer } = useProofViewer();
 
   const { summary, loading, error, cyclesAgo, goToPreviousCycle, goToNextCycle, reload } = useGroupCycle(groupId);
-  // Quem prefere a tela só com a lista esconde os totais; a escolha fica no navegador.
-  const [totalsHidden, toggleTotalsHidden] = usePersistedFlag(TOTALS_HIDDEN_KEY, false);
-  const totalsBlockId = useId();
+  // Quem prefere a tela só com a lista recolhe o resumo; a escolha fica no navegador.
+  const [summaryCollapsed, toggleSummaryCollapsed] = usePersistedFlag(TOTALS_HIDDEN_KEY, false);
   const expenses = summary?.expenses ?? [];
 
   const currentUserId = useCurrentUserId();
 
-  // "Quem paga por quem" para a Minha visão do painel; sem os membros, ou sem usuário, `scope` é `null`
-  // e o painel fica na Visão do grupo (feature 20261222-visao-financeira-personalizada).
+  // "Quem paga por quem" para a Minha visão; sem os membros, ou sem usuário, `scope` é `null`
+  // e a tela fica na Visão do grupo (feature 20261222-visao-financeira-personalizada).
   const groupMembers = useGroupMembers(groupId);
   const personalScope = useMemo(
     () => (groupMembers ? buildPersonalScope(groupMembers, currentUserId) : null),
     [groupMembers, currentUserId]
   );
+  const { view, setView, isAvailable: isViewAvailable } = usePersonalView(groupId, personalScope);
 
   // Ordem de apresentação: em aberto antes das pagas e, em cada grupo, data da ocorrência
   // decrescente, desempate por id (item 160). Vale para cards e tabela; a lista da API
@@ -130,9 +135,10 @@ const ExpenseManager: React.FC = () => {
   // já ordenada; o mesmo hook e a mesma barra servem a Pagamentos (plan.md §4).
   const filters = useExpenseFilters(sortedExpenses);
 
-  // Atalho de "Meu total a pagar" (D7): aplica Devedores = meu conjunto e Status = Pendentes com os
-  // filtros que já existem, sem filtro novo. Os totais e o painel não reagem (R7). As chaves cobrem os
-  // dois formatos de devedor (por id e, em ciclo selado antigo, por nome); só as que são opção valem.
+  // Atalho "Ver na lista" da composição do a pagar: aplica Devedores = meu conjunto com o filtro que já
+  // existe, sem mexer no Status (um acerto pode seguir pendente numa despesa já paga ao credor). O resumo
+  // não reage. As chaves cobrem os dois formatos de devedor (por id e, em ciclo selado antigo, por nome);
+  // só as que são opção valem.
   const [myPayableShortcut, setMyPayableShortcut] = useState(false);
   const showMyPayable = () => {
     if (!personalScope) return;
@@ -140,17 +146,37 @@ const ExpenseManager: React.FC = () => {
     filters.setDebtorKeys(
       personalScope.ids.flatMap(id => [`id:${id}`, ...(nameOf.has(id) ? [`name:${nameOf.get(id)}`] : [])])
     );
-    filters.setStatusFilter('pending');
+    // "Minhas" esconderia as despesas de quem eu pago, que entram no total.
+    setResponsibility('all');
     setMyPayableShortcut(true);
   };
   const undoMyPayable = () => {
     filters.setDebtorKeys([]);
-    filters.setStatusFilter('all');
     setMyPayableShortcut(false);
   };
-  // O chip some sozinho se a pessoa mexer nos filtros que o atalho aplicou.
-  const myPayableActive = myPayableShortcut && filters.statusFilter === 'pending' && filters.selectedDebtors.length > 0;
+  // O chip some sozinho se a pessoa limpar o filtro que o atalho aplicou.
+  const myPayableActive = myPayableShortcut && filters.selectedDebtors.length > 0;
   const { filteredExpenses } = filters;
+
+  // "Minha parte" e o filtro de responsabilidade existem só na Minha visão. O filtro exige que eu pague
+  // por alguém e que toda despesa traga os ids do rateio (ciclo selado antigo não traz); fora disso vale
+  // "Todas" (feature 20261223-despesas-resumo-e-minha-parte, plan.md §6).
+  const mineScope = view === 'mine' && currentUserId !== null ? personalScope : null;
+  const [responsibility, setResponsibility] = useState<ResponsibilityFilter>('all');
+  const canFilterByResponsibility =
+    mineScope !== null &&
+    mineScope.payingForIds.length > 0 &&
+    expenses.every(exp => exp.participantDetails);
+  const effectiveResponsibility = canFilterByResponsibility ? responsibility : 'all';
+  const visibleExpenses =
+    mineScope && currentUserId !== null
+      ? filterByResponsibility(filteredExpenses, mineScope, currentUserId, effectiveResponsibility)
+      : filteredExpenses;
+  const shareIds =
+    mineScope && currentUserId !== null
+      ? idsForResponsibility(mineScope, currentUserId, effectiveResponsibility)
+      : null;
+  const shareLabel = effectiveResponsibility === 'others' ? 'Parte de quem você paga' : 'Minha parte';
 
   // Modal de detalhamento da despesa
   const [detailExpenseId, setDetailExpenseId] = useState<number | null>(null);
@@ -531,6 +557,11 @@ const ExpenseManager: React.FC = () => {
     </Box>
   );
 
+  const formatShare = (exp: SummaryExpense, ids: number[]) => {
+    const share = shareCents(exp, ids);
+    return share === null ? '—' : `R$ ${formatValue(share / 100)}`;
+  };
+
   const renderExpenseCards = (list: SummaryExpense[]) => (
     <Stack spacing={1.5}>
       {list.map(exp => (
@@ -558,8 +589,13 @@ const ExpenseManager: React.FC = () => {
               Data: {formatShortDate(exp.date)}
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-              Valor: R$ {formatValue(exp.value)}
+              {shareIds ? 'Valor total' : 'Valor'}: R$ {formatValue(exp.value)}
             </Typography>
+            {shareIds && (
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                {shareLabel}: {formatShare(exp, shareIds)}
+              </Typography>
+            )}
             <Box display="flex" alignItems="center" gap={1} sx={{ mt: 0.5 }}>
               <Typography variant="body2" color="text.secondary">
                 Credor:
@@ -660,28 +696,29 @@ const ExpenseManager: React.FC = () => {
             variant={cycleStatusChip[summary.cycle.status].variant}
             size="small"
           />
-          <Button
-            size="small"
-            onClick={toggleTotalsHidden}
-            aria-expanded={!totalsHidden}
-            aria-controls={totalsBlockId}
-          >
-            {totalsHidden ? 'Mostrar totais' : 'Ocultar totais'}
-          </Button>
         </Box>
       )}
 
-      {/* Totais do ciclo inteiro: vêm do `summary.totals`, não da lista filtrada, então
-          buscar ou filtrar não os altera (R2). O intervalo de datas já está no seletor. */}
+      {/* Resumo do ciclo inteiro: vem do `summary`, não da lista filtrada, então buscar ou filtrar
+          não o altera. O intervalo de datas já está no seletor. */}
       {!loading && !error && summary && (
-        <Box id={totalsBlockId}>
-          {!totalsHidden && (
-            <CycleTotalsCards totals={summary.totals} cycle={summary.cycle} showCycleRange={false} />
-          )}
-        </Box>
+        <FinancialSummaryCard
+          totals={summary.totals}
+          balances={summary.balances}
+          settlements={summary.settlements}
+          cycleStatus={summary.cycle.status}
+          currentUserId={currentUserId}
+          scope={personalScope}
+          view={view}
+          onViewChange={setView}
+          isViewAvailable={isViewAvailable}
+          collapsed={summaryCollapsed}
+          onToggleCollapsed={toggleSummaryCollapsed}
+          onShowMyPayable={showMyPayable}
+        />
       )}
 
-      {/* Grid principal: listagem à esquerda, saldo por pessoa à direita */}
+      {/* Listagem */}
       {loading ? (
         <Box display="flex" justifyContent="center" mt={4}>
           <CircularProgress />
@@ -689,132 +726,127 @@ const ExpenseManager: React.FC = () => {
       ) : error ? (
         <Typography color="error">{error}</Typography>
       ) : (
-        <Grid container spacing={3}>
-          <Grid size={{ xs: 12, sm: 12, lg: 8 }}>
-            {/* Busca e filtros (credor, devedores, tipo, status) */}
-            <ExpenseFilterBar filters={filters} />
-            {myPayableActive && (
-              <Chip
-                size="small"
-                color="primary"
-                variant="outlined"
-                label="Filtro do meu total a pagar · Desfazer"
-                onClick={undoMyPayable}
-                sx={{ mb: 2 }}
-              />
-            )}
+        <Box>
+          {/* Busca e filtros (credor, devedores, tipo, status) */}
+          <ExpenseFilterBar
+            filters={filters}
+            responsibility={
+              canFilterByResponsibility ? { value: responsibility, onChange: setResponsibility } : undefined
+            }
+          />
+          {myPayableActive && (
+            <Chip
+              size="small"
+              color="primary"
+              variant="outlined"
+              label="Filtro do meu total a pagar · Desfazer"
+              onClick={undoMyPayable}
+              sx={{ mb: 2 }}
+            />
+          )}
 
-            {expenses.length === 0 ? (
-              <Box display="flex" flexDirection="column" alignItems="center" textAlign="center" py={6} gap={2}>
-                <Box
-                  display="flex"
-                  alignItems="center"
-                  justifyContent="center"
-                  sx={{
-                    width: 72,
-                    height: 72,
-                    borderRadius: '50%',
-                    bgcolor: brandColors.primaryLight,
-                    color: brandColors.primary
-                  }}
-                >
-                  <SavingsOutlinedIcon sx={{ fontSize: 36 }} />
-                </Box>
-                <Typography color="text.secondary">Nenhuma despesa encontrada para esta competência.</Typography>
+          {expenses.length === 0 ? (
+            <Box display="flex" flexDirection="column" alignItems="center" textAlign="center" py={6} gap={2}>
+              <Box
+                display="flex"
+                alignItems="center"
+                justifyContent="center"
+                sx={{
+                  width: 72,
+                  height: 72,
+                  borderRadius: '50%',
+                  bgcolor: brandColors.primaryLight,
+                  color: brandColors.primary
+                }}
+              >
+                <SavingsOutlinedIcon sx={{ fontSize: 36 }} />
               </Box>
-            ) : filteredExpenses.length === 0 ? (
-              <Box display="flex" flexDirection="column" alignItems="center" textAlign="center" py={6} gap={2}>
-                <Box
-                  display="flex"
-                  alignItems="center"
-                  justifyContent="center"
-                  sx={{
-                    width: 72,
-                    height: 72,
-                    borderRadius: '50%',
-                    bgcolor: brandColors.primaryLight,
-                    color: brandColors.primary
-                  }}
-                >
-                  <SavingsOutlinedIcon sx={{ fontSize: 36 }} />
-                </Box>
-                <Typography color="text.secondary">Nenhuma despesa encontrada para esse filtro.</Typography>
+              <Typography color="text.secondary">Nenhuma despesa encontrada para esta competência.</Typography>
+            </Box>
+          ) : visibleExpenses.length === 0 ? (
+            <Box display="flex" flexDirection="column" alignItems="center" textAlign="center" py={6} gap={2}>
+              <Box
+                display="flex"
+                alignItems="center"
+                justifyContent="center"
+                sx={{
+                  width: 72,
+                  height: 72,
+                  borderRadius: '50%',
+                  bgcolor: brandColors.primaryLight,
+                  color: brandColors.primary
+                }}
+              >
+                <SavingsOutlinedIcon sx={{ fontSize: 36 }} />
               </Box>
-            ) : compact ? (
-              renderExpenseCards(filteredExpenses)
-            ) : (
-              <TableContainer component={Paper} elevation={0} sx={{ overflowX: 'auto' }}>
-                <Table>
-                  <TableHead>
-                    <TableRow sx={{ bgcolor: 'grey.50' }}>
-                      <TableCell sx={{ fontWeight: 600, color: 'text.secondary' }}>Data</TableCell>
-                      <TableCell sx={{ fontWeight: 600, color: 'text.secondary' }}>Tipo</TableCell>
-                      <TableCell sx={{ fontWeight: 600, color: 'text.secondary' }}>Despesa</TableCell>
-                      <TableCell sx={{ fontWeight: 600, color: 'text.secondary' }}>Valor</TableCell>
-                      <TableCell sx={{ fontWeight: 600, color: 'text.secondary' }}>Credor</TableCell>
-                      <TableCell sx={{ fontWeight: 600, color: 'text.secondary' }}>Status</TableCell>
-                      <TableCell align="right" sx={{ fontWeight: 600, color: 'text.secondary' }}>
-                        Ações
+              <Typography color="text.secondary">Nenhuma despesa encontrada para esse filtro.</Typography>
+            </Box>
+          ) : compact ? (
+            renderExpenseCards(visibleExpenses)
+          ) : (
+            <TableContainer component={Paper} elevation={0} sx={{ overflowX: 'auto' }}>
+              <Table>
+                <TableHead>
+                  <TableRow sx={{ bgcolor: 'grey.50' }}>
+                    <TableCell sx={{ fontWeight: 600, color: 'text.secondary' }}>Data</TableCell>
+                    <TableCell sx={{ fontWeight: 600, color: 'text.secondary' }}>Tipo</TableCell>
+                    <TableCell sx={{ fontWeight: 600, color: 'text.secondary' }}>Despesa</TableCell>
+                    <TableCell sx={{ fontWeight: 600, color: 'text.secondary' }}>
+                      {shareIds ? 'Valor total' : 'Valor'}
+                    </TableCell>
+                    {shareIds && (
+                      <TableCell sx={{ fontWeight: 600, color: 'text.secondary' }}>{shareLabel}</TableCell>
+                    )}
+                    <TableCell sx={{ fontWeight: 600, color: 'text.secondary' }}>Credor</TableCell>
+                    <TableCell sx={{ fontWeight: 600, color: 'text.secondary' }}>Status</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 600, color: 'text.secondary' }}>
+                      Ações
+                    </TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {visibleExpenses.map(exp => (
+                    <TableRow key={expenseRowKey(exp)} hover>
+                      <TableCell>{formatShortDate(exp.date)}</TableCell>
+                      <TableCell>
+                        {renderTypeIcon(exp)}
+                      </TableCell>
+                      <TableCell>
+                        <MuiLink component={Link} to={`/groups/${groupId}/expenses/${exp.id}`} underline="hover">
+                          {exp.description}
+                        </MuiLink>
+                      </TableCell>
+                      <TableCell>
+                        R$ {formatValue(exp.value)}
+                      </TableCell>
+                      {shareIds && <TableCell>{formatShare(exp, shareIds)}</TableCell>}
+                      <TableCell>
+                        <Box display="flex" alignItems="center" gap={1}>
+                          <UserAvatar
+                            name={exp.payerName || '-'}
+                            avatarUrl={exp.payerAvatarUrl}
+                            sx={{ width: 28, height: 28, fontSize: '0.75rem' }}
+                          />
+                          {exp.payerName || '-'}
+                        </Box>
+                      </TableCell>
+                      <TableCell>
+                        <Chip
+                          label={exp.paid ? 'Paga' : 'Pendente'}
+                          color={exp.paid ? 'success' : 'warning'}
+                          size="small"
+                        />
+                      </TableCell>
+                      <TableCell align="right">
+                        {renderExpenseActions(exp)}
                       </TableCell>
                     </TableRow>
-                  </TableHead>
-                  <TableBody>
-                    {filteredExpenses.map(exp => (
-                      <TableRow key={expenseRowKey(exp)} hover>
-                        <TableCell>{formatShortDate(exp.date)}</TableCell>
-                        <TableCell>
-                          {renderTypeIcon(exp)}
-                        </TableCell>
-                        <TableCell>
-                          <MuiLink component={Link} to={`/groups/${groupId}/expenses/${exp.id}`} underline="hover">
-                            {exp.description}
-                          </MuiLink>
-                        </TableCell>
-                        <TableCell>
-                          R$ {formatValue(exp.value)}
-                        </TableCell>
-                        <TableCell>
-                          <Box display="flex" alignItems="center" gap={1}>
-                            <UserAvatar
-                              name={exp.payerName || '-'}
-                              avatarUrl={exp.payerAvatarUrl}
-                              sx={{ width: 28, height: 28, fontSize: '0.75rem' }}
-                            />
-                            {exp.payerName || '-'}
-                          </Box>
-                        </TableCell>
-                        <TableCell>
-                          <Chip
-                            label={exp.paid ? 'Paga' : 'Pendente'}
-                            color={exp.paid ? 'success' : 'warning'}
-                            size="small"
-                          />
-                        </TableCell>
-                        <TableCell align="right">
-                          {renderExpenseActions(exp)}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </TableContainer>
-            )}
-          </Grid>
-
-          <Grid size={{ xs: 12, sm: 12, lg: 4 }}>
-            {summary && (
-              <SummarySidePanel
-                balances={summary.balances}
-                settlements={summary.settlements}
-                cycleStatus={summary.cycle.status}
-                currentUserId={currentUserId}
-                scope={personalScope}
-                groupId={groupId}
-                onShowMyPayable={showMyPayable}
-              />
-            )}
-          </Grid>
-        </Grid>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          )}
+        </Box>
       )}
 
       {/* Modal de detalhamento da despesa */}
