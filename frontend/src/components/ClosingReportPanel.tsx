@@ -38,7 +38,7 @@ const SETTLED: ReportStatus = { label: 'Quitado', color: 'success', icon: <PaidO
 
 /**
  * Prévia = ciclo que ainda não fechou (`open`, inclusive na carência): os
- * valores podem mudar, como no chip de `SummarySidePanel`. Ciclo futuro nem
+ * valores podem mudar, como no selo de `FinancialSummaryCard`. Ciclo futuro nem
  * chega aqui (o endpoint devolve 404). Fechado, é Quitado
  * quando o ciclo está selado ou, sem esperar o selo, quando nada falta pagar e
  * todo acerto tem comprovante confirmado (a regra de `summaryIsFullySettled`

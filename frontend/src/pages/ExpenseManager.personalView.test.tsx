@@ -65,7 +65,16 @@ const members = [
 
 const listed = (description: string) => screen.queryAllByText(description).length > 0;
 
-describe('ExpenseManager - atalho do Meu total a pagar', () => {
+const renderPage = () =>
+  render(
+    <MemoryRouter>
+      <ExpenseManager />
+    </MemoryRouter>
+  );
+
+const cell = (label: string) => screen.getByText(label).closest('[data-cell]') as HTMLElement;
+
+describe('ExpenseManager - atalho do Meu a pagar', () => {
   beforeEach(() => {
     localStorage.clear();
     vi.mocked(axios.get).mockReset();
@@ -77,17 +86,13 @@ describe('ExpenseManager - atalho do Meu total a pagar', () => {
     });
   });
 
-  it('filtra a lista pelo meu conjunto e pelos pendentes, e o chip desfaz; os totais não mudam', async () => {
+  it('filtra a lista pelo meu conjunto, sem mexer no Status, e o chip desfaz; os valores não mudam', async () => {
     const user = userEvent.setup();
-    render(
-      <MemoryRouter>
-        <ExpenseManager />
-      </MemoryRouter>
-    );
+    renderPage();
 
-    expect(await screen.findByText('Meu total a pagar')).toBeInTheDocument();
-    expect(screen.getByText(/50,00/, { selector: 'h5, .MuiTypography-h5' })).toBeInTheDocument(); // 40 + 10
-    const totalsBefore = screen.getByText('Total de despesas do grupo').closest('.MuiCard-root')!.textContent;
+    await user.click(await screen.findByRole('button', { name: /Meu a pagar/ }));
+    expect(cell('Meu a pagar')).toHaveTextContent('R$ 50,00'); // 40 + 10
+    const totalBefore = cell('Total do grupo').textContent;
 
     ['Aluguel', 'Mercado', 'Seguro', 'Internet'].forEach(d => expect(listed(d)).toBe(true));
 
@@ -96,26 +101,37 @@ describe('ExpenseManager - atalho do Meu total a pagar', () => {
     await waitFor(() => expect(listed('Mercado')).toBe(false));
     expect(listed('Aluguel')).toBe(true);
     expect(listed('Seguro')).toBe(true);
-    expect(listed('Internet')).toBe(false); // quitada
-    expect(screen.getByText('Meu total a pagar')).toBeInTheDocument();
-    expect(screen.getByText('Total de despesas do grupo').closest('.MuiCard-root')!.textContent).toBe(totalsBefore);
+    expect(listed('Internet')).toBe(true); // paga pelo credor, mas o acerto segue no a pagar
+    expect(screen.getByRole('combobox', { name: 'Status' })).toHaveTextContent('Todos');
+    expect(cell('Meu a pagar')).toHaveTextContent('R$ 50,00');
+    expect(cell('Total do grupo').textContent).toBe(totalBefore);
 
     await user.click(screen.getByText('Filtro do meu total a pagar · Desfazer'));
 
     await waitFor(() => expect(listed('Mercado')).toBe(true));
-    expect(listed('Internet')).toBe(true);
     expect(screen.queryByText('Filtro do meu total a pagar · Desfazer')).not.toBeInTheDocument();
   });
 
-  it('sem Minha visão (grupo) o atalho não existe', async () => {
+  it('na Visão do grupo o atalho não existe', async () => {
     localStorage.setItem('expense.summaryView.1', 'group');
-    render(
-      <MemoryRouter>
-        <ExpenseManager />
-      </MemoryRouter>
-    );
+    renderPage();
 
     await screen.findByText('Aluguel');
+    expect(screen.queryByRole('button', { name: /pagar pelo grupo/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Ver na lista' })).not.toBeInTheDocument();
+  });
+
+  it('sem os membros, fica na Visão do grupo e com o seletor desabilitado', async () => {
+    vi.mocked(axios.get).mockImplementation((url: string) => {
+      if (url.includes('/expenses/summary')) return Promise.resolve({ data: summary });
+      if (url.includes('/api/me')) return Promise.resolve({ data: { id: 500 } });
+      return Promise.reject(new Error('falhou'));
+    });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    renderPage();
+
+    await screen.findByText('Aluguel');
+    expect(screen.getByRole('button', { name: 'Minha visão' })).toBeDisabled();
+    expect(cell('A pagar pelo grupo')).toHaveTextContent('R$ 300,00');
   });
 });
