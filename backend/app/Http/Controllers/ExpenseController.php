@@ -352,6 +352,41 @@ class ExpenseController extends Controller
             $newQuotas = $this->regeneratedQuotas($expense, $data);
         }
 
+        // Competência da data FINAL (feature 20261222-update-despesa-confere-ciclo-fechado): o
+        // `rejectIfCycleClosed` do topo só olha a data já gravada. Mover a `date_payment` de uma
+        // À Vista ou Fixa para um mês fechado alteraria um histórico imutável, então vale a regra do
+        // `store()`. Só quando a data muda: o web reenvia a mesma data em todo salvamento, e a gravada
+        // já passou pela conferência do topo. Não depende de `$newQuotas`: uma À Vista com quota paga
+        // muda a data sem refazer quotas.
+        //
+        // Fixa (decisão D4-B' do specify): a data é a âncora da recorrência, e uma Fixa antiga tem a
+        // sua num mês fechado. Ajustar o dia DENTRO da mesma competência segue permitido; só é recusado
+        // levá-la para uma competência diferente da gravada que esteja fechada.
+        $finalType = $changingType ? $data['expense_type'] : $expense->expense_type;
+        $dateChanged = array_key_exists('date_payment', $data)
+            && Carbon::parse($data['date_payment'])->toDateString() !== $expense->date_payment->toDateString();
+
+        if ($dateChanged && $finalType !== 'IN_INSTALLMENTS') {
+            $newDate = Carbon::parse($data['date_payment']);
+            $sameCompetenceAsStored = $expense->expense_type === 'FIXED'
+                && BillingCycle::cycleFor($expense->group->closing_day, $newDate)['start']->equalTo(
+                    BillingCycle::cycleFor($expense->group->closing_day, $expense->date_payment)['start']
+                );
+
+            if (! $sameCompetenceAsStored && ($response = $this->rejectIfCompetenceClosed($expense->group, $newDate))) {
+                return $response;
+            }
+        }
+
+        // Parcelada: a regra do `store()` sobre as quotas FINAIS, sejam as geradas pelo servidor ou as
+        // enviadas em `quotas` na troca de tipo (`$newQuotas` já as traz). Recusa só se TODAS caem em
+        // competência fechada: a Parcelada retroativa continua permitida. `$newQuotas === null` é uma
+        // edição que não mexe em data, valor nem parcelas, sem o que conferir.
+        if ($finalType === 'IN_INSTALLMENTS' && $newQuotas !== null
+            && ($response = $this->rejectIfAllQuotasClosed($expense->group, $newQuotas))) {
+            return $response;
+        }
+
         // Uma transação só: apagar e recriar as quotas é a parte que pode falhar no
         // meio, e a despesa não pode ficar com a edição aplicada e as quotas
         // parciais (mesmo padrão do store()).
@@ -584,6 +619,32 @@ class ExpenseController extends Controller
         return null;
     }
 
+    /**
+     * Retorna uma resposta 422 se TODAS as quotas (`date_expected`) caem em competência já fechada por
+     * data: a Parcelada só tocaria histórico. Basta uma quota em ciclo aberto para passar (a Parcelada
+     * retroativa é permitida de propósito). Regra única de criar (`store()`) e de editar (`update()`).
+     *
+     * @param  iterable<array{date_expected: string}>  $quotas
+     */
+    private function rejectIfAllQuotasClosed(Group $group, iterable $quotas): ?\Illuminate\Http\JsonResponse
+    {
+        $allClosed = collect($quotas)->every(
+            fn ($quota) => BillingCycle::statusFor(
+                $group->closing_day,
+                Carbon::parse($quota['date_expected']),
+                Carbon::now()
+            ) === 'closed'
+        );
+
+        if (! $allClosed) {
+            return null;
+        }
+
+        return response()->json([
+            'error' => 'Esta despesa parcelada está inteira em competências já fechadas. Para registrá-la, ao menos a última parcela precisa cair num ciclo ainda aberto.',
+        ], 422);
+    }
+
     public function store(Request $request)
     {
         $request->validate([
@@ -668,18 +729,8 @@ class ExpenseController extends Controller
             // já fechada (por data), a despesa só tocaria histórico e é
             // recusada. Ver docs/feature/concluidas/202609/20260903-despesa-parcelada-retroativa/
             // plan.md §1.
-            $allQuotasClosed = collect($quotas)->every(
-                fn ($quota) => BillingCycle::statusFor(
-                    $group->closing_day,
-                    Carbon::parse($quota['date_expected']),
-                    Carbon::now()
-                ) === 'closed'
-            );
-
-            if ($allQuotasClosed) {
-                return response()->json([
-                    'error' => 'Esta despesa parcelada está inteira em competências já fechadas. Para registrá-la, ao menos a última parcela precisa cair num ciclo ainda aberto.',
-                ], 422);
+            if ($response = $this->rejectIfAllQuotasClosed($group, $quotas)) {
+                return $response;
             }
         } elseif ($response = $this->rejectIfCompetenceClosed($group, Carbon::parse($request->date_payment))) {
             // IN_CASH / FIXED: criar uma despesa nova com date_payment numa
