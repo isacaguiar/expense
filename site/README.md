@@ -32,7 +32,7 @@ As páginas citadas sem pasta ficam em `site/public/`.
 | `site/src/helpers.php` | `e()`, `asset()`, `json_ld()`, `analytics_id()` e `icon()`. |
 | `site/src/templates/` | `header.php` (metadados), `nav.php`, `footer.php`, `consent.php` e `logo.php`. |
 | `site/public/assets/` | Estilos, scripts, capturas do app e imagem social. |
-| `site/tools/` | `og-home.html` (fonte da imagem social), `gerar-datas-legais.sh` (roda no deploy) e `check-landing.php` (verificação do HTML, seção “Verificação automática”). |
+| `site/tools/` | `og-home.html` (fonte da imagem social), `gerar-datas-legais.sh` (roda no deploy), `check-landing.php` (verificação do HTML, seção “Verificação automática”) e `check-browser.mjs` (seção “Verificação no navegador”). |
 | `site/public/sitemap.xml` e `site/public/robots.txt` | Indexação. O `robots.txt` bloqueia `/app/`. |
 
 ## Uma fonte só
@@ -144,7 +144,7 @@ Revise o que a mudança toca, não tudo.
 - [ ] Aviso de cookies aberto: no fim da página o rodapé e o botão “Preferências de cookies” ficam acima do aviso, e o foco por Tab e os atalhos `#` não terminam debaixo dele. Fechado, não sobra espaço.
 - [ ] Contraste de pelo menos 4,5:1 no texto comum e 3:1 no texto grande, e nada essencial depende de animação.
 
-Para conferir: `php -l` em cada arquivo PHP alterado, `node --check site/public/assets/consent.js` se o script mudou, `php site/tools/check-landing.php` (seção “Verificação automática”) e o site local no navegador, nas larguras acima.
+Para conferir: `php -l` em cada arquivo PHP alterado, `node --check site/public/assets/consent.js` se o script mudou, `php site/tools/check-landing.php` (seção “Verificação automática”), `node site/tools/check-browser.mjs` (seção “Verificação no navegador”) e o site local no navegador, nas larguras acima.
 
 ## Verificação automática
 
@@ -175,7 +175,51 @@ echo $?
 
 Esperado: uma linha `FALHA manual.php H1` e saída `1`. Na máquina Windows, use uma pasta temporária sua no lugar de `/tmp`.
 
-**O que ela não vê.** O app em `/app/` (só se confere que os links de cadastro e de entrada usam os endereços do `config.php`), o navegador (layout, contraste, foco, rolagem, o aviso de cookies na tela), o Google Analytics e as plataformas de compartilhamento: isso continua no checklist acima. **Quando mudar de propósito** um valor que ela fixa (o número do `#exemplo`, as dez perguntas, o título da home, os ids do manual), atualize o item no fim de `check-landing.php`: ela reprova a mudança até alguém decidir que é intencional.
+**O que ela não vê.** O app em `/app/` (só se confere que os links de cadastro e de entrada usam os endereços do `config.php`), o navegador (layout, contraste, foco, rolagem, o aviso de cookies na tela), o Google Analytics e as plataformas de compartilhamento. A parte de navegador está na seção “Verificação no navegador”; o resto continua no checklist acima. **Quando mudar de propósito** um valor que ela fixa (o número do `#exemplo`, as dez perguntas, o título da home, os ids do manual), atualize o item no fim de `check-landing.php`: ela reprova a mudança até alguém decidir que é intencional.
+
+## Verificação no navegador
+
+O `check-landing.php` lê o HTML. O que só existe na tela (largura, foco, contraste, movimento, o aviso de cookies aberto, o menu sem JavaScript, o peso transferido) é conferido por `site/tools/check-browser.mjs`. Precisa de Node 22 ou mais novo e do Google Chrome. Na raiz do repositório, com o site no ar em um terminal:
+
+```bash
+php -S 127.0.0.1:8090 -t site/public
+```
+
+e, em outro:
+
+```bash
+node site/tools/check-browser.mjs
+```
+
+Ela abre home, Recursos, Preços e manual em 320, 360, 390, 768 e 1440 px num Chrome sem janela, com perfil temporário, que **não alcança nenhum host externo**. A saída é **0** se tudo passa, **1** se algum item reprova e **2** se não deu para rodar. A rodada completa leva alguns minutos.
+
+Opções: `--only` (grupos, como `K,C`), `--pages`, `--sizes`, `--out` (grava o detalhe de cada item; deixe o arquivo fora do repositório), `--base` (outra porta em `127.0.0.1`), `--chrome` (ou a variável `CHROME_PATH`) e `--root` (ao medir uma cópia do site, a pasta `public` que está sendo servida).
+
+| Grupo | Confere |
+|---|---|
+| L | Rolagem horizontal, blocos vazando, um `h1`, valores e “R$ n” numa linha só, imagens, tamanho dos alvos, console, pedidos de rede e canonical. |
+| H | Cabeçalho e menu do celular. |
+| J | A página sem JavaScript. |
+| K | Teclado: ordem, foco visível e nada sob o aviso de cookies. |
+| C | Contraste de texto e de controles em cada estado. |
+| R | Movimento reduzido. |
+| F | Perguntas frequentes da home. |
+| N | Navegação por clique. |
+| W | Estabilidade do layout (CLS), altura, imagens e bytes transferidos. |
+| B | Aviso de cookies. |
+| X | Links e âncoras. |
+
+**Reprovações conhecidas** (medidas em 2026-12-23), por isso a saída hoje é 1:
+
+| Itens | Defeito | Issue |
+|---|---|---|
+| `W1` | No celular o menu aparece aberto e a página salta quando ele fecha. Oscila entre execuções. | [BL-212](https://github.com/isacaguiar/expense/issues/551) |
+| `C1`, `C2`, `K4` | Contraste abaixo do mínimo no botão verde, nos destaques dos títulos, no texto do topo da home e no anel de foco sobre fundo escuro. | [BL-213](https://github.com/isacaguiar/expense/issues/552) |
+| `R1`, `L6`, `W6` | Transições que ignoram movimento reduzido e logo da Novemax achatada a 768 px. | [BL-214](https://github.com/isacaguiar/expense/issues/553) |
+
+Uma reprovação fora dessa lista é novidade: investigue antes de publicar. Ao corrigir um item, apague a linha.
+
+**O que ela não vê.** O app em `/app/` (só o endereço que o clique pede), Firefox, Safari, celular de verdade, toque, leitor de tela e dados de usuários reais. Os valores que ela fixa (os números dos exemplos, a quantidade de perguntas) ficam na constante `VALORES` do próprio arquivo: mude junto com a página.
 
 ## Imagem social
 

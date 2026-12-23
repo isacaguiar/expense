@@ -2,9 +2,9 @@
 
 > [Backlog #153](https://github.com/isacaguiar/expense/issues/472) · [Specify](specify.md) · [Plano técnico aprovado](plan.md)
 
-Versão: 1.2 · Criado em: 20261218 · v1.1 renumerou as tasks (eram TASK-907 a 927); v1.2 inclui a recaptura da Home na TASK-947 · Aprovadas pelo usuário em 20261222
+Versão: 1.2 · Criado em: 20261218 · v1.1 renumerou as tasks (eram TASK-907 a 927); v1.2 inclui a recaptura da Home na TASK-947; v1.3 inclui a TASK-1025 · Aprovadas pelo usuário em 20261222 (TASK-1025 em 20261223)
 
-**Numeração.** TASK-946 a 966. A v1.0 usava TASK-907 a 927, reservados em 18/12, mas outras features numeraram por cima antes desta sair do rascunho: `home-e-despesas-numa-pagina` (907 a 920), `remover-navbar-e-internallayout` (921 a 923), `remover-rota-api-dashboard` (928 a 931), `valor-e-data-do-cadastro-de-despesa` (932 a 940) e `remover-endpoint-gross-debts` (941 a 945). A última usada na `origin/dev` é a TASK-945; conferi branches remotas, worktrees e PRs abertos em 22/12 e nenhum usa ID acima disso. A ordem e o conteúdo das tasks não mudaram, só o número.
+**Numeração.** TASK-946 a 966, mais a TASK-1025 (acrescentada em 20261223; outras features já usavam até a 1024). A v1.0 usava TASK-907 a 927, reservados em 18/12, mas outras features numeraram por cima antes desta sair do rascunho: `home-e-despesas-numa-pagina` (907 a 920), `remover-navbar-e-internallayout` (921 a 923), `remover-rota-api-dashboard` (928 a 931), `valor-e-data-do-cadastro-de-despesa` (932 a 940) e `remover-endpoint-gross-debts` (941 a 945). A última usada na `origin/dev` é a TASK-945; conferi branches remotas, worktrees e PRs abertos em 22/12 e nenhum usa ID acima disso. A ordem e o conteúdo das tasks não mudaram, só o número.
 
 Executar em ordem conforme o plano §7. Preparar os destinos internos antes de ligar os blocos da home. A captura da TASK-947 alimenta a TASK-956. A instrumentação usa os controles finais e o mapa da TASK-946. A cada integração local, registrar comandos e resultados em implementation.md e confirmar a continuidade com o usuário. Um único PR para dev, com merge sob aprovação humana.
 
@@ -31,6 +31,7 @@ Executar em ordem conforme o plano §7. Preparar os destinos internos antes de l
 | TASK-964 | Proteger o acesso aos controles com o aviso de cookies | frontend | plan.md §6.2 | antes do merge | Concluída |
 | TASK-965 | Automatizar a verificação do HTML público | frontend | plan.md §6.2 | antes do merge | Concluída |
 | TASK-966 | Validar a jornada integrada | frontend | plan.md §6.2 | antes do merge | Concluída |
+| TASK-1025 | Versionar a matriz de navegador em site/tools/ | frontend | plan.md §6.2 | antes do merge | Concluída |
 
 ## Critérios de aceite
 
@@ -75,3 +76,5 @@ Executar em ordem conforme o plano §7. Preparar os destinos internos antes de l
 - **TASK-965** — Executar php site/tools/check-landing.php nas quatro páginas e validar os contratos do plano §6.2. Demonstrar falha com saída não zero em amostra inválida isolada e sucesso nas páginas reais.
 
 - **TASK-966** — Registrar em implementation.md resultados das 20 combinações de página e largura (320, 360, 390, 768, 1440 px), teclado, contraste, movimento reduzido, aviso, navegação com e sem JS, estabilidade e peso das imagens. Executar lint PHP, node --check, verificador da home e git diff --check. Explicitar limitações de campo e do destino /app/.
+
+- **TASK-1025** — `node site/tools/check-browser.mjs` roda a partir do repositório, sem arquivo de fora dele, só alcança 127.0.0.1 e não apaga perfil que não criou. Reproduz o resultado da TASK-966, continua reprovando os defeitos plantados e está descrito em site/README.md com as reprovações conhecidas ligadas às issues.
