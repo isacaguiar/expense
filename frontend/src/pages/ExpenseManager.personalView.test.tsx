@@ -116,6 +116,21 @@ describe('ExpenseManager - atalho do Meu a pagar', () => {
     expect(screen.queryByText('Filtro do meu total a pagar · Desfazer')).not.toBeInTheDocument();
   });
 
+  it('"Ver na lista" volta a Responsabilidade para "Todas" e mostra também quem eu pago', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByRole('combobox', { name: 'Responsabilidade' });
+    await chooseFilter(user, 'Responsabilidade', 'Minhas');
+    expect(listed('Seguro')).toBe(false); // só Maria, que eu pago, está no rateio
+
+    await user.click(screen.getByRole('button', { name: /Meu a pagar/ }));
+    await user.click(screen.getByRole('button', { name: 'Ver na lista' }));
+
+    await waitFor(() => expect(listed('Mercado')).toBe(false));
+    expect(listed('Seguro')).toBe(true);
+    expect(screen.getByRole('combobox', { name: 'Responsabilidade' })).toHaveTextContent('Todas');
+  });
+
   it('na Visão do grupo o atalho não existe', async () => {
     localStorage.setItem('expense.summaryView.1', 'group');
     renderPage();

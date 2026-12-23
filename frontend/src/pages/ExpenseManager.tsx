@@ -146,6 +146,8 @@ const ExpenseManager: React.FC = () => {
     filters.setDebtorKeys(
       personalScope.ids.flatMap(id => [`id:${id}`, ...(nameOf.has(id) ? [`name:${nameOf.get(id)}`] : [])])
     );
+    // "Minhas" esconderia as despesas de quem eu pago, que entram no total.
+    setResponsibility('all');
     setMyPayableShortcut(true);
   };
   const undoMyPayable = () => {
