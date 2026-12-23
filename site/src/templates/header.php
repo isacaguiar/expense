@@ -11,6 +11,7 @@ declare(strict_types=1);
  * @var string|null $pagePath  Caminho absoluto da página (ex.: '/precos.php').
  * @var array{file: string, width: int, height: int, alt: string}|null $socialImage  Imagem de compartilhamento
  *   própria da página: arquivo em assets/, dimensões reais e descrição. Sem ela vale a captura do app (1349x592).
+ * @var string|null $pageRobots  Valor do `<meta name="robots">` (ex.: 'noindex,follow'); sem a variável, a página não emite o meta.
  * @var array<string, mixed>|null $structuredData  Dados estruturados (schema.org) da página, como array: saem em
  *   JSON-LD por `json_ld()`. Só a home os declara (TASK-961); sem a variável, a página não emite o bloco.
  */
@@ -66,6 +67,9 @@ $ogImageAlt = $socialImage['alt'] ?? 'Tela inicial do ' . $config['brand_name'] 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title><?= e($pageTitle) ?></title>
   <meta name="description" content="<?= e($description) ?>" />
+<?php if (isset($pageRobots)) : ?>
+  <meta name="robots" content="<?= e($pageRobots) ?>" />
+<?php endif; ?>
 
   <link rel="canonical" href="<?= e($canonical) ?>" />
 

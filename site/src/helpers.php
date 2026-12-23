@@ -183,3 +183,54 @@ function data_por_extenso(string $iso): string
 
     return sprintf('%d de %s de %d', $dia, $meses[$mes] ?? '?', $ano);
 }
+
+/**
+ * Erros da lista de guias de `site/src/guias.php`; lista vazia de erros = lista válida.
+ *
+ * Cada guia: `slug` (kebab-case minúsculo, sem acento nem barra: vira o arquivo `guia-<slug>.php`), `title`,
+ * `description`, `published` e `updated` (`AAAA-MM-DD`, data que existe). Uma lista inválida nunca vira link:
+ * o índice a trata como vazia, em vez de apontar para um arquivo que não existe.
+ *
+ * @param array<int, array<string, mixed>> $guias
+ * @return list<string>
+ */
+function guias_validar(array $guias): array
+{
+    $erros = [];
+    $vistos = [];
+
+    foreach ($guias as $i => $guia) {
+        $slug = (string) ($guia['slug'] ?? '');
+
+        if (preg_match('/^[a-z0-9]+(-[a-z0-9]+)*$/', $slug) !== 1) {
+            $erros[] = "guia $i: slug inválido (\"$slug\")";
+        } elseif (isset($vistos[$slug])) {
+            $erros[] = "guia $i: slug repetido (\"$slug\")";
+        }
+
+        $vistos[$slug] = true;
+
+        foreach (['title', 'description'] as $campo) {
+            if (trim((string) ($guia[$campo] ?? '')) === '') {
+                $erros[] = "guia $i: $campo vazio";
+            }
+        }
+
+        foreach (['published', 'updated'] as $campo) {
+            $data = (string) ($guia[$campo] ?? '');
+            $lida = DateTimeImmutable::createFromFormat('!Y-m-d', $data);
+
+            if ($lida === false || $lida->format('Y-m-d') !== $data) {
+                $erros[] = "guia $i: $campo fora de AAAA-MM-DD (\"$data\")";
+            }
+        }
+    }
+
+    return $erros;
+}
+
+/** Endereço público de um guia: arquivo plano `guia-<slug>.php` (o `asset()` é relativo, subpasta quebraria o CSS). */
+function guia_url(string $slug): string
+{
+    return '/guia-' . $slug . '.php';
+}
