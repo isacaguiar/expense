@@ -1,6 +1,6 @@
 // O que cabe ao usuário nas despesas e nos acertos de um ciclo: funções puras sobre o `summary` já
 // carregado. Não dividem `value` (a parte vem de `valuePerPerson`) e somam em centavos inteiros.
-// docs/feature/20261223-despesas-resumo-e-minha-parte/plan.md §1.
+// docs/feature/concluidas/202612/20261223-despesas-resumo-e-minha-parte/plan.md §1.
 
 import type { SummaryExpense, SummarySettlement } from '../hooks/useGroupCycle';
 import { isSettlementPending, type PersonalScope } from './personalScope';

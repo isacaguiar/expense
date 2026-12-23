@@ -110,7 +110,7 @@ const balanceColor = (balance: number): string =>
 /**
  * "Resumo financeiro" da Despesas: seletor de visão, faixa com os quatro valores, composição do a pagar
  * e saldos, tudo num card recolhível. Os valores vêm do `summary` (nunca da lista filtrada).
- * docs/feature/20261223-despesas-resumo-e-minha-parte/plan.md §4.
+ * docs/feature/concluidas/202612/20261223-despesas-resumo-e-minha-parte/plan.md §4.
  */
 const FinancialSummaryCard: React.FC<FinancialSummaryCardProps> = ({
   totals,

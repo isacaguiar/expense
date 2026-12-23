@@ -19,7 +19,7 @@ const SEGMENT_COLORS = ['primary.main', 'primary.dark', 'success.light', 'info.m
 /**
  * Composição do "Meu a pagar": uma barra proporcional e uma linha por pessoa do conjunto. Valor e
  * linhas saem de `pendingByPerson`, então a soma das linhas é o total.
- * docs/feature/20261223-despesas-resumo-e-minha-parte/plan.md §3.
+ * docs/feature/concluidas/202612/20261223-despesas-resumo-e-minha-parte/plan.md §3.
  */
 const PayableBreakdown: React.FC<PayableBreakdownProps> = ({
   settlements,
