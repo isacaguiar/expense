@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import axios from 'axios';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { chooseFilter } from '../components/chooseFilter.testHelper';
 import { settlementLines } from '../components/settlementLines.testHelper';
 import Payments from './Payments';
 
@@ -1447,7 +1448,6 @@ describe('Payments - filtros da lista de despesas', () => {
     await user.keyboard('{Escape}');
   };
 
-  const group = (name: 'Tipo' | 'Status') => within(screen.getByRole('group', { name }));
   const cardOf = (title: string) => screen.getByText(title).closest('[class*="MuiCard-root"]') as HTMLElement;
   const selectedChips = (field: 'Credor' | 'Devedores') =>
     screen.getByRole('combobox', { name: field }).closest('.MuiAutocomplete-root')!.querySelectorAll('.MuiAutocomplete-tag');
@@ -1479,8 +1479,8 @@ describe('Payments - filtros da lista de despesas', () => {
     expect(screen.getByLabelText('Buscar despesa')).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Credor' })).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Devedores' })).toBeInTheDocument();
-    expect(group('Tipo').getByRole('button', { name: 'Fixas' })).toBeInTheDocument();
-    expect(group('Status').getByRole('button', { name: 'Pendentes' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Tipo' })).toHaveTextContent('Todos');
+    expect(screen.getByRole('combobox', { name: 'Status' })).toHaveTextContent('Todos');
     expect(shown()).toEqual(['Internet', 'Mercado', 'Aluguel']);
   });
 
@@ -1510,13 +1510,13 @@ describe('Payments - filtros da lista de despesas', () => {
     const user = userEvent.setup();
     await renderScreen();
 
-    await user.click(group('Status').getByRole('button', { name: 'Pagas' }));
+    await chooseFilter(user, 'Status', 'Pagas');
     expect(shown()).toEqual(['Aluguel']);
 
-    await user.click(group('Status').getByRole('button', { name: 'Pendentes' }));
+    await chooseFilter(user, 'Status', 'Pendentes');
     expect(shown()).toEqual(['Internet', 'Mercado']);
 
-    await user.click(group('Status').getByRole('button', { name: 'Todas' }));
+    await chooseFilter(user, 'Status', 'Todos');
     expect(shown()).toEqual(['Internet', 'Mercado', 'Aluguel']);
   });
 
@@ -1526,7 +1526,7 @@ describe('Payments - filtros da lista de despesas', () => {
     // `currentCycle` chega da API em data crescente (Aluguel, Mercado, Internet).
     const domOrder = () => screen.getAllByText(/^(Internet|Mercado|Aluguel)$/).map(title => title.textContent);
 
-    await user.click(group('Status').getByRole('button', { name: 'Pendentes' }));
+    await chooseFilter(user, 'Status', 'Pendentes');
 
     expect(domOrder()).toEqual(['Internet', 'Mercado']);
   });
@@ -1538,14 +1538,14 @@ describe('Payments - filtros da lista de despesas', () => {
     await pick(user, 'Credor', 'Isac');
     expect(shown()).toEqual(['Internet', 'Aluguel']);
 
-    await user.click(group('Status').getByRole('button', { name: 'Pendentes' }));
+    await chooseFilter(user, 'Status', 'Pendentes');
     expect(shown()).toEqual(['Internet']);
 
-    await user.click(group('Tipo').getByRole('button', { name: 'Fixas' }));
+    await chooseFilter(user, 'Tipo', 'Fixas');
     expect(shown()).toEqual([]);
     expect(screen.getByText('Nenhuma despesa encontrada para esse filtro.')).toBeInTheDocument();
 
-    await user.click(group('Tipo').getByRole('button', { name: 'Todas' }));
+    await chooseFilter(user, 'Tipo', 'Todos');
     await user.type(screen.getByLabelText('Buscar despesa'), 'net');
     expect(shown()).toEqual(['Internet']);
   });
@@ -1574,7 +1574,7 @@ describe('Payments - filtros da lista de despesas', () => {
 
     await pick(user, 'Credor', 'João');
     await pick(user, 'Devedores', 'Maria');
-    await user.click(group('Status').getByRole('button', { name: 'Pendentes' }));
+    await chooseFilter(user, 'Status', 'Pendentes');
     await user.type(screen.getByLabelText('Buscar despesa'), 'mer');
 
     expect(snapshot()).toEqual(before);
@@ -1626,7 +1626,7 @@ describe('Payments - filtros da lista de despesas', () => {
     expect(semFiltro).toEqual(['João → Isac R$ 60,00', 'Maria → Isac R$ 40,00']);
 
     await pick(user, 'Credor', 'João');
-    await user.click(group('Status').getByRole('button', { name: 'Pendentes' }));
+    await chooseFilter(user, 'Status', 'Pendentes');
 
     expect(shown()).toEqual(['Mercado']);
     expect(acertos()).toEqual(semFiltro);
@@ -1637,7 +1637,7 @@ describe('Payments - filtros da lista de despesas', () => {
     await renderScreen();
 
     await pick(user, 'Credor', 'Isac');
-    await user.click(group('Status').getByRole('button', { name: 'Pagas' }));
+    await chooseFilter(user, 'Status', 'Pagas');
     expect(shown()).toEqual(['Aluguel']);
 
     await user.click(within(cardOf('Aluguel')).getByRole('button', { name: 'Editar comprovante' }));
@@ -1664,7 +1664,7 @@ describe('Payments - filtros da lista de despesas', () => {
     });
     await renderScreen();
 
-    await user.click(group('Status').getByRole('button', { name: 'Pagas' }));
+    await chooseFilter(user, 'Status', 'Pagas');
     expect(shown()).toEqual(['Aluguel']);
 
     await user.click(within(cardOf('Aluguel')).getByRole('button', { name: 'Desfazer pagamento' }));
@@ -2010,7 +2010,7 @@ describe('Payments - abas de valores a pagar e pagos', () => {
     renderScreen();
 
     await screen.findByText('Mercado');
-    await user.click(within(screen.getByRole('group', { name: 'Status' })).getByRole('button', { name: 'Pagas' }));
+    await chooseFilter(user, 'Status', 'Pagas');
     expect(screen.getByText('Nenhuma despesa encontrada para esse filtro.')).toBeInTheDocument();
 
     expect(tabNamed(/Valores a pagar/)).toHaveTextContent('Valores a pagar (2)');

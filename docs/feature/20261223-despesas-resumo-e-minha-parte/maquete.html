@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquete · Despesas</title>
+<style>
+:root{--bg:#f6f7f8;--card:#fff;--line:#e2e5e9;--ink:#122b4f;--mut:#667085;--brand:#17a37f;--soft:#e8f5e9;--ok:#0f8a4c;--warn:#b86a00;--s1:#17a37f;--s2:#7cc7b0;--s3:#bfe3d7}
+body.dark{--bg:#0e0e0e;--card:#1b1b1b;--line:#3a3a3a;--ink:#eee;--mut:#b4b4b4;--soft:#26332f;--ok:#2ec46b;--warn:#e8912d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px Roboto,Arial,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+.tools{display:flex;gap:8px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px dashed var(--line);color:var(--mut);align-items:center;font-size:12px}
+.tools button,.btn{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 14px}
+.page{max-width:980px;margin:0 auto;padding:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.head{justify-content:flex-end;margin-bottom:8px}
+.primary{background:var(--brand);border-color:var(--brand);color:#fff!important;font-weight:600}
+.center{justify-content:center;margin-bottom:12px}
+.chip{border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;border:1px solid currentColor}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.box{border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0;align-items:start}
+.lbl{color:var(--mut);font-size:13px}
+.big{font-size:24px;font-weight:700;margin-top:4px}
+.mid{font-size:20px;font-weight:700;margin-top:4px}
+.ok{color:var(--ok)}.warn{color:var(--warn)}
+.exp{all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;width:100%;gap:8px}
+.exp:focus-visible,button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.seg{display:inline-flex;gap:4px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;border-radius:999px;padding:6px 14px;color:var(--mut);font-weight:600}
+.seg button[aria-pressed=true]{background:var(--brand);color:#fff}
+.bar{display:flex;height:9px;border-radius:9px;overflow:hidden;margin:10px 0}
+.li{display:flex;align-items:center;gap:8px;padding:6px 0}
+.li .grow{flex:1;min-width:0}
+.dot{width:9px;height:9px;border-radius:50%}
+.av{width:34px;height:34px;border-radius:50%;background:var(--soft);color:var(--brand);display:grid;place-items:center;font-weight:700;flex:none}
+.filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px;margin-bottom:14px}
+.filters input,.filters select{width:100%;height:40px;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:0 12px}
+.fld{position:relative}
+.fld span{position:absolute;top:-7px;left:10px;padding:0 4px;background:var(--bg);color:var(--mut);font-size:11px;line-height:14px}
+body.mobile .filters{grid-template-columns:1fr 1fr}
+body.mobile #q{grid-column:1/-1}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line)}
+th,td{padding:11px 10px;text-align:left;border-bottom:1px solid var(--line)}
+th{color:var(--mut);font-weight:600}
+.num{text-align:right;white-space:nowrap}
+.cards{display:none}
+.note{color:var(--mut);font-size:12px;margin:8px 2px}
+[hidden]{display:none!important}
+body.mobile .page{max-width:375px;border:1px solid var(--line)}
+body.mobile .two{grid-template-columns:1fr}
+body.mobile table{display:none}
+body.mobile .cards{display:block}
+@media(max-width:599px){.filters{grid-template-columns:1fr 1fr}#q{grid-column:1/-1}.two{grid-template-columns:1fr}table{display:none}.cards{display:block}}
+.res{padding:10px 14px}
+.rhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.prev{margin-left:auto}
+.chev{border:0;background:transparent;padding:4px 8px;font-size:18px}
+.summary{color:var(--mut)}.summary b{color:var(--ink)}
+.band{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:10px;border:1px solid var(--line);border-radius:10px}
+.cell{padding:8px 12px;border-left:1px solid var(--line);min-width:0}
+.cell:first-child{border-left:0}
+.cell .mid{font-size:18px;margin-top:2px}
+.panel{margin-top:10px}
+body.mobile .band{grid-template-columns:1fr 1fr}
+body.mobile .cell:nth-child(3){border-left:0}
+body.mobile .cell:nth-child(n+3){border-top:1px solid var(--line)}
+body.mobile .summary{order:5;width:100%}
+@media(max-width:599px){.band{grid-template-columns:1fr 1fr}.cell:nth-child(3){border-left:0}.cell:nth-child(n+3){border-top:1px solid var(--line)}.summary{order:5;width:100%}}
+body.mobile .cell .mid{white-space:nowrap;font-size:16px}
+body.mobile .rhead .seg{order:4;width:100%}
+@media(max-width:599px){.cell .mid{white-space:nowrap;font-size:16px}.rhead .seg{order:4;width:100%}}
+</style>
+</head>
+<body>
+<div class="tools">
+  <b>Maquete (dados fictícios)</b>
+  <button id="bMob">Ver como celular</button>
+  <button id="bDark">Tema escuro</button>
+  <span>Os controles abaixo funcionam: troque a visão, abra os valores, use o filtro.</span>
+</div>
+<div class="page">
+  <div class="row head">
+    <span class="btn">Fechar mês</span><span class="btn primary">+ Nova Despesa</span>
+  </div>
+  <div class="row center"><span class="btn">‹</span><b style="font-size:17px">01 dez – 31 dez</b><span class="btn">›</span></div>
+  <div class="row center"><span class="chip ok">Aberto</span></div>
+
+  <section class="card res">
+    <div class="rhead">
+      <b style="font-size:16px">Resumo financeiro</b>
+      <div class="seg" id="view"><button data-v="mine" aria-pressed="true">Minha visão</button><button data-v="group" aria-pressed="false">Visão do grupo</button></div>
+      <span class="summary" id="summary" hidden></span>
+      <span class="chip lbl prev">Prévia</span>
+      <button class="chev" id="bHide" aria-expanded="true" aria-label="Recolher resumo">˄</button>
+    </div>
+    <div id="body">
+      <div class="band">
+        <div class="cell"><div class="lbl">Total do grupo</div><div class="mid">R$ 13.976,62</div></div>
+        <div class="cell"><div class="lbl" id="lPaid"></div><div class="mid ok" id="vPaid"></div></div>
+        <div class="cell"><button class="exp" id="bPay" aria-expanded="false"><span><span class="lbl" id="lPay" style="display:block"></span><span class="mid warn" id="vPay" style="display:block"></span></span><span id="aPay">˅</span></button></div>
+        <div class="cell"><button class="exp" id="bBal" aria-expanded="false"><span><span class="lbl" id="lBal" style="display:block"></span><span class="mid ok" style="display:block">+ R$ 1.728,98</span></span><span id="aBal">˅</span></button></div>
+      </div>
+      <div class="box panel" id="comp" hidden>
+        <div class="lbl">Acertos pendentes · inclui quem você paga. "Meu pago" soma os acertos já confirmados.</div>
+        <div class="bar" aria-hidden="true"><i style="flex:210;background:var(--s1)"></i><i style="flex:90;background:var(--s2)"></i><i style="flex:50;background:var(--s3)"></i></div>
+        <div class="li"><span class="dot" style="background:var(--s1)"></span><span class="grow"><b>Isac</b> <span class="lbl">Você</span></span><b>R$ 210,00</b></div>
+        <div class="li"><span class="dot" style="background:var(--s2)"></span><span class="grow"><b>Ana</b> <span class="lbl">Você paga por essa pessoa</span></span><b>R$ 90,00</b></div>
+        <div class="li"><span class="dot" style="background:var(--s3)"></span><span class="grow"><b>Bruno</b> <span class="lbl">Você paga por essa pessoa</span></span><b>R$ 50,00</b></div>
+        <div class="li" style="border-top:1px solid var(--line)"><b class="grow">Total</b><b>R$ 350,00</b></div>
+        <button class="btn" id="bList">Ver na lista</button>
+      </div>
+      <div class="box panel" id="bal" hidden>
+        <div class="seg" id="tabs"><button data-t="s" aria-pressed="true">Saldo</button><button data-t="p" aria-pressed="false">À pagar</button></div>
+        <div id="balList"></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="filters">
+    <input id="q" placeholder="Buscar despesa" aria-label="Buscar despesa">
+    <label class="fld"><span>Credor</span><select id="cred"><option value="">Todos</option></select></label>
+    <label class="fld"><span>Devedores</span><select id="deb"><option value="">Todos</option></select></label>
+    <label class="fld" id="respWrap"><span>Responsabilidade</span><select id="resp"><option value="all">Todas</option><option value="me">Minhas</option><option value="other">Quem você paga</option></select></label>
+    <label class="fld"><span>Tipo</span><select id="type"><option value="all">Todos</option><option value="F">Fixas</option><option value="V">Variáveis</option></select></label>
+    <label class="fld"><span>Status</span><select id="status"><option value="all">Todos</option><option value="1">Pagas</option><option value="0">Pendentes</option></select></label>
+  </div>
+
+  <table><thead id="th"></thead><tbody id="tb"></tbody></table>
+  <div class="cards" id="cards"></div>
+  <div class="note">Cada despesa é dividida entre 4 pessoas. "—": nem você nem quem você paga está no rateio daquele recorte.</div>
+</div>
+<script>
+const rows=[
+ {d:'Supermercado',v:600,paid:1,y:'V',c:'Carla',me:1,oth:1},
+ {d:'Restaurante',v:320,paid:0,y:'V',c:'Davi',me:1,oth:0},
+ {d:'Combustível',v:240,paid:0,y:'V',c:'Carla',me:1,oth:2},
+ {d:'Pão 4/11',v:8,paid:0,y:'F',c:'Davi',me:0,oth:1}];
+const st={view:'mine',resp:'all',type:'all',status:'all',tab:'s',hide:false};
+const $=id=>document.getElementById(id);
+const money=n=>'R$ '+n.toLocaleString('pt-BR',{minimumFractionDigits:2});
+const press=(wrap,key,val)=>$(wrap).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset[key]===val));
+function render(){
+  const mine=st.view==='mine';
+  $('lPaid').textContent=mine?'Meu pago':'Pago pelo grupo';
+  $('vPaid').textContent=money(mine?2450:13968.62);
+  $('lPay').textContent=mine?'Meu a pagar':'A pagar pelo grupo';
+  $('vPay').textContent=money(mine?350:8);
+  $('bPay').disabled=!mine;$('aPay').hidden=!mine;
+  if(!mine){$('comp').hidden=true;$('bPay').setAttribute('aria-expanded','false');$('aPay').textContent='˅';}
+  $('lBal').textContent=mine?'Meu saldo · a receber':'Saldos · o seu, a receber';
+  $('body').hidden=st.hide;$('summary').hidden=!st.hide;
+  $('summary').innerHTML=(mine?'A pagar':'A pagar pelo grupo')+' <b class="warn">'+money(mine?350:8)+'</b> · Saldo <b class="ok">+ R$ 1.728,98</b>';
+  $('bHide').textContent=st.hide?'˅':'˄';$('bHide').setAttribute('aria-expanded',!st.hide);$('bHide').setAttribute('aria-label',st.hide?'Mostrar resumo':'Recolher resumo');
+  $('respWrap').hidden=!mine;
+  const bal=st.tab==='s'
+    ?(mine?[['Isac','R$ 1.728,98 a receber'],['Ana','R$ 90,00 a pagar'],['Bruno','R$ 50,00 a pagar']]:[['Isac','R$ 1.728,98 a receber'],['Ana','R$ 90,00 a pagar'],['Bruno','R$ 50,00 a pagar'],['Carla','R$ 980,00 a pagar'],['Davi','R$ 608,98 a pagar']])
+    :(mine?[['Isac → Carla','R$ 210,00'],['Ana → Davi','R$ 90,00'],['Bruno → Carla','R$ 50,00'],['Davi → Isac','R$ 1.728,98']]:[['Isac → Carla','R$ 210,00'],['Ana → Davi','R$ 90,00'],['Bruno → Carla','R$ 50,00'],['Davi → Isac','R$ 1.728,98'],['Carla → Davi','R$ 8,00']]);
+  $('balList').innerHTML=bal.map(b=>`<div class="li"><span class="av">${b[0][0]}</span><span class="grow">${b[0]}</span><b>${b[1]}</b></div>`).join('');
+  const q=$('q').value.toLowerCase(),r=mine?st.resp:'all';
+  const list=rows.filter(x=>x.d.toLowerCase().includes(q)&&(st.type==='all'||x.y===st.type)&&(st.status==='all'||String(x.paid)===st.status)&&(r==='all'||(r==='me'?x.me:x.oth)));
+  const part=x=>{const n=r==='me'?x.me:r==='other'?x.oth:x.me+x.oth;return n?money(x.v/4*n):'—'};
+  const head=r==='other'?'Parte de quem você paga':'Minha parte';
+  const chip=x=>`<span class="chip ${x.paid?'ok':'warn'}">${x.paid?'Paga':'Pendente'}</span>`;
+  $('th').innerHTML=`<tr><th>Despesa</th><th>Credor</th><th class="num">${mine?'Valor total':'Valor'}</th>${mine?`<th class="num">${head}</th>`:''}<th>Status</th><th class="num">Ações</th></tr>`;
+  $('tb').innerHTML=list.map(x=>`<tr><td>${x.d}</td><td>${x.c}</td><td class="num">${money(x.v)}</td>${mine?`<td class="num"><b>${part(x)}</b></td>`:''}<td>${chip(x)}</td><td class="num">ⓘ ✎</td></tr>`).join('')||'<tr><td colspan="6">Nenhuma despesa encontrada para esse filtro.</td></tr>';
+  $('cards').innerHTML=list.map(x=>`<div class="card"><div class="row" style="justify-content:space-between"><b>${x.d}</b>${chip(x)}</div><div class="lbl" style="margin-top:8px">${mine?'Valor total':'Valor'}: ${money(x.v)}</div>${mine?`<div style="margin-top:4px">${head}: <b>${part(x)}</b></div>`:''}<div class="lbl" style="margin-top:4px">Credor: ${x.c}</div></div>`).join('');
+}
+const toggle=(btn,panel,arrow)=>{const open=$(panel).hidden;$(panel).hidden=!open;$(btn).setAttribute('aria-expanded',open);$(arrow).textContent=open?'˄':'˅'};
+$('bPay').onclick=()=>toggle('bPay','comp','aPay');
+$('bBal').onclick=()=>toggle('bBal','bal','aBal');
+$('bHide').onclick=()=>{st.hide=!st.hide;render()};
+$('bDark').onclick=()=>document.body.classList.toggle('dark');
+$('bMob').onclick=()=>{const m=document.body.classList.toggle('mobile');$('bMob').textContent=m?'Ver como computador':'Ver como celular'};
+$('bList').onclick=()=>$('th').scrollIntoView({behavior:'smooth'});
+for(const id of ['resp','type','status'])$(id).onchange=e=>{st[id]=e.target.value;render()};
+for(const [w,k,p] of [['view','v','view'],['tabs','t','tab']])
+  $(w).onclick=e=>{const b=e.target.closest('button');if(!b)return;st[p]=b.dataset[k];press(w,k,st[p]);render()};
+$('q').oninput=render;
+render();
+</script>
+</body>
+</html>

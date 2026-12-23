@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import axios from 'axios';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { chooseFilter } from '../components/chooseFilter.testHelper';
 import ExpenseManager from './ExpenseManager';
 
 vi.mock('axios');
@@ -380,7 +381,7 @@ describe('ExpenseManager - listagem em cards', () => {
     );
 
     await screen.findByText('Aluguel');
-    await user.click(screen.getByRole('button', { name: 'Fixas' }));
+    await chooseFilter(user, 'Tipo', 'Fixas');
 
     expect(screen.getByText('Aluguel')).toBeInTheDocument();
     expect(screen.queryByText('Mercado')).not.toBeInTheDocument();
@@ -490,8 +491,6 @@ describe('ExpenseManager - filtros de Credor, Devedores e Status', () => {
     await user.keyboard('{Escape}');
   };
 
-  const group = (name: 'Tipo' | 'Status') => within(screen.getByRole('group', { name }));
-
   // Chips das pessoas selecionadas dentro de um dos selects múltiplos.
   const selectedChips = (field: 'Credor' | 'Devedores') =>
     screen.getByRole('combobox', { name: field }).closest('.MuiAutocomplete-root')!.querySelectorAll('.MuiAutocomplete-tag');
@@ -550,13 +549,13 @@ describe('ExpenseManager - filtros de Credor, Devedores e Status', () => {
     const user = userEvent.setup();
     await renderScreen();
 
-    await user.click(group('Status').getByRole('button', { name: 'Pagas' }));
+    await chooseFilter(user, 'Status', 'Pagas');
     expect(shown()).toEqual(['Aluguel']);
 
-    await user.click(group('Status').getByRole('button', { name: 'Pendentes' }));
+    await chooseFilter(user, 'Status', 'Pendentes');
     expect(shown()).toEqual(['Mercado', 'Internet']);
 
-    await user.click(group('Status').getByRole('button', { name: 'Todas' }));
+    await chooseFilter(user, 'Status', 'Todos');
     expect(shown()).toEqual(['Aluguel', 'Mercado', 'Internet']);
   });
 
@@ -567,14 +566,14 @@ describe('ExpenseManager - filtros de Credor, Devedores e Status', () => {
     await pick(user, 'Credor', 'Isac');
     expect(shown()).toEqual(['Aluguel', 'Internet']);
 
-    await user.click(group('Status').getByRole('button', { name: 'Pendentes' }));
+    await chooseFilter(user, 'Status', 'Pendentes');
     expect(shown()).toEqual(['Internet']);
 
-    await user.click(group('Tipo').getByRole('button', { name: 'Fixas' }));
+    await chooseFilter(user, 'Tipo', 'Fixas');
     expect(shown()).toEqual([]);
     expect(screen.getByText('Nenhuma despesa encontrada para esse filtro.')).toBeInTheDocument();
 
-    await user.click(group('Tipo').getByRole('button', { name: 'Todas' }));
+    await chooseFilter(user, 'Tipo', 'Todos');
     await user.type(screen.getByLabelText('Buscar despesa'), 'net');
     expect(shown()).toEqual(['Internet']);
   });
@@ -585,7 +584,7 @@ describe('ExpenseManager - filtros de Credor, Devedores e Status', () => {
 
     await pick(user, 'Credor', 'João');
     await pick(user, 'Devedores', 'Maria');
-    await user.click(group('Status').getByRole('button', { name: 'Pendentes' }));
+    await chooseFilter(user, 'Status', 'Pendentes');
 
     expect(vi.mocked(axios.get).mock.calls.filter(call => (call[0] as string).includes('/expenses/summary'))).toHaveLength(1);
   });
@@ -1467,8 +1466,6 @@ describe('ExpenseManager - compra paga no cadastro: chip e filtro de Status', ()
   };
 
   const shown = () => ['Geladeira', 'Mercado'].filter(description => screen.queryByText(description) !== null);
-  const statusButton = (name: 'Todas' | 'Pagas' | 'Pendentes') =>
-    within(screen.getByRole('group', { name: 'Status' })).getByRole('button', { name });
 
   beforeEach(() => {
     vi.mocked(axios.get).mockReset();
@@ -1498,13 +1495,13 @@ describe('ExpenseManager - compra paga no cadastro: chip e filtro de Status', ()
     );
     await screen.findByText('Geladeira');
 
-    await user.click(statusButton('Pagas'));
+    await chooseFilter(user, 'Status', 'Pagas');
     expect(shown()).toEqual(['Geladeira']);
 
-    await user.click(statusButton('Pendentes'));
+    await chooseFilter(user, 'Status', 'Pendentes');
     expect(shown()).toEqual(['Mercado']);
 
-    await user.click(statusButton('Todas'));
+    await chooseFilter(user, 'Status', 'Todos');
     expect(shown()).toEqual(['Geladeira', 'Mercado']);
   });
 });
@@ -2322,9 +2319,9 @@ describe('ExpenseManager - fluxo completo (grid, pagar, despagar, excluir)', () 
       </MemoryRouter>
     );
 
-    // Grid: listagem e o painel lateral (SummarySidePanel) juntos na mesma tela.
+    // Resumo e listagem juntos na mesma tela.
     expect(await screen.findByText('Mercado')).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Saldo' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Saldos/ })).toBeInTheDocument();
 
     // Pendente: pode marcar como paga; "Desfazer pagamento" ainda não existe.
     expect(screen.getByRole('button', { name: 'Marcar como paga' })).toBeInTheDocument();
@@ -2354,7 +2351,7 @@ describe('ExpenseManager - fluxo completo (grid, pagar, despagar, excluir)', () 
   });
 });
 
-describe('ExpenseManager - aba "À pagar" do painel lateral', () => {
+describe('ExpenseManager - aba "À pagar" do resumo', () => {
   beforeEach(() => {
     vi.mocked(axios.get).mockReset();
   });
@@ -2376,7 +2373,7 @@ describe('ExpenseManager - aba "À pagar" do painel lateral', () => {
       </MemoryRouter>
     );
 
-    await screen.findByRole('tab', { name: 'Saldo' });
+    await user.click(await screen.findByRole('button', { name: /Saldos/ }));
 
     await user.click(screen.getByRole('tab', { name: 'À pagar' }));
 
@@ -2728,7 +2725,7 @@ describe('ExpenseManager - ordem e data das despesas', () => {
       renderManager();
 
       await screen.findByText('Mercado');
-      await user.click(within(screen.getByRole('group', { name: 'Status' })).getByRole('button', { name: 'Pendentes' }));
+      await chooseFilter(user, 'Status', 'Pendentes');
 
       expect(shownOrder()).toEqual(['Mercado', 'Sofá 3/6']);
     });
@@ -2864,6 +2861,7 @@ describe('ExpenseManager - aba Saldo com o usuário logado primeiro', () => {
   });
 
   it('abre o Saldo com o usuário logado primeiro e os demais por saldo decrescente', async () => {
+    const user = userEvent.setup();
     mockGetResponses([], {}, { balances });
 
     render(
@@ -2872,7 +2870,7 @@ describe('ExpenseManager - aba Saldo com o usuário logado primeiro', () => {
       </MemoryRouter>
     );
 
-    await screen.findByText(/R\$ 100,00 a receber/);
+    await user.click(await screen.findByRole('button', { name: /Saldos/ }));
     await waitFor(() =>
       expect(screen.getAllByText(/^(Bia|Caio|Isac)$/).map(el => el.textContent)).toEqual(['Isac', 'Bia', 'Caio'])
     );
@@ -2890,6 +2888,7 @@ describe('ExpenseManager - painel lateral sem chamadas extras (migrado da Home)'
   ];
 
   it('pede /api/me uma única vez para pôr o usuário logado em primeiro no Saldo', async () => {
+    const user = userEvent.setup();
     mockGetResponses([], {}, { balances });
 
     render(
@@ -2898,7 +2897,7 @@ describe('ExpenseManager - painel lateral sem chamadas extras (migrado da Home)'
       </MemoryRouter>
     );
 
-    await screen.findByText(/R\$ 100,00 a receber/);
+    await user.click(await screen.findByRole('button', { name: /Saldos/ }));
     await waitFor(() => expect(screen.getAllByText(/^(Bia|Isac)$/).map(el => el.textContent)).toEqual(['Isac', 'Bia']));
     expect(vi.mocked(axios.get).mock.calls.filter(([url]) => String(url).includes('/api/me'))).toHaveLength(1);
   });
@@ -2913,7 +2912,7 @@ describe('ExpenseManager - painel lateral sem chamadas extras (migrado da Home)'
       </MemoryRouter>
     );
 
-    await screen.findByText(/R\$ 100,00 a receber/);
+    await user.click(await screen.findByRole('button', { name: /Saldos/ }));
     const callsBefore = vi.mocked(axios.get).mock.calls.length;
 
     await user.click(screen.getByRole('tab', { name: 'À pagar' }));
@@ -3027,14 +3026,7 @@ describe('ExpenseManager - cartões de totais do ciclo (Home unificada)', () => 
     );
 
   // Cartão dos totais (o que tem o valor em destaque), não um selo ou botão de mesmo texto.
-  const totalsCard = (label: string): HTMLElement => {
-    const card = screen
-      .getAllByText(label)
-      .map(el => el.closest('.MuiCard-root'))
-      .find(c => c instanceof HTMLElement && c.querySelector('.MuiTypography-h5'));
-    if (!(card instanceof HTMLElement)) throw new Error(`Cartão "${label}" não encontrado`);
-    return card;
-  };
+  const totalsCard = (label: string) => screen.getByText(label).closest('[data-cell]') as HTMLElement;
 
   const fixtures: SummaryExpenseFixture[] = [
     { id: 1, description: 'Aluguel', value: 1200, date: '2026-08-01', payerName: 'Isac', isFixed: true, expenseType: 'FIXED' },
@@ -3042,16 +3034,14 @@ describe('ExpenseManager - cartões de totais do ciclo (Home unificada)', () => 
   ];
   const totals = { total: 1350, paid: 1200, pending: 150 };
 
-  it('mostra Total, Pago e A pagar do ciclo, com valor e % do total', async () => {
+  it('mostra Total, Pago e A pagar do ciclo', async () => {
     mockGetResponses(fixtures, {}, { totals });
     renderManager();
 
     await screen.findByText('Aluguel');
-    expect(within(totalsCard('Total de despesas do grupo')).getByText('R$ 1.350,00')).toBeInTheDocument();
-    expect(within(totalsCard('Pago')).getByText('R$ 1.200,00')).toBeInTheDocument();
-    expect(within(totalsCard('Pago')).getByText('89% do total')).toBeInTheDocument();
-    expect(within(totalsCard('A pagar')).getByText('R$ 150,00')).toBeInTheDocument();
-    expect(within(totalsCard('A pagar')).getByText('11% do total')).toBeInTheDocument();
+    expect(within(totalsCard('Total do grupo')).getByText('R$ 1.350,00')).toBeInTheDocument();
+    expect(within(totalsCard('Pago pelo grupo')).getByText('R$ 1.200,00')).toBeInTheDocument();
+    expect(within(totalsCard('A pagar pelo grupo')).getByText('R$ 150,00')).toBeInTheDocument();
   });
 
   it('não repete o intervalo de datas no cartão Total (o seletor de ciclo já o mostra)', async () => {
@@ -3059,17 +3049,17 @@ describe('ExpenseManager - cartões de totais do ciclo (Home unificada)', () => 
     renderManager();
 
     await screen.findByText('Aluguel');
-    expect(within(totalsCard('Total de despesas do grupo')).queryByText(/de ago\.?\s*–/i)).not.toBeInTheDocument();
-    expect(within(totalsCard('Total de despesas do grupo')).queryByText(/–/)).not.toBeInTheDocument();
+    expect(within(totalsCard('Total do grupo')).queryByText(/de ago\.?\s*–/i)).not.toBeInTheDocument();
+    expect(within(totalsCard('Total do grupo')).queryByText(/–/)).not.toBeInTheDocument();
   });
 
-  it('põe os cartões depois do selo e antes dos filtros', async () => {
+  it('põe o resumo depois do selo e antes dos filtros', async () => {
     mockGetResponses(fixtures, {}, { totals });
     renderManager();
 
     await screen.findByText('Aluguel');
     const chip = screen.getByText('Ciclo em andamento');
-    const total = screen.getByText('Total de despesas do grupo');
+    const total = screen.getByText('Total do grupo');
     const search = screen.getByLabelText('Buscar despesa');
     expect(chip.compareDocumentPosition(total) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(total.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -3090,11 +3080,11 @@ describe('ExpenseManager - cartões de totais do ciclo (Home unificada)', () => 
     renderManager();
 
     await screen.findByText('Aluguel');
-    expect(within(totalsCard('Total de despesas do grupo')).getByText('R$ 1.350,00')).toBeInTheDocument();
+    expect(within(totalsCard('Total do grupo')).getByText('R$ 1.350,00')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Competência anterior' }));
-    await waitFor(() => expect(within(totalsCard('Total de despesas do grupo')).getByText('R$ 500,00')).toBeInTheDocument());
-    expect(within(totalsCard('Pago')).getByText('R$ 500,00')).toBeInTheDocument();
-    expect(within(totalsCard('A pagar')).getByText('R$ 0,00')).toBeInTheDocument();
+    await waitFor(() => expect(within(totalsCard('Total do grupo')).getByText('R$ 500,00')).toBeInTheDocument());
+    expect(within(totalsCard('Pago pelo grupo')).getByText('R$ 500,00')).toBeInTheDocument();
+    expect(within(totalsCard('A pagar pelo grupo')).getByText('R$ 0,00')).toBeInTheDocument();
   });
 
   it('não muda nenhum dos três valores ao buscar nem ao aplicar cada filtro (R2)', async () => {
@@ -3104,7 +3094,7 @@ describe('ExpenseManager - cartões de totais do ciclo (Home unificada)', () => 
 
     await screen.findByText('Aluguel');
     const snapshot = () =>
-      ['Total de despesas do grupo', 'Pago', 'A pagar'].map(label => totalsCard(label).textContent);
+      ['Total do grupo', 'Pago pelo grupo', 'A pagar pelo grupo'].map(label => totalsCard(label).textContent);
     const before = snapshot();
     expect(before.every(text => text && text.length > 0)).toBe(true);
 
@@ -3113,15 +3103,15 @@ describe('ExpenseManager - cartões de totais do ciclo (Home unificada)', () => 
     expect(snapshot()).toEqual(before);
 
     await user.clear(screen.getByLabelText('Buscar despesa'));
-    await user.click(screen.getByRole('button', { name: 'Fixas' }));
+    await chooseFilter(user, 'Tipo', 'Fixas');
     expect(screen.queryByText('Mercado')).not.toBeInTheDocument();
     expect(snapshot()).toEqual(before);
 
-    await user.click(screen.getByRole('button', { name: 'Todas', pressed: false }));
-    await user.click(screen.getByRole('button', { name: 'Pendentes' }));
+    await chooseFilter(user, 'Tipo', 'Todos');
+    await chooseFilter(user, 'Status', 'Pendentes');
     expect(snapshot()).toEqual(before);
 
-    await user.click(screen.getByRole('button', { name: 'Pagas' }));
+    await chooseFilter(user, 'Status', 'Pagas');
     expect(snapshot()).toEqual(before);
   });
 
@@ -3138,15 +3128,15 @@ describe('ExpenseManager - cartões de totais do ciclo (Home unificada)', () => 
     renderManager();
 
     await screen.findByText('Aluguel');
-    expect(screen.getByText('Total de despesas do grupo')).toBeInTheDocument();
+    expect(screen.getByText('Total do grupo')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Competência anterior' }));
-    await waitFor(() => expect(screen.queryByText('Total de despesas do grupo')).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText('Total do grupo')).not.toBeInTheDocument());
   });
 
   it('não mostra os cartões enquanto carrega nem no erro', async () => {
     vi.mocked(axios.get).mockImplementation(() => new Promise(() => {}));
     const { unmount } = renderManager();
-    expect(screen.queryByText('Total de despesas do grupo')).not.toBeInTheDocument();
+    expect(screen.queryByText('Total do grupo')).not.toBeInTheDocument();
     unmount();
 
     vi.mocked(axios.get).mockImplementation((url: string) => {
@@ -3156,11 +3146,11 @@ describe('ExpenseManager - cartões de totais do ciclo (Home unificada)', () => 
     vi.spyOn(console, 'error').mockImplementation(() => {});
     renderManager();
     expect(await screen.findByText('Falha ao carregar o resumo do grupo.')).toBeInTheDocument();
-    expect(screen.queryByText('Total de despesas do grupo')).not.toBeInTheDocument();
+    expect(screen.queryByText('Total do grupo')).not.toBeInTheDocument();
   });
 });
 
-describe('ExpenseManager - ocultar e mostrar os totais (Home unificada)', () => {
+describe('ExpenseManager - recolher e mostrar o resumo', () => {
   const KEY = 'expense.despesas.totalsHidden';
   const fixtures: SummaryExpenseFixture[] = [
     { id: 1, description: 'Aluguel', value: 1200, date: '2026-08-01', payerName: 'Isac', isFixed: true, expenseType: 'FIXED' },
@@ -3185,43 +3175,40 @@ describe('ExpenseManager - ocultar e mostrar os totais (Home unificada)', () => 
       </MemoryRouter>
     );
 
-  it('mostra o botão "Ocultar totais" ligado ao bloco dos cartões, com os totais visíveis por padrão', async () => {
+  it('abre aberto, com a seta "Recolher resumo"', async () => {
     renderManager();
 
-    const button = await screen.findByRole('button', { name: 'Ocultar totais' });
-    expect(button).toHaveAttribute('aria-expanded', 'true');
-    const controlled = document.getElementById(button.getAttribute('aria-controls') ?? '');
-    expect(controlled).not.toBeNull();
-    expect(within(controlled as HTMLElement).getByText('Total de despesas do grupo')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Recolher resumo' })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('Total do grupo')).toBeInTheDocument();
   });
 
-  it('ao clicar, esconde os cartões, vira "Mostrar totais" e mantém o selo', async () => {
+  it('ao clicar, recolhe o resumo, vira "Mostrar resumo" e mantém o selo do ciclo', async () => {
     const user = userEvent.setup();
     renderManager();
 
-    await user.click(await screen.findByRole('button', { name: 'Ocultar totais' }));
+    await user.click(await screen.findByRole('button', { name: 'Recolher resumo' }));
 
-    expect(screen.queryByText('Total de despesas do grupo')).not.toBeInTheDocument();
-    expect(screen.queryByText('A pagar')).not.toBeInTheDocument();
+    expect(screen.queryByText('Total do grupo')).not.toBeInTheDocument();
+    expect(screen.queryByText('Pago pelo grupo')).not.toBeInTheDocument();
     expect(screen.getByText('Ciclo em andamento')).toBeInTheDocument();
-    const show = screen.getByRole('button', { name: 'Mostrar totais' });
+    const show = screen.getByRole('button', { name: 'Mostrar resumo' });
     expect(show).toHaveAttribute('aria-expanded', 'false');
     expect(localStorage.getItem(KEY)).toBe('1');
 
     await user.click(show);
-    expect(screen.getByText('Total de despesas do grupo')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Ocultar totais' })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('Total do grupo')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Recolher resumo' })).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('lembra a escolha ao remontar a tela', async () => {
     const user = userEvent.setup();
     const first = renderManager();
-    await user.click(await screen.findByRole('button', { name: 'Ocultar totais' }));
+    await user.click(await screen.findByRole('button', { name: 'Recolher resumo' }));
     first.unmount();
 
     renderManager();
-    expect(await screen.findByRole('button', { name: 'Mostrar totais' })).toBeInTheDocument();
-    expect(screen.queryByText('Total de despesas do grupo')).not.toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Mostrar resumo' })).toBeInTheDocument();
+    expect(screen.queryByText('Total do grupo')).not.toBeInTheDocument();
   });
 
   it('abre com os totais escondidos quando a preferência já está gravada, sem piscar', async () => {
@@ -3229,8 +3216,8 @@ describe('ExpenseManager - ocultar e mostrar os totais (Home unificada)', () => 
     renderManager();
 
     await screen.findByText('Aluguel');
-    expect(screen.queryByText('Total de despesas do grupo')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Mostrar totais' })).toBeInTheDocument();
+    expect(screen.queryByText('Total do grupo')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Mostrar resumo' })).toBeInTheDocument();
   });
 
   it('com o localStorage bloqueado, a tela abre com os totais visíveis e o botão não quebra', async () => {
@@ -3245,15 +3232,15 @@ describe('ExpenseManager - ocultar e mostrar os totais (Home unificada)', () => 
     });
     renderManager();
 
-    expect(await screen.findByText('Total de despesas do grupo')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Ocultar totais' }));
-    expect(screen.queryByText('Total de despesas do grupo')).not.toBeInTheDocument();
+    expect(await screen.findByText('Total do grupo')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Recolher resumo' }));
+    expect(screen.queryByText('Total do grupo')).not.toBeInTheDocument();
   });
 
   it('não mostra o botão enquanto carrega nem no erro', async () => {
     vi.mocked(axios.get).mockImplementation(() => new Promise(() => {}));
     const { unmount } = renderManager();
-    expect(screen.queryByRole('button', { name: /totais/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /resumo/i })).not.toBeInTheDocument();
     unmount();
 
     vi.mocked(axios.get).mockImplementation((url: string) => {
@@ -3263,6 +3250,6 @@ describe('ExpenseManager - ocultar e mostrar os totais (Home unificada)', () => 
     vi.spyOn(console, 'error').mockImplementation(() => {});
     renderManager();
     expect(await screen.findByText('Falha ao carregar o resumo do grupo.')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /totais/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /resumo/i })).not.toBeInTheDocument();
   });
 });
