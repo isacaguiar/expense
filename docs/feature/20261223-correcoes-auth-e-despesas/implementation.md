@@ -61,3 +61,17 @@ Observação de ambiente: a primeira tentativa do Vitest com o worker padrão fa
 | 2026-12-23 | `./vendor/bin/pint --test` nos 4 arquivos tocados | PASS |
 
 Links já enviados com `+` continuam quebrados (D5-A): a pessoa pede um link novo.
+
+## TASK-1012: login de conta sem senha responde 401 (BL-134)
+
+`AuthController::login` ganhou, antes do `attempt`, uma consulta `User::where('email', …)->whereNull('password')->exists()`: se a conta não tem senha, responde o mesmo `401` com `{"error": "Não autorizado"}` e o mesmo `Log::warning('Falha no login: credenciais inválidas')` do ramo normal. O `is_string` impede que um `email` em array chegue à consulta. Custo: uma consulta indexada por e-mail a mais em cada login.
+
+Decisões do plano (§3) mantidas: sem `Hash::check` fictício para igualar o tempo (no Laravel 10 o caso de e-mail inexistente também não o faz, então a diferença de tempo já existia); a ordem das checagens de e-mail não verificado e conta desativada não mudou para as demais contas. Isso vai para o `security-reviewer` (TASK-1016).
+
+| Data | Comando | Resultado |
+|---|---|---|
+| 2026-12-23 | `./vendor/bin/phpunit tests/Feature/AuthControllerLoginNullPasswordTest.php` (antes da correção) | RED esperado: 3 testes, 2 falhas — conta sem senha respondia 500 (`RuntimeException` do hasher) em vez de 401 |
+| 2026-12-23 | mesmo comando, depois da correção | `OK`; o 401 tem o mesmo status e o **mesmo corpo** da senha errada (o teste compara `getContent()`) |
+| 2026-12-23 | `./vendor/bin/phpunit` em `AuthControllerLoginNullPasswordTest`, `...RequiresVerifiedEmailTest`, `...DeactivatedAccountTest`, `...LoginLogTest`, `GoogleLoginDeactivatedAccountTest`, `GoogleAuthControllerTest` | `OK (41 tests, 137 assertions)` |
+| 2026-12-23 | `./vendor/bin/phpunit tests/Feature/AccountAuthorizationMatrixTest.php tests/Feature/AuthControllerRegisterDeprecatedTest.php` | `OK (18 tests, 37 assertions)` |
+| 2026-12-23 | `./vendor/bin/pint --test app/Http/Controllers/AuthController.php tests/Feature/AuthControllerLoginNullPasswordTest.php` | PASS, 2 arquivos |
