@@ -41,14 +41,13 @@ type CellProps = {
   label: string;
   value?: string;
   color?: string;
-  note?: string;
   // Com `onToggle` a célula vira um botão que abre o painel `panelId`.
   onToggle?: () => void;
   open?: boolean;
   panelId?: string;
 };
 
-const Cell: React.FC<CellProps> = ({ label, value, color, note, onToggle, open = false, panelId }) => {
+const Cell: React.FC<CellProps> = ({ label, value, color, onToggle, open = false, panelId }) => {
   const content = (
     <>
       <Box minWidth={0}>
@@ -65,11 +64,6 @@ const Cell: React.FC<CellProps> = ({ label, value, color, note, onToggle, open =
             sx={{ fontSize: { xs: '1rem', sm: '1.15rem' } }}
           >
             {value}
-          </Typography>
-        )}
-        {note && (
-          <Typography variant="caption" color="text.secondary" component="span" display="block">
-            {note}
           </Typography>
         )}
       </Box>
@@ -166,7 +160,8 @@ const FinancialSummaryCard: React.FC<FinancialSummaryCardProps> = ({
 
   // 'open'/'future' são calculados ao vivo e mudam até o ciclo fechar; 'closed*' é definitivo.
   const isVolatile = cycleStatus === 'open' || cycleStatus === 'future';
-  const canDetail = isMine && payable > 0;
+  // Na Minha visão a célula sempre abre um painel: a composição ou, sem nada a pagar, a explicação.
+  const canDetail = isMine;
 
   return (
     <Card variant="outlined" component="section" aria-labelledby={titleId} sx={{ mb: 3 }}>
@@ -236,7 +231,6 @@ const FinancialSummaryCard: React.FC<FinancialSummaryCardProps> = ({
                 label={payableLabel}
                 value={formatMoney(payable)}
                 color="warning.main"
-                note={isMine && payable === 0 ? 'Você não tem valores a pagar neste ciclo.' : undefined}
                 onToggle={canDetail ? () => setPayableOpen(value => !value) : undefined}
                 open={payableOpen}
                 panelId={payableId}
@@ -253,13 +247,17 @@ const FinancialSummaryCard: React.FC<FinancialSummaryCardProps> = ({
 
             {canDetail && payableOpen && (
               <Box id={payableId} mt={1.5}>
-                <PayableBreakdown
-                  settlements={settlements}
-                  balances={balances}
-                  scope={scope!}
-                  viewerId={currentUserId!}
-                  onShowExpenses={onShowMyPayable}
-                />
+                {payable > 0 ? (
+                  <PayableBreakdown
+                    settlements={settlements}
+                    balances={balances}
+                    scope={scope!}
+                    viewerId={currentUserId!}
+                    onShowExpenses={onShowMyPayable}
+                  />
+                ) : (
+                  <Typography color="text.secondary">Você não tem valores a pagar neste ciclo.</Typography>
+                )}
               </Box>
             )}
 

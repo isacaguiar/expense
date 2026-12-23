@@ -93,11 +93,20 @@ describe('FinancialSummaryCard - faixa', () => {
     expect(cell('Meu a pagar')).toHaveTextContent('R$ 20,00');
   });
 
-  it('sem nada a pagar não há composição e a frase explica (R7)', () => {
+  it('sem nada a pagar a frase fica no painel expansível, sem esticar a célula (R7)', async () => {
+    const user = userEvent.setup();
     render(<Card settlements={[]} />);
+    const message = 'Você não tem valores a pagar neste ciclo.';
 
-    expect(cell('Meu a pagar')).toHaveTextContent('Você não tem valores a pagar neste ciclo.');
-    expect(screen.queryByRole('button', { name: /Meu a pagar/ })).not.toBeInTheDocument();
+    expect(cell('Meu a pagar')).not.toHaveTextContent(message);
+    const toggle = screen.getByRole('button', { name: /Meu a pagar/ });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+    await user.click(toggle);
+
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText(message)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Ver na lista' })).not.toBeInTheDocument();
   });
 
   it('usuário sem linha nos saldos vê só o título do saldo', () => {
