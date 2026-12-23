@@ -92,7 +92,7 @@ class InvitationController extends Controller
         $cacheKeyToken = 'password-reset-token:'.$user->email;
         Cache::put($cacheKeyToken, $token, now()->addMinutes(60));
 
-        $resetLink = config('services.frontend_app_url')."/recuperar-senha?email={$user->email}&token={$token}";
+        $resetLink = config('services.frontend_app_url').'/recuperar-senha?'.http_build_query(['email' => $user->email, 'token' => $token]);
 
         try {
             Mail::send('email.password-reset', [

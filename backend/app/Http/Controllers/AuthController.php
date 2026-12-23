@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use App\Support\PixKey;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -28,6 +29,16 @@ class AuthController extends Controller
             Log::warning('Falha no login: credenciais inválidas', ['email' => $credentials['email'] ?? null]);
             return response()->json(['error' => 'Não autorizado'], 401);
         }*/
+        // Conta criada pelo Google nasce sem senha (`password` nulo). `attempt()` chamaria `Hash::check($senha, null)`,
+        // que lança RuntimeException e viraria 500 (e denunciaria que o e-mail é de uma conta do Google). Responde o
+        // mesmo 401 e a mesma mensagem de credenciais inválidas (BL-134).
+        $email = $credentials['email'] ?? null;
+        if (is_string($email) && User::where('email', $email)->whereNull('password')->exists()) {
+            Log::warning('Falha no login: credenciais inválidas', ['email' => $email]);
+
+            return response()->json(['error' => 'Não autorizado'], 401);
+        }
+
         if (! $token = Auth::guard('api')->attempt($credentials)) {
             Log::warning('Falha no login: credenciais inválidas', ['email' => $credentials['email'] ?? null]);
 

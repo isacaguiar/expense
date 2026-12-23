@@ -480,7 +480,7 @@ const ExpenseManager: React.FC = () => {
           </IconButton>
         </Tooltip>
       )}
-      {exp.isFixed && cycleIsEditable && (
+      {exp.isFixed && cycleIsEditable && isOwner(exp) && (
         <Tooltip title="Remover despesa fixa">
           <IconButton aria-label="Remover despesa fixa" size="small" onClick={() => setRemoveExpenseId(exp.id)}>
             <DeleteOutlineIcon fontSize="small" />
