@@ -49,6 +49,24 @@ class InvitationMailPendingTextTest extends TestCase
         );
     }
 
+    // BL-121: o link de ativação era montado por concatenação, e o '+' do e-mail virava
+    // espaço no query string. Lê o link do HTML como o navegador o leria.
+    public function test_the_activation_link_carries_an_email_with_plus_sign_intact(): void
+    {
+        $inviter = User::factory()->create();
+        $group = Group::create(['name' => 'Casa']);
+        $invitee = User::factory()->create(['email' => 'nome+tag@exemplo.com']);
+        $mailer = Mail::mailer('array');
+
+        $mailer->to($invitee->email)->send(new UserInvitedMail($invitee, $group, 'abc123', $inviter));
+        $html = $mailer->getSymfonyTransport()->messages()->last()->getOriginalMessage()->getHtmlBody();
+
+        $this->assertSame(1, preg_match('/<a href="([^"]*aceitar-convite[^"]*)" class="button">/', $html, $found));
+        parse_str((string) parse_url(html_entity_decode($found[1]), PHP_URL_QUERY), $query);
+        $this->assertSame('nome+tag@exemplo.com', $query['email']);
+        $this->assertSame('abc123', $query['token']);
+    }
+
     public function test_the_activation_button_the_link_and_the_footer_are_still_there(): void
     {
         $inviter = User::factory()->create(['name' => 'Convidante']);
@@ -59,7 +77,7 @@ class InvitationMailPendingTextTest extends TestCase
         $mailer->to($invitee->email)->send(new UserInvitedMail($invitee, $group, 'abc123', $inviter));
         $html = $mailer->getSymfonyTransport()->messages()->last()->getOriginalMessage()->getHtmlBody();
 
-        $link = config('services.frontend_app_url')."/aceitar-convite?email={$invitee->email}&token=abc123";
+        $link = config('services.frontend_app_url').'/aceitar-convite?'.http_build_query(['email' => $invitee->email, 'token' => 'abc123']);
         $this->assertStringContainsString('Ativar minha conta', $html);
         // O Blade escapa o `&` do link no HTML. O botão e o link em texto ("copie e cole")
         // levam ao mesmo endereço: um botão morto não pode passar só porque o link existe.
