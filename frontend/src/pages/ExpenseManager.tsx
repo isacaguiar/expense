@@ -61,6 +61,12 @@ import { useCurrentUserId } from '../hooks/useCurrentUserId';
 import { usePersonalView } from '../hooks/usePersonalView';
 import { useGroupMembers } from '../hooks/useGroupMembers';
 import { buildPersonalScope } from '../utils/personalScope';
+import {
+  filterByResponsibility,
+  idsForResponsibility,
+  shareCents,
+  type ResponsibilityFilter
+} from '../utils/myShare';
 import useProofViewer from '../hooks/useProofViewer';
 
 // exp.date vem como 'YYYY-MM-DD'; new Date(string) interpreta como meia-noite UTC,
@@ -149,6 +155,26 @@ const ExpenseManager: React.FC = () => {
   // O chip some sozinho se a pessoa limpar o filtro que o atalho aplicou.
   const myPayableActive = myPayableShortcut && filters.selectedDebtors.length > 0;
   const { filteredExpenses } = filters;
+
+  // "Minha parte" e o filtro de responsabilidade existem só na Minha visão. O filtro exige que eu pague
+  // por alguém e que toda despesa traga os ids do rateio (ciclo selado antigo não traz); fora disso vale
+  // "Todas" (feature 20261223-despesas-resumo-e-minha-parte, plan.md §6).
+  const mineScope = view === 'mine' && currentUserId !== null ? personalScope : null;
+  const [responsibility, setResponsibility] = useState<ResponsibilityFilter>('all');
+  const canFilterByResponsibility =
+    mineScope !== null &&
+    mineScope.payingForIds.length > 0 &&
+    expenses.every(exp => exp.participantDetails);
+  const effectiveResponsibility = canFilterByResponsibility ? responsibility : 'all';
+  const visibleExpenses =
+    mineScope && currentUserId !== null
+      ? filterByResponsibility(filteredExpenses, mineScope, currentUserId, effectiveResponsibility)
+      : filteredExpenses;
+  const shareIds =
+    mineScope && currentUserId !== null
+      ? idsForResponsibility(mineScope, currentUserId, effectiveResponsibility)
+      : null;
+  const shareLabel = effectiveResponsibility === 'others' ? 'Parte de quem você paga' : 'Minha parte';
 
   // Modal de detalhamento da despesa
   const [detailExpenseId, setDetailExpenseId] = useState<number | null>(null);
@@ -529,6 +555,11 @@ const ExpenseManager: React.FC = () => {
     </Box>
   );
 
+  const formatShare = (exp: SummaryExpense, ids: number[]) => {
+    const share = shareCents(exp, ids);
+    return share === null ? '—' : `R$ ${formatValue(share / 100)}`;
+  };
+
   const renderExpenseCards = (list: SummaryExpense[]) => (
     <Stack spacing={1.5}>
       {list.map(exp => (
@@ -556,8 +587,13 @@ const ExpenseManager: React.FC = () => {
               Data: {formatShortDate(exp.date)}
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-              Valor: R$ {formatValue(exp.value)}
+              {shareIds ? 'Valor total' : 'Valor'}: R$ {formatValue(exp.value)}
             </Typography>
+            {shareIds && (
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                {shareLabel}: {formatShare(exp, shareIds)}
+              </Typography>
+            )}
             <Box display="flex" alignItems="center" gap={1} sx={{ mt: 0.5 }}>
               <Typography variant="body2" color="text.secondary">
                 Credor:
@@ -690,7 +726,12 @@ const ExpenseManager: React.FC = () => {
       ) : (
         <Box>
           {/* Busca e filtros (credor, devedores, tipo, status) */}
-          <ExpenseFilterBar filters={filters} />
+          <ExpenseFilterBar
+            filters={filters}
+            responsibility={
+              canFilterByResponsibility ? { value: responsibility, onChange: setResponsibility } : undefined
+            }
+          />
           {myPayableActive && (
             <Chip
               size="small"
@@ -720,7 +761,7 @@ const ExpenseManager: React.FC = () => {
               </Box>
               <Typography color="text.secondary">Nenhuma despesa encontrada para esta competência.</Typography>
             </Box>
-          ) : filteredExpenses.length === 0 ? (
+          ) : visibleExpenses.length === 0 ? (
             <Box display="flex" flexDirection="column" alignItems="center" textAlign="center" py={6} gap={2}>
               <Box
                 display="flex"
@@ -739,7 +780,7 @@ const ExpenseManager: React.FC = () => {
               <Typography color="text.secondary">Nenhuma despesa encontrada para esse filtro.</Typography>
             </Box>
           ) : compact ? (
-            renderExpenseCards(filteredExpenses)
+            renderExpenseCards(visibleExpenses)
           ) : (
             <TableContainer component={Paper} elevation={0} sx={{ overflowX: 'auto' }}>
               <Table>
@@ -748,7 +789,12 @@ const ExpenseManager: React.FC = () => {
                     <TableCell sx={{ fontWeight: 600, color: 'text.secondary' }}>Data</TableCell>
                     <TableCell sx={{ fontWeight: 600, color: 'text.secondary' }}>Tipo</TableCell>
                     <TableCell sx={{ fontWeight: 600, color: 'text.secondary' }}>Despesa</TableCell>
-                    <TableCell sx={{ fontWeight: 600, color: 'text.secondary' }}>Valor</TableCell>
+                    <TableCell sx={{ fontWeight: 600, color: 'text.secondary' }}>
+                      {shareIds ? 'Valor total' : 'Valor'}
+                    </TableCell>
+                    {shareIds && (
+                      <TableCell sx={{ fontWeight: 600, color: 'text.secondary' }}>{shareLabel}</TableCell>
+                    )}
                     <TableCell sx={{ fontWeight: 600, color: 'text.secondary' }}>Credor</TableCell>
                     <TableCell sx={{ fontWeight: 600, color: 'text.secondary' }}>Status</TableCell>
                     <TableCell align="right" sx={{ fontWeight: 600, color: 'text.secondary' }}>
@@ -757,7 +803,7 @@ const ExpenseManager: React.FC = () => {
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {filteredExpenses.map(exp => (
+                  {visibleExpenses.map(exp => (
                     <TableRow key={expenseRowKey(exp)} hover>
                       <TableCell>{formatShortDate(exp.date)}</TableCell>
                       <TableCell>
@@ -771,6 +817,7 @@ const ExpenseManager: React.FC = () => {
                       <TableCell>
                         R$ {formatValue(exp.value)}
                       </TableCell>
+                      {shareIds && <TableCell>{formatShare(exp, shareIds)}</TableCell>}
                       <TableCell>
                         <Box display="flex" alignItems="center" gap={1}>
                           <UserAvatar
