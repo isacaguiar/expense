@@ -1217,3 +1217,14 @@ Na home as imagens passam de 305,6 para 371,6 KB (as três telas: `app-home.png`
 - `node --check`, `git diff --check` e `php site/tools/check-landing.php` (158/158, que confere os caminhos citados no README): sem erro.
 
 **Limites.** Só rodada no Windows 11 com Chrome 159 e Node 25; os caminhos padrão do Chrome para macOS e Linux e o mínimo "Node 22" não foram testados. O `mutate966.py` continua fora do repositório.
+
+## 25. Checklist de integração na branch da feature
+
+Rodado em 20261223 no tip `f012f95656`, antes do PR único para a `dev` (`04-implementation.md` §1, item 5):
+
+- `php -l` nos 9 PHP alterados e `node --check` em `consent.js` e `check-browser.mjs`: sem erro; `git diff --check 59f7e862df HEAD`: limpo;
+- `php site/tools/check-landing.php`: 158/158;
+- matriz de navegador e defeitos plantados: os da §24 (mesmo conteúdo de `site/`);
+- escopo do diff: só `site/`, `docs/analytics/README.md` e `docs/feature/`; 0 arquivos em `backend/`, `frontend/`, `app/` e `.github/`; 0 migrations, então `pint`, `phpunit` e `tsc` não se aplicam;
+- varredura do diff: 0 chaves, caminhos locais ou e-mails pessoais; nenhum arquivo sensível;
+- merge simulado com a `origin/dev` (`a49e9e1f5a`): sem conflito, e a `dev` não mudou `site/` desde a base.
