@@ -1036,6 +1036,60 @@ describe('ExpenseManager - remover despesa Fixa', () => {
     expect(payload).toEqual({ year: 2026, month: 8 });
   });
 
+  it('hides the remove button when the current user is neither the creator nor the creditor', async () => {
+    mockGetResponses(
+      [
+        {
+          id: 9,
+          description: 'Aluguel',
+          value: 1200,
+          date: '2026-08-01',
+          payerName: 'Outra Pessoa',
+          isFixed: true,
+          userPayerId: CURRENT_USER_ID + 1,
+          userCreatorId: CURRENT_USER_ID + 1,
+        },
+      ],
+      { start: '2026-08-01', end: '2026-08-31', status: 'open' }
+    );
+
+    render(
+      <MemoryRouter>
+        <ExpenseManager />
+      </MemoryRouter>
+    );
+
+    await screen.findByText('Aluguel');
+
+    expect(screen.queryByRole('button', { name: 'Remover despesa fixa' })).not.toBeInTheDocument();
+  });
+
+  it('shows the remove button to the creditor even when someone else created the expense', async () => {
+    mockGetResponses(
+      [
+        {
+          id: 9,
+          description: 'Aluguel',
+          value: 1200,
+          date: '2026-08-01',
+          payerName: 'Isac',
+          isFixed: true,
+          userPayerId: CURRENT_USER_ID,
+          userCreatorId: CURRENT_USER_ID + 1,
+        },
+      ],
+      { start: '2026-08-01', end: '2026-08-31', status: 'open' }
+    );
+
+    render(
+      <MemoryRouter>
+        <ExpenseManager />
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByRole('button', { name: 'Remover despesa fixa' })).toBeInTheDocument();
+  });
+
   it('sends the following month when removing "a partir do mês que vem"', async () => {
     render(
       <MemoryRouter>

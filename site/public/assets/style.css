@@ -222,7 +222,9 @@ html {
   padding: 1rem 1.5rem;
   display: flex;
   align-items: center;
-  gap: 2rem;
+  /* Cai de 2rem para 1.25rem conforme a largura encolhe: o rótulo "Criar conta grátis"
+     é mais largo que o antigo "Cadastre-se" e sem isso o menu quebra de linha cedo demais. */
+  gap: clamp(1.25rem, 2.2vw, 2rem);
 }
 
 .main-nav {
@@ -232,7 +234,7 @@ html {
 .main-nav ul {
   display: flex;
   justify-content: center;
-  gap: 2rem;
+  gap: clamp(1.25rem, 2.2vw, 2rem);
   flex-wrap: wrap;
 }
 
@@ -390,6 +392,15 @@ html {
   color: var(--text-muted);
 }
 
+.home-page .hero-plan a {
+  display: inline-block;
+  padding-block: 0.3rem;
+  color: var(--green-dark);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
 /* ---------- Exemplo de acerto ---------- */
 
 .settlement-example {
@@ -401,7 +412,8 @@ html {
   scroll-margin-top: 7rem;
 }
 
-.settlement-example h2 {
+.settlement-example h2,
+.settlement-example h3 {
   font-size: clamp(1.25rem, 3vw, 1.55rem);
   line-height: 1.2;
   margin: 0 0 0.4rem;
@@ -451,18 +463,337 @@ html {
   font-size: 0.9rem;
 }
 
-.product-preview {
-  max-width: 56rem;
-  margin: 0 auto;
+/* Destaque do gasto pessoal por borda, tamanho e peso do texto, sem depender da cor. */
+.home-page .example-personal {
+  margin-top: 0.6rem;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--green-dark);
+  border-radius: 0.65rem;
 }
 
-.product-preview img {
+.home-page .example-personal p:first-child {
+  font-size: 1.1rem;
+}
+
+.home-page .example-personal p + p {
+  margin-top: 0.2rem;
+  font-size: 0.9rem;
+}
+
+/* Demonstração (TASK-956): as três telas ficam sempre à vista. Os atalhos só levam a cada uma:
+   sem abas, sem carrossel e sem script. */
+.screens {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2.5rem 1.5rem;
+  align-items: start;
+}
+
+.screen {
+  margin: 0;
+  /* Chegando por #tela-grupo e afins, a figura não fica colada no topo da janela. */
+  scroll-margin-top: 1rem;
+}
+
+.screen-wide {
+  grid-column: 1 / -1;
+  width: 100%;
+  max-width: 56rem;
+  justify-self: center;
+}
+
+.screen img {
   display: block;
   width: 100%;
   height: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: 0 20px 45px -25px rgba(11, 37, 69, 0.35);
+}
+
+.screen figcaption {
+  margin-top: 0.9rem;
+  font-size: 0.92rem;
+  color: var(--text);
+}
+
+.screen figcaption p {
+  margin: 0;
+}
+
+.screen figcaption .screen-zoom {
+  margin-top: 0.25rem;
+}
+
+.screen-zoom a {
+  display: inline-block;
+  padding-block: 0.3rem;
+  color: var(--green-dark);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* Cenários de uso (TASK-957): casais, casa, uso individual e viagens, sempre à vista e sem script. Os três
+   primeiros cartões ficam lado a lado e empilham a partir de 960px (como os pilares); "Viagens" ocupa a linha de
+   baixo com dois exemplos separados. */
+.scenarios {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
+  align-items: stretch;
+}
+
+.scenario {
+  display: flex;
+  flex-direction: column;
+  padding: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+.scenario h3,
+.scenario h4,
+.scenario-trips-head h3 {
+  margin: 0 0 0.4rem;
+  font-size: 1.25rem;
+  line-height: 1.2;
+  color: var(--navy);
+}
+
+.scenario p {
+  margin: 0;
+}
+
+.scenario .scenario-lede {
+  margin-bottom: 0.9rem;
+  font-size: 0.95rem;
+}
+
+.scenario .example-label {
+  color: var(--green-dark);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.scenario .example-expenses {
+  margin: 0.35rem 0 0.85rem;
+}
+
+.scenario .example-total {
+  margin-bottom: 0.85rem;
+}
+
+/* O link fica na base do cartão, alinhado entre os cartões da mesma linha. */
+.scenario .scenario-link {
+  margin-top: auto;
+  padding-top: 0.75rem;
+}
+
+.scenario-link a {
+  display: inline-block;
+  padding-block: 0.3rem;
+  color: var(--green-dark);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.scenario-trips {
+  grid-column: 1 / -1;
+  margin-top: 1rem;
+}
+
+.scenario-trips-head {
+  max-width: 720px;
+  margin: 0 auto 1.5rem;
+  text-align: center;
+}
+
+.scenario-trips-head p {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.trip-examples {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+  align-items: stretch;
+}
+
+/* Privacidade e perguntas frequentes (TASK-958). Os dois cartões de privacidade ficam lado a lado e empilham a
+   partir de 960px (como os pilares). As respostas são `details` nativos: abrem e fecham com Enter ou Espaço, sem
+   script, e nenhuma começa aberta. A seta é desenhada em CSS e não é a única pista: o texto da pergunta e o
+   estado aberto/fechado já vêm do elemento. */
+/* Evita a última palavra sozinha numa linha ("quê") nos títulos das duas seções, no celular. */
+#privacidade .section-title,
+#duvidas .section-title {
+  text-wrap: balance;
+}
+
+.privacy-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+  align-items: stretch;
+}
+
+.privacy-card {
+  display: flex;
+  flex-direction: column;
+  padding: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+.privacy-card h3 {
+  margin: 0.9rem 0 0.6rem;
+  font-size: 1.25rem;
+  line-height: 1.2;
+  color: var(--navy);
+}
+
+.privacy-list {
+  margin: 0;
+  padding-left: 1.2rem;
+  list-style: disc; /* o reset global de ul tira os marcadores */
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  font-size: 0.95rem;
+  color: var(--text);
+}
+
+.privacy-list li::marker {
+  color: var(--green-dark);
+}
+
+.privacy-note {
+  max-width: 46rem;
+  margin: 1.75rem auto 0;
+  text-align: center;
+  font-size: 0.95rem;
+  color: var(--text);
+}
+
+.privacy-note + .privacy-note {
+  margin-top: 0.6rem;
+}
+
+.privacy-note a {
+  display: inline-block;
+  padding-block: 0.3rem;
+  color: var(--green-dark);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.faq-list {
+  max-width: 48rem;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.faq-entry {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  /* Chegando por #faq-gratuidade e afins, a pergunta não fica colada no topo da janela. */
+  scroll-margin-top: 1rem;
+}
+
+.faq-entry[open] {
+  background: var(--bg-soft);
+  border-color: var(--green-dark);
+}
+
+.faq-entry summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 3.25rem;
+  padding: 0.75rem 1.25rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--navy);
+  border-radius: var(--radius);
+  cursor: pointer;
+  list-style: none;
+}
+
+.faq-entry summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq-entry summary::after {
+  content: '';
+  flex-shrink: 0;
+  width: 0.55rem;
+  height: 0.55rem;
+  margin-right: 0.2rem;
+  border-right: 2px solid var(--green-dark);
+  border-bottom: 2px solid var(--green-dark);
+  transform: rotate(45deg);
+}
+
+.faq-entry[open] summary::after {
+  transform: rotate(-135deg);
+}
+
+.faq-entry summary:hover {
+  color: var(--green-dark);
+}
+
+/* O contorno de foco fica por dentro do cartão para não ser cortado nem encostar no vizinho. */
+.faq-entry summary:focus-visible {
+  outline-offset: -3px;
+  border-radius: var(--radius);
+}
+
+.faq-answer {
+  padding: 0 1.25rem 1.1rem;
+  font-size: 0.97rem;
+  color: var(--text);
+}
+
+.faq-answer p {
+  margin: 0;
+}
+
+.faq-answer p + p {
+  margin-top: 0.7rem;
+}
+
+.faq-answer .faq-link {
+  margin-top: 0.4rem;
+}
+
+.faq-answer a,
+.faq-more a {
+  display: inline-block;
+  padding-block: 0.3rem;
+  color: var(--green-dark);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.faq-more {
+  margin: 2rem 0 0;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .faq-entry summary::after {
+    transition: transform 0.18s ease;
+  }
 }
 
 /* ---------- Section shell ---------- */
@@ -518,50 +849,148 @@ html {
 
 /* ---------- Steps ---------- */
 
-.steps {
+/* Dois pilares da home: lado a lado no desktop, empilhados a partir de 960px (como o hero). */
+.pillars {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 2rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+  align-items: stretch;
+}
+.pillar {
+  display: flex;
+  flex-direction: column;
+  padding: 1.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+/* Chegando por #grupos ou #meus-gastos, o cartão não fica colado no topo da janela. */
+.pillar {
+  scroll-margin-top: 1rem;
+}
+.pillar h3 {
+  margin: 0.9rem 0 0.35rem;
+  font-size: 1.25rem;
+  color: var(--navy);
+}
+.pillar-lede {
+  margin: 0 0 1rem;
+  color: var(--text);
+}
+.pillar-list {
+  margin: 0;
+  padding-left: 1.2rem;
+  list-style: disc; /* o reset global de ul tira os marcadores */
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  font-size: 0.95rem;
+  color: var(--text);
+}
+.pillar-list li::marker {
+  color: var(--green-dark);
+}
+/* Evita a última palavra sozinha numa linha ("conta") no título da seção, no celular. */
+#pilares .section-title,
+#cenarios .section-title {
+  text-wrap: balance;
+}
+/* Os links ficam na base do cartão, alinhados nas duas colunas. */
+.pillar-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: auto 0 0;
+  padding-top: 1.25rem;
+}
+.pillar-links a {
+  display: inline-block;
+  padding-block: 0.3rem;
+  color: var(--green-dark);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
-.step-number {
+/* "Comece do seu jeito": dois percursos de três passos, sempre visíveis (sem abas nem script). */
+.journey-links,
+.preview-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 1.25rem 0 0;
+}
+.journey-links a,
+.preview-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0.35rem 1rem;
+  border: 1px solid var(--green);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--green-dark);
+  font-weight: 600;
+  text-decoration: none;
+}
+.journeys {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+  align-items: stretch;
+}
+.journey {
+  padding: 1.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  /* Chegando por #caminho-grupo ou #caminho-individual, o cartão não fica colado no topo da janela. */
+  scroll-margin-top: 1rem;
+}
+.journey h3 {
+  margin: 0 0 1.25rem;
+  font-size: 1.25rem;
+  color: var(--navy);
+}
+.journey-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: journey-step;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+.journey-steps li {
+  display: flex;
+  gap: 0.9rem;
+  align-items: flex-start;
+  counter-increment: journey-step;
+}
+/* Fundo --green-dark: o branco sobre --green dava menos de 4,5:1. */
+.journey-steps li::before {
+  content: counter(journey-step);
+  flex: 0 0 34px;
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: var(--green);
+  background: var(--green-dark);
   color: #fff;
   font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 0.9rem;
 }
-
-.step h3 {
-  font-size: 1rem;
-  margin: 0 0 0.4rem;
+.journey-step-body strong {
+  display: block;
+  margin-bottom: 0.2rem;
+  color: var(--navy);
 }
-
-.step p {
-  font-size: 0.88rem;
-  color: var(--text-muted);
-  margin: 0 0 1rem;
-}
-
-.step-illustration {
-  border: 1px dashed var(--border);
-  border-radius: var(--radius);
-  background: #fff;
-  min-height: 90px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--navy-soft);
-}
-
-.step-illustration svg {
-  width: 48px;
-  height: 48px;
+.journey-step-body p {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--text);
 }
 
 /* ---------- CTA banner ---------- */
@@ -797,7 +1226,59 @@ html {
   color: var(--navy);
 }
 
+.resource-block-intro {
+  max-width: 46rem;
+  margin: -0.5rem 0 1.25rem;
+  color: var(--text-muted);
+}
+
+.resource-block-intro a {
+  white-space: nowrap;
+  color: var(--green-dark);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
 /* ---------- Planos ---------- */
+
+/* Condições gratuitas antes da comparação: mesma largura e mesmo ponto de quebra (640px) do .plan-grid. */
+.free-terms {
+  max-width: 860px;
+  margin: 0 auto 2rem;
+}
+.free-terms-title {
+  font-size: 1.15rem;
+  margin: 0 0 0.75rem;
+  color: var(--navy);
+}
+.free-terms-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.free-term {
+  padding: 1.1rem 1.25rem;
+  border: 1px solid var(--green);
+  border-radius: var(--radius);
+  background: var(--green-soft);
+}
+.free-term h3 {
+  margin: 0 0 0.25rem;
+  font-size: 0.95rem;
+  color: var(--navy);
+}
+.free-term p {
+  margin: 0;
+  color: var(--text);
+}
+.free-term .free-term-value {
+  margin-bottom: 0.4rem;
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--green-dark);
+}
 
 .plan-grid {
   display: grid;
@@ -953,6 +1434,65 @@ html {
   gap: 0.35rem;
 }
 
+/* Atalhos e suporte do manual, logo abaixo do índice (que já deixa 2,5rem de margem). */
+.toc + .doc-extras {
+  margin-top: -1.5rem;
+}
+.doc-extras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1rem;
+  margin-bottom: 2.5rem;
+}
+.doc-extras > * {
+  padding: 1.1rem 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.doc-extras .support-box {
+  border-color: var(--green);
+  background: var(--green-soft);
+}
+.doc-extras h2 {
+  margin: 0 0 0.75rem;
+  padding-top: 0;
+  border-top: none;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--navy);
+}
+.doc-extras .chips {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.doc-extras .chips a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  padding: 0.25rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg);
+  font-weight: 600;
+}
+.doc-extras .support-box .chips a {
+  border-color: var(--green);
+}
+.doc-extras .support-note {
+  margin: 0.75rem 0 0;
+  font-size: 0.9rem;
+  color: var(--text);
+}
+/* Destinos dos atalhos: um respiro no topo da tela, em vez de o texto encostar na borda. */
+.page p[id] {
+  scroll-margin-top: 1rem;
+}
+
 /* ---------- Lista de canais (contato / sugestões) ---------- */
 
 .channel-list {
@@ -1046,6 +1586,24 @@ html {
   margin-left: auto;
 }
 
+/*
+ * Espaço do aviso aberto (TASK-964). O aviso é `fixed` e não ocupa lugar na página: sem isto ele
+ * cobre o fim dela (rodapé, política de privacidade, botão de preferências) e qualquer controle que
+ * o navegador role até a borda da janela ao receber foco ou ao ser destino de uma âncora.
+ * O `consent.js` publica a altura do aviso em `--consent-space` enquanto ele está visível e retira a
+ * propriedade ao ocultá-lo; sem ela os dois valores caem em 0 e a página é a mesma de antes.
+ *   - `padding-bottom` do body: o fim da página rola até ficar acima do aviso;
+ *   - `scroll-padding-bottom` do html: Tab, âncoras e `scrollIntoView` param acima do aviso, não
+ *     debaixo dele.
+ */
+html {
+  scroll-padding-bottom: var(--consent-space, 0px);
+}
+
+body {
+  padding-bottom: var(--consent-space, 0px);
+}
+
 /* ---------- Responsive ---------- */
 
 @media (max-width: 960px) {
@@ -1057,8 +1615,51 @@ html {
     grid-template-columns: repeat(2, 1fr);
   }
 
-  .steps {
+  /* Três cartões em 2 colunas deixariam o terceiro sozinho à esquerda: ele ocupa a linha inteira. */
+  .feature-grid-trio > :last-child {
+    grid-column: 1 / -1;
+  }
+
+  .pillars {
     grid-template-columns: 1fr;
+  }
+
+  .screens {
+    grid-template-columns: 1fr;
+  }
+
+  .screen:not(.screen-wide) {
+    width: 100%;
+    max-width: 40rem;
+    justify-self: center;
+  }
+
+  .journeys {
+    grid-template-columns: 1fr;
+  }
+
+  .scenarios,
+  .trip-examples {
+    grid-template-columns: 1fr;
+  }
+
+  .privacy-grid {
+    grid-template-columns: 1fr;
+  }
+
+  /* Dois cartões de texto em largura total deixariam as linhas longas demais. */
+  .privacy-grid > .privacy-card {
+    width: 100%;
+    max-width: 40rem;
+    justify-self: center;
+  }
+
+  /* Cartões largos demais deixariam o termo e o valor de cada linha longe um do outro. */
+  .scenarios > .scenario,
+  .trip-examples > .scenario {
+    width: 100%;
+    max-width: 36rem;
+    justify-self: center;
   }
 }
 
@@ -1163,6 +1764,9 @@ html {
     grid-template-columns: 1fr;
   }
 
+  .free-terms-grid {
+    grid-template-columns: 1fr;
+  }
   .plan-grid {
     grid-template-columns: 1fr;
   }
@@ -1183,6 +1787,33 @@ html {
   .legal-footer-inner nav {
     flex-wrap: wrap;
     gap: 0.6rem 1rem;
+  }
+
+  /* Cenários (TASK-957): no celular o cartão cede um pouco de respiro para o termo e o valor caberem. */
+  .scenarios,
+  .trip-examples {
+    gap: 1rem;
+  }
+
+  .scenario {
+    padding: 1.15rem;
+  }
+
+  /* Privacidade e perguntas (TASK-958): mesmo respiro menor dos cenários. */
+  .privacy-grid {
+    gap: 1rem;
+  }
+
+  .privacy-card {
+    padding: 1.15rem;
+  }
+
+  .faq-entry summary {
+    padding: 0.7rem 1rem;
+  }
+
+  .faq-answer {
+    padding: 0 1rem 1rem;
   }
 
   .consent-banner-inner {

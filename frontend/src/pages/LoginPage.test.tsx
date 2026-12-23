@@ -68,6 +68,33 @@ describe('LoginPage', () => {
     );
   });
 
+  // BL-046: o backend devolve só access_token, token_type e expires_in. O LoginPage gravava
+  // `data.refresh_token` (indefinido) e deixava a string "undefined" no localStorage de todo mundo.
+  it('stores only the access token after a successful login and never writes a refresh token', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ access_token: 'token-123', token_type: 'bearer', expires_in: 3600 }),
+      })
+    );
+    const user = userEvent.setup();
+
+    render(
+      <MemoryRouter>
+        <LoginPage />
+      </MemoryRouter>
+    );
+
+    await user.type(screen.getByLabelText(/E-mail/), 'user@example.com');
+    await user.type(screen.getByLabelText(/^Senha/), 'secret123');
+    await user.click(screen.getByRole('button', { name: 'Entrar' }));
+
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/painel'));
+    expect(localStorage.getItem('accessToken')).toBe('token-123');
+    expect(localStorage.getItem('refreshToken')).toBeNull();
+  });
+
   it('shows an error message when the credentials are rejected', async () => {
     vi.stubGlobal(
       'fetch',

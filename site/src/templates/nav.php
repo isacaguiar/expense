@@ -49,7 +49,7 @@ $currentFile = basename((string) ($_SERVER['PHP_SELF'] ?? ''));
 
     <div class="header-actions">
       <a class="link-action" href="<?= e($config['app_login_url']) ?>">Entrar</a>
-      <a class="btn btn-primary btn-sm" href="<?= e($config['app_signup_url']) ?>">Cadastre-se</a>
+      <a class="btn btn-primary btn-sm" href="<?= e($config['app_signup_url']) ?>" data-track="signup_click" data-track-value="menu">Criar conta grátis</a>
     </div>
   </div>
 </header>

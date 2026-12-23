@@ -76,8 +76,7 @@ export default function LoginPage() {
       }
 
       const data = await res.json();
-      localStorage.setItem('accessToken', data.access_token);
-      localStorage.setItem('refreshToken', data.refresh_token);
+      setSession(data);
 
       navigate('/painel');
     } catch (err) {
