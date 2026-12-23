@@ -7,6 +7,8 @@ type PersonalViewToggleProps = {
   onChange: (view: PersonalView) => void;
   // Falso enquanto o vínculo "quem paga por quem" não carregou: o seletor fica desabilitado.
   isAvailable: boolean;
+  // Para caber no cabeçalho do resumo: sem ocupar a largura toda e sem a legenda.
+  compact?: boolean;
 };
 
 /**
@@ -14,11 +16,11 @@ type PersonalViewToggleProps = {
  * traz `aria-pressed`. Usado por Despesas e Pagamentos
  * (docs/feature/concluidas/202612/20261222-visao-financeira-personalizada/plan.md §3).
  */
-const PersonalViewToggle: React.FC<PersonalViewToggleProps> = ({ view, onChange, isAvailable }) => (
-  <Box mb={2}>
+const PersonalViewToggle: React.FC<PersonalViewToggleProps> = ({ view, onChange, isAvailable, compact = false }) => (
+  <Box mb={compact ? 0 : 2}>
     <ToggleButtonGroup
       exclusive
-      fullWidth
+      fullWidth={!compact}
       size="small"
       color="primary"
       value={view}
@@ -31,9 +33,11 @@ const PersonalViewToggle: React.FC<PersonalViewToggleProps> = ({ view, onChange,
       <ToggleButton value="mine">Minha visão</ToggleButton>
       <ToggleButton value="group">Visão do grupo</ToggleButton>
     </ToggleButtonGroup>
-    <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 0.5 }}>
-      {view === 'mine' ? 'Seus valores e os de quem você paga' : 'Valores de todos os membros'}
-    </Typography>
+    {!compact && (
+      <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 0.5 }}>
+        {view === 'mine' ? 'Seus valores e os de quem você paga' : 'Valores de todos os membros'}
+      </Typography>
+    )}
   </Box>
 );
 
