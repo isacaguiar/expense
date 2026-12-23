@@ -34,3 +34,9 @@ Nenhuma marcada → segue no BFF. Só apresentação no front. O comportamento n
 | 2026-12-23 | `vitest run src/components/FinancialSummaryCard.test.tsx` antes da correção | 1 failed, 16 passed |
 | 2026-12-23 | `vitest run` de `FinancialSummaryCard`, `ExpenseManager*` e `Payments*` | 12 arquivos, 334 passed |
 | 2026-12-23 | `tsc --noEmit` | sem erros |
+| 2026-12-23 | Suíte completa (`--maxWorkers=1`) e `npm run build` | 144 arquivos / 1909 testes passed, 4 sem iniciar (timeout do worker); os 4 à parte, 227 passed; build ok |
+
+## Resolução
+Concluído em: 2026-12-23
+Branch: fix/20261223-resumo-meu-a-pagar-nota-expansivel
+PR: https://github.com/isacaguiar/expense/pull/563
