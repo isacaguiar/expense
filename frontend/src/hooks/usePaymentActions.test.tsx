@@ -68,6 +68,30 @@ describe('usePaymentActions', () => {
     expect(vi.mocked(axios.post).mock.calls[1][1]).toEqual({ cycles_ago: 3 });
   });
 
+  it('shows the 409 the server gives when the expense changed under the payment, and does not reload', async () => {
+    // Feature 20261222-update-despesa-sem-corrida-com-pagamento (TASK-1000): o `pay` devolve 409 se a despesa
+    // foi editada (quotas refeitas) entre a leitura e a gravação; o credor precisa ver o texto e nada recarrega
+    // como se tivesse pago.
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.mocked(axios.post).mockRejectedValueOnce({
+      response: {
+        status: 409,
+        data: { error: 'A despesa foi alterada enquanto o pagamento era enviado. Atualize a tela e tente de novo.' },
+      },
+    });
+    const reload = vi.fn();
+    const { result } = renderHook(() => usePaymentActions(1, summaryWith('open'), 0, reload));
+
+    act(() => result.current.handlePay(42, { proof: new File(['x'], 'proof.png', { type: 'image/png' }) }));
+    await waitFor(() =>
+      expect(result.current.payError).toBe('A despesa foi alterada enquanto o pagamento era enviado. Atualize a tela e tente de novo.')
+    );
+
+    expect(result.current.paySuccess).toBe(false);
+    expect(reload).not.toHaveBeenCalled();
+    expect(result.current.payingExpenseId).toBeNull();
+  });
+
   it('trims the note before sending it', async () => {
     const { result } = renderHook(() => usePaymentActions(1, summaryWith('closed'), 0, () => {}));
 

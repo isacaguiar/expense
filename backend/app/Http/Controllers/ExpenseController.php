@@ -38,6 +38,12 @@ class ExpenseController extends Controller
     /** Campos do `update` que mexem no valor, na parte de alguém, no credor ou na data (travados com adiantamento). */
     private const SUGGESTED_CATEGORY_MESSAGES = ['suggested_category.in' => 'Escolha uma categoria da lista.'];
 
+    // Recusas de "quota já paga" do `update()`: a pré-checagem e a releitura sob trava (feature
+    // 20261222-update-despesa-sem-corrida-com-pagamento) devolvem exatamente os mesmos textos.
+    private const INSTALLMENTS_PAID_REFUSAL = 'Não é possível editar uma despesa parcelada depois que a primeira parcela foi paga.';
+
+    private const PAID_VALUE_OR_TYPE_REFUSAL = 'Não é possível alterar o valor ou o tipo de uma despesa já paga.';
+
     private const PREPAYMENT_LOCKED_FIELDS = ['payers', 'user_payer_id', 'total_value', 'date_payment', 'expense_type', 'installments', 'quotas'];
 
     public function indexByGroup($groupId, Request $request)
@@ -293,11 +299,11 @@ class ExpenseController extends Controller
             // edição inteira — não só tipo/valor. Mesmo precedente de
             // destroy() (bloqueia a ação inteira, não um campo).
             if ($expense->expense_type === 'IN_INSTALLMENTS' && $anyQuotaPaid) {
-                return response()->json(['error' => 'Não é possível editar uma despesa parcelada depois que a primeira parcela foi paga.'], 422);
+                return response()->json(['error' => self::INSTALLMENTS_PAID_REFUSAL], 422);
             }
 
             if ($anyQuotaPaid && (array_key_exists('total_value', $data) || $changingType)) {
-                return response()->json(['error' => 'Não é possível alterar o valor ou o tipo de uma despesa já paga.'], 422);
+                return response()->json(['error' => self::PAID_VALUE_OR_TYPE_REFUSAL], 422);
             }
         }
 
@@ -349,7 +355,26 @@ class ExpenseController extends Controller
         // Uma transação só: apagar e recriar as quotas é a parte que pode falhar no
         // meio, e a despesa não pode ficar com a edição aplicada e as quotas
         // parciais (mesmo padrão do store()).
-        DB::transaction(function () use ($expense, $data, $newQuotas) {
+        //
+        // Quem apaga quotas relê o estado delas aqui dentro, com trava: a pré-checagem acima responde
+        // rápido, mas entre ela e o `delete` um `pay()` ou o envio de um adiantamento pode gravar, e o
+        // `delete` levaria a quota paga (e, em cascata, o adiantamento). A recusa sai antes de qualquer
+        // escrita, então não há o que desfazer.
+        $refusal = DB::transaction(function () use ($expense, $data, $newQuotas) {
+            if ($newQuotas !== null) {
+                $locked = Quota::where('expense_id', $expense->id)->orderBy('id')->lockForUpdate()->get();
+
+                if ($locked->contains('paid', true)) {
+                    return $expense->expense_type === 'IN_INSTALLMENTS'
+                        ? self::INSTALLMENTS_PAID_REFUSAL
+                        : self::PAID_VALUE_OR_TYPE_REFUSAL;
+                }
+
+                if (app(QuotaPrepaymentService::class)->blocksQuotas($expense->group, $locked->pluck('id'))) {
+                    return 'Esta despesa tem adiantamento e não pode ser alterada.';
+                }
+            }
+
             $expense->update(Arr::except($data, ['payers', 'quotas']));
 
             if (array_key_exists('payers', $data)) {
@@ -357,8 +382,8 @@ class ExpenseController extends Controller
             }
 
             if ($newQuotas !== null) {
-                // Seguro: só alcançado depois de confirmar acima que nenhuma quota
-                // está paga. ex_quotas não tem coluna de soft delete — são linhas
+                // Seguro: só alcançado depois de reler as quotas acima, sob trava, e
+                // confirmar que nenhuma está paga nem tem adiantamento. ex_quotas não tem coluna de soft delete — são linhas
                 // geradas a partir de expense_type/installments/total_value, não
                 // uma entidade de negócio própria (Constitution §1.5 é sobre
                 // grupo/despesa).
@@ -373,7 +398,13 @@ class ExpenseController extends Controller
                     ]);
                 }
             }
+
+            return null;
         });
+
+        if ($refusal !== null) {
+            return response()->json(['error' => $refusal], 422);
+        }
 
         $fresh = $expense->fresh(['payers', 'quotas']);
         $this->hydrateQuotaExpense($fresh);
@@ -1421,10 +1452,36 @@ class ExpenseController extends Controller
             $update['payment_note'] = $data['descricao'];
         }
 
-        $wasPaid = (bool) $quota->paid;
-        $previousProofPath = $quota->payment_proof_path;
+        // A quota é travada e relida na hora de gravar (feature
+        // 20261222-update-despesa-sem-corrida-com-pagamento, R4): o `update()` da despesa pode ter apagado
+        // e recriado as quotas entre a resolução acima e este ponto, e um `UPDATE` por id numa linha que
+        // já não existe devolveria sucesso sem gravar nada. `$wasPaid` e o comprovante anterior vêm da
+        // linha travada, não da lida antes.
+        $written = DB::transaction(function () use ($quota, $update) {
+            $locked = Quota::whereKey($quota->id)->lockForUpdate()->first();
 
-        $quota->update($update);
+            if ($locked === null) {
+                return null;
+            }
+
+            $wasPaid = (bool) $locked->paid;
+            $previousProofPath = $locked->payment_proof_path;
+
+            $locked->update($update);
+
+            return [$locked, $wasPaid, $previousProofPath];
+        });
+
+        if ($written === null) {
+            // O arquivo já foi gravado em disco e nenhuma quota aponta para ele: sai agora, sem ficar órfão.
+            if (array_key_exists('payment_proof_path', $update)) {
+                ProofStorage::deleteIfUnreferenced($update['payment_proof_path']);
+            }
+
+            return response()->json(['error' => 'A despesa foi alterada enquanto o pagamento era enviado. Atualize a tela e tente de novo.'], 409);
+        }
+
+        [$quota, $wasPaid, $previousProofPath] = $written;
 
         // Foto trocada num `pay()` repetido: o arquivo anterior sai do disco só
         // depois de o banco apontar para o novo (nunca perde o comprovante se a
