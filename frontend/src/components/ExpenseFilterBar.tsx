@@ -94,7 +94,7 @@ type ExpenseFilterBarProps = {
  * Busca e filtros da lista de despesas (credor, devedores, tipo, status), os mesmos
  * em Despesas e em Pagamentos. Só desenha e repassa os `onChange` ao estado de
  * `useExpenseFilters`; quem filtra é `utils/expenseFilters.ts` (e `utils/myShare.ts`
- * para a responsabilidade). docs/feature/20261223-despesas-resumo-e-minha-parte/plan.md §2
+ * para a responsabilidade). docs/feature/concluidas/202612/20261223-despesas-resumo-e-minha-parte/plan.md §2
  */
 const ExpenseFilterBar: React.FC<ExpenseFilterBarProps> = ({ filters, responsibility }) => (
   <Box
