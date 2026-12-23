@@ -7,7 +7,7 @@ $config = require __DIR__ . '/../src/config.php';
 
 $pageTitle = 'Recursos — ' . $config['brand_name'];
 $pageDescription = 'Grupos, despesas fixas e parceladas, divisão entre os participantes, '
-    . 'fechamento de ciclo, adiantamento de parcela, acerto de contas, cobrança via Pix e controle dos seus gastos.';
+    . 'fechamento de ciclo, adiantamento de parcela, acerto via Pix e controle dos seus gastos.';
 $pagePath = '/recursos.php';
 
 /*

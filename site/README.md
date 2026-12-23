@@ -32,7 +32,7 @@ As páginas citadas sem pasta ficam em `site/public/`.
 | `site/src/helpers.php` | `e()`, `asset()`, `json_ld()`, `analytics_id()` e `icon()`. |
 | `site/src/templates/` | `header.php` (metadados), `nav.php`, `footer.php`, `consent.php` e `logo.php`. |
 | `site/public/assets/` | Estilos, scripts, capturas do app e imagem social. |
-| `site/tools/` | `og-home.html` (fonte da imagem social) e `gerar-datas-legais.sh` (roda no deploy). |
+| `site/tools/` | `og-home.html` (fonte da imagem social), `gerar-datas-legais.sh` (roda no deploy) e `check-landing.php` (verificação do HTML, seção “Verificação automática”). |
 | `site/public/sitemap.xml` e `site/public/robots.txt` | Indexação. O `robots.txt` bloqueia `/app/`. |
 
 ## Uma fonte só
@@ -144,7 +144,38 @@ Revise o que a mudança toca, não tudo.
 - [ ] Aviso de cookies aberto: no fim da página o rodapé e o botão “Preferências de cookies” ficam acima do aviso, e o foco por Tab e os atalhos `#` não terminam debaixo dele. Fechado, não sobra espaço.
 - [ ] Contraste de pelo menos 4,5:1 no texto comum e 3:1 no texto grande, e nada essencial depende de animação.
 
-Para conferir: `php -l` em cada arquivo PHP alterado e o site local no navegador, nas larguras acima.
+Para conferir: `php -l` em cada arquivo PHP alterado, `node --check site/public/assets/consent.js` se o script mudou, `php site/tools/check-landing.php` (seção “Verificação automática”) e o site local no navegador, nas larguras acima.
+
+## Verificação automática
+
+```bash
+php site/tools/check-landing.php
+```
+
+Na raiz do repositório e sem servidor: cada página (home, Recursos, Preços e manual, mais Contato como página de controle) é renderizada em um processo PHP próprio, e o HTML sai pelo `DOMDocument`. A saída tem uma linha `OK` ou `FALHA` por item e termina com o total. O código de saída é **0** se tudo passa, **1** se algum item falha e **2** se a chamada está errada (por exemplo, `--root` sem `public/` e `src/`). Opções: `--page precos.php` (repetível), `--root DIR` e `--quiet` (só as falhas).
+
+| Confere | Itens |
+|---|---|
+| Cada página | Renderiza sem aviso nem erro do PHP; `<html lang="pt-BR">` e um só `<main>`; um `<title>` com a marca e um só `h1`; descrição de até 160 caracteres, igual em `og:` e `twitter:`; canonical e `og:url` iguais a `site_url` mais o caminho; imagem social existente, com as dimensões declaradas iguais às do arquivo; ids únicos; `aria-labelledby`, `aria-controls` e `for` apontando para ids que existem; todo link com âncora chegando a um id que existe (inclusive nas outras páginas); links, scripts, folhas de estilo e imagens locais apontando para arquivos que existem; `alt` em toda imagem, e `width` e `height` reais nas capturas; menu, rodapé e botões do cabeçalho; aviso de cookies e `consent.js`; todo `data-track*` com evento, elemento e valor de `MEASURED`, e todo link de cadastro medido. |
+| Só a home | Título e `h1` aprovados; imagem social própria de 1200 × 630 px; JSON-LD único, decodificável, com `WebSite` e `WebApplication` e os `@id` de `site_url`; o `#exemplo` (R$ 300, parte de R$ 100, R$ 200 a receber), a viagem de R$ 900 e o passeio de R$ 240; as dez perguntas do FAQ com o próprio id como valor medido; as três telas; os dois caminhos. |
+| Fora da home | Nenhum JSON-LD e nenhum metadado da home (título, descrição, canonical, imagem social e `og-home.png`). Por isso a verificação inclui `contato.php`, mesmo quando se pede só uma página. |
+| Limite de grupos | Todo número ligado a “grupos” ou a “limite de” no texto visível é o de `free_groups_limit`. |
+| Preços | As condições gratuitas vêm antes dos planos, e cada plano de `plans` vira um cartão com nome, preço, selo e botão para o cadastro. |
+| O site | Títulos diferentes entre si, e todo endereço do `sitemap.xml` é uma página que existe. |
+| Este arquivo | Todo caminho e arquivo citado entre crases existe, toda âncora citada entre crases (como `#exemplo`) existe nas quatro páginas, todo link relativo resolve, toda chave citada em “Uma fonte só” existe no `config.php`, e todo evento e valor de `MEASURED` consta, entre crases, em `docs/analytics/README.md`. |
+
+**Para provar que ela reprova**, copie o `site/` para fora do repositório, estrague uma coisa e aponte `--root` para a cópia. Sem `docs/` ao lado, a cópia pula só o que depende do repositório inteiro (a tabela de eventos em `docs/analytics/README.md` e os caminhos `docs/` deste arquivo):
+
+```bash
+cp -r site /tmp/site-teste
+sed -i 's|<h1>|<h2>|' /tmp/site-teste/public/manual.php
+php site/tools/check-landing.php --root /tmp/site-teste --page manual.php
+echo $?
+```
+
+Esperado: uma linha `FALHA manual.php H1` e saída `1`. Na máquina Windows, use uma pasta temporária sua no lugar de `/tmp`.
+
+**O que ela não vê.** O app em `/app/` (só se confere que os links de cadastro e de entrada usam os endereços do `config.php`), o navegador (layout, contraste, foco, rolagem, o aviso de cookies na tela), o Google Analytics e as plataformas de compartilhamento: isso continua no checklist acima. **Quando mudar de propósito** um valor que ela fixa (o número do `#exemplo`, as dez perguntas, o título da home, os ids do manual), atualize o item no fim de `check-landing.php`: ela reprova a mudança até alguém decidir que é intencional.
 
 ## Imagem social
 
