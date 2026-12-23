@@ -89,3 +89,16 @@ Decisões do plano (§3) mantidas: sem `Hash::check` fictício para igualar o te
 | 2026-12-23 | `./vendor/bin/phpunit tests/Feature/ExpenseControllerStoreMalformedInputTest.php` (antes da correção) | RED esperado: `payers: [[id]]` e `user_payer_id: [id]` respondiam 500 (esperado 422); `payers: ['abc']` já dava 422; `user_creator_id` em array dava 201 (fora do escopo, ver acima) |
 | 2026-12-23 | `./vendor/bin/phpunit` em `ExpenseControllerStoreMalformedInputTest`, `ExpenseControllerStoreTest`, `...StoreIdempotencyTest`, `...StorePaymentTest`, `...StoreNoticesTest`, `ExpenseControllerUpdateFormerMemberTest` (depois da correção) | `OK (129 tests, 555 assertions)` |
 | 2026-12-23 | `./vendor/bin/pint --test app/Http/Controllers/ExpenseController.php tests/Feature/ExpenseControllerStoreMalformedInputTest.php` | PASS, 2 arquivos |
+
+## TASK-1014: `LoginPage` usa `setSession` e não grava `refreshToken` (BL-046)
+
+`LoginPage.tsx`: as duas gravações inline (`accessToken` e `refreshToken`) viraram `setSession(data)`, a mesma função que o login pelo Google e o cadastro já usavam. `session.ts` teve o comentário atualizado (dizia que o `LoginPage` ainda gravava inline). **Sem limpeza** de `refreshToken` já gravado nos navegadores, por decisão do usuário em 2026-12-23: nada lê a chave.
+
+| Data | Comando | Resultado |
+|---|---|---|
+| 2026-12-23 | `npx vitest run src/pages/LoginPage.test.tsx --maxWorkers=1` (antes da correção, com o teste novo e o payload real do backend: `access_token`, `token_type`, `expires_in`) | RED esperado: 1 falha, 17 passaram — `expected 'undefined' to be null` em `localStorage.refreshToken` |
+| 2026-12-23 | mesmo comando, depois da correção | `18 passed (18)` |
+| 2026-12-23 | `npx tsc --noEmit` | sem erros |
+| 2026-12-23 | `npx vite build` (saída em diretório temporário) | `built` sem erros |
+
+Observação de ambiente: a máquina estava com ~0,6 GB de memória livre e o Vitest falhou algumas vezes com "Timeout waiting for worker to respond" na partida do worker (`forks` e `threads`); repetir a execução resolveu. Não é falha de teste. O `beforeEach` do arquivo continua devolvendo `refresh_token: 'refresh-123'` (payload antigo e fictício); o teste novo usa o payload real e cobre o caso.
