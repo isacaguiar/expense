@@ -13,7 +13,7 @@ Versão: 1.0 · Criado em: 20261223
 | TASK-1013 | Recusar com 422 `payers` e `user_payer_id` malformados no `store()` (BL-125), com os testes | backend | plan.md §4 | nenhum | Concluída |
 | TASK-1014 | Migrar o `LoginPage` para `setSession` e parar de gravar `refreshToken` (BL-046), com o teste | frontend | plan.md §5 | nenhum | Concluída |
 | TASK-1015 | Registrar no `Notifier::expensePaid` que o devedor que saiu continua sendo avisado (BL-127) | backend | plan.md §6 | nenhum | Concluída |
-| TASK-1016 | Revisar a segurança das mudanças de backend (`security-reviewer`) e corrigir os achados críticos e altos | backend | plan.md §7 | antes do merge (rotas de login, convite e despesa) | Pendente |
+| TASK-1016 | Revisar a segurança das mudanças de backend (`security-reviewer`) e corrigir os achados críticos e altos | backend | plan.md §7 | antes do merge (rotas de login, convite e despesa) | Concluída |
 | TASK-1017 | Fechar as issues #447, #451, #452, #453, #458 e #381 com o motivo, depois do merge | doc | plan.md §6 e §7 | antes: aprovação humana (escreve em repositório público) | Pendente |
 
 ## Critérios de aceite

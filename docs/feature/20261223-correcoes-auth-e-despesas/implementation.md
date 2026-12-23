@@ -131,4 +131,16 @@ Os três pontos que o revisor não conferiu (fora do diff), conferidos por mim:
 - **`group_id` no `store()`:** `'required|exists:ex_groups,id'` (linha 651) e `Group::findOrFail` (654) rodam antes das regras de `payers`; o `Rule::exists` (678, 680) usa esse valor já validado.
 - **Blade dos e-mails:** `password-reset.blade.php` (28, 32) e o de ativação (70, 74) usam `{{ }}`, escapado.
 
-Gate humano pendente: aprovação desta revisão antes do merge (`tasks.md`, TASK-1016).
+Gate humano: revisão aprovada pelo usuário em 2026-12-23, aceitando o achado baixo (tempo de resposta no login).
+
+## Validação final antes do PR
+
+| Data | Comando | Resultado |
+|---|---|---|
+| 2026-12-23 | `php vendor/bin/phpunit` (1ª vez, limite padrão de 128 MB) | estourou memória do PHP (ambiente) |
+| 2026-12-23 | `php -d memory_limit=1G vendor/bin/phpunit` | `OK (2669 tests, 13262 assertions)` |
+| 2026-12-23 | `./vendor/bin/pint --test` | PASS (397 files) |
+| 2026-12-23 | `npx vitest run --maxWorkers=1` (suíte inteira) | 1153 passaram, 1 falhou e 4 arquivos não carregaram; 84 erros de worker ("Timeout terminating forks worker"), por falta de memória da máquina |
+| 2026-12-23 | os 5 arquivos que falharam, rodados um a um (`CategoryIcon`, `PayableSettlementList.decision`, `RequireAuth`, `MySpending.analytics`, `PaymentsEntry`) | todos passam (7, 31, 2, 4 e 2 testes) |
+
+Limitação: a suíte inteira do frontend não fechou verde numa só execução por causa da memória da máquina; o CI do PR é a confirmação em ambiente limpo.
