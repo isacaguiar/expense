@@ -33,3 +33,16 @@ MySQL 8.0.17 isolado no container `mysql-expense-test` (porta 3307) e `backend/.
 | 2026-12-23 | `./vendor/bin/pint --test app/Http/Controllers/ExpenseController.php tests/Feature/ExpenseControllerStopRecurrenceTest.php` | PASS, 2 arquivos |
 
 Os cinco testes que já existiam passaram sem edição.
+
+## TASK-1010: esconder "Remover despesa fixa" de quem não é dono (BL-126, frontend)
+
+`ExpenseManager.tsx` (botão "Remover despesa fixa"): a condição passou de `exp.isFixed && cycleIsEditable` para `exp.isFixed && cycleIsEditable && isOwner(exp)`, o mesmo `isOwner` que já governa `canEdit` e `canDelete`. A mensagem de erro de `stopFixedRecurrence` não mudou. Entra no mesmo PR da TASK-1009.
+
+| Data | Comando | Resultado |
+|---|---|---|
+| 2026-12-23 | `npx vitest run src/pages/ExpenseManager.test.tsx -t "remover despesa Fixa" --maxWorkers=1` (antes da correção) | RED esperado: 1 falha, 4 passaram — o botão aparecia para quem não é criador nem credor |
+| 2026-12-23 | `npx vitest run src/pages/ExpenseManager.test.tsx --maxWorkers=1` (depois) | `138 passed (138)`, arquivo inteiro |
+| 2026-12-23 | `npx tsc --noEmit` | sem erros |
+| 2026-12-23 | `npx vite build` (saída em diretório temporário, para não tocar o `dist` versionado) | `built in 27.51s` |
+
+Observação de ambiente: a primeira tentativa do Vitest com o worker padrão falhou com "Timeout waiting for worker to respond" (máquina sob carga, outra sessão rodando); com `--maxWorkers=1` rodou normalmente. Testes novos: o botão some para quem não é dono (despesa de outra pessoa) e aparece para o credor que não é o criador.
