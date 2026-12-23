@@ -8,7 +8,7 @@ Versão: 1.0 · Criado em: 20261223
 |---|---|---|---|---|---|
 | TASK-1009 | Restringir `stopRecurrence` ao criador ou credor e recusar despesa excluída (BL-126), com os testes | backend | plan.md §1 | nenhum | Concluída |
 | TASK-1010 | Esconder "Remover despesa fixa" de quem não é dono da despesa (BL-126), com o teste | frontend | plan.md §1 | nenhum | Concluída |
-| TASK-1011 | Codificar o e-mail nos links de recuperação de senha e de convite com `http_build_query` (BL-121), com os testes | backend | plan.md §2 | nenhum | Pendente |
+| TASK-1011 | Codificar o e-mail nos links de recuperação de senha e de convite com `http_build_query` (BL-121), com os testes | backend | plan.md §2 | nenhum | Concluída |
 | TASK-1012 | Responder 401 no login de conta sem senha (BL-134), com os testes | backend | plan.md §3 | nenhum | Pendente |
 | TASK-1013 | Recusar com 422 `payers` e `user_payer_id` malformados no `store()` (BL-125), com os testes | backend | plan.md §4 | nenhum | Pendente |
 | TASK-1014 | Migrar o `LoginPage` para `setSession` e parar de gravar `refreshToken` (BL-046), com o teste | frontend | plan.md §5 | nenhum | Pendente |

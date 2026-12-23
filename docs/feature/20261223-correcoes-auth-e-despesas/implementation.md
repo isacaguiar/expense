@@ -46,3 +46,18 @@ Os cinco testes que já existiam passaram sem edição.
 | 2026-12-23 | `npx vite build` (saída em diretório temporário, para não tocar o `dist` versionado) | `built in 27.51s` |
 
 Observação de ambiente: a primeira tentativa do Vitest com o worker padrão falhou com "Timeout waiting for worker to respond" (máquina sob carga, outra sessão rodando); com `--maxWorkers=1` rodou normalmente. Testes novos: o botão some para quem não é dono (despesa de outra pessoa) e aparece para o credor que não é o criador.
+
+## TASK-1011: e-mail codificado nos links de recuperação e de convite (BL-121)
+
+`InvitationController::forgotPassword` (`:95`) e `UserInvitedMail::build` (`:33`) passaram a montar o query string com `http_build_query(['email' => …, 'token' => …])`. O `+` sai como `%2B` e o `@` como `%40`; o frontend lê com `searchParams.get` (`AcceptInvitePage.tsx:32-33`) e recebe o e-mail cadastrado. O analytics já descarta o query inteiro (`sanitizePath.ts`), então a mudança de forma do link não vaza nada a mais.
+
+**Desvio do plano (§2):** o plano dizia que os testes de e-mail existentes seguiriam verdes sem edição. Um deles não: `InvitationMailPendingTextTest::test_the_activation_button_the_link_and_the_footer_are_still_there` montava o link **esperado** pela mesma concatenação e passou a falhar, porque o `@` agora vem como `%40`. A expectativa foi trocada para `http_build_query`, o mesmo formato da produção. Não é afrouxamento do teste: ele continua exigindo o botão e o link em texto iguais e o token intacto. `EmailBrandingTest` não foi afetado (só renderiza a view com um link fixo).
+
+| Data | Comando | Resultado |
+|---|---|---|
+| 2026-12-23 | `./vendor/bin/phpunit tests/Feature/InvitationControllerForgotPasswordTest.php tests/Feature/InvitationMailPendingTextTest.php` (antes da correção, com os dois testes novos) | RED esperado: 12 testes, 2 falhas — o e-mail `nome+tag@exemplo.com` chegava como `nome tag@exemplo.com` nos dois links |
+| 2026-12-23 | mesmo comando, depois da correção | falhou 1 (a expectativa antiga do link de ativação, acima); os 2 novos passaram |
+| 2026-12-23 | `./vendor/bin/phpunit` em `InvitationControllerForgotPasswordTest`, `InvitationMailPendingTextTest`, `EmailBrandingTest`, `InvitationControllerMailViewsTest`, `InvitationControllerValidationTest`, `GroupInvitationCreateTest`, `GroupMemberInvitationMailTest`, depois de ajustar a expectativa | `OK (54 tests, 234 assertions)` |
+| 2026-12-23 | `./vendor/bin/pint --test` nos 4 arquivos tocados | PASS |
+
+Links já enviados com `+` continuam quebrados (D5-A): a pessoa pede um link novo.

@@ -92,6 +92,30 @@ class InvitationControllerForgotPasswordTest extends TestCase
         $response->assertStatus(200);
     }
 
+    // BL-121: o link era montado por concatenação, e o '+' do e-mail virava espaço no query
+    // string ('a+b@x.com' chegava como 'a b@x.com' e o /verify respondia 422).
+    public function test_reset_link_carries_an_email_with_plus_sign_intact(): void
+    {
+        $user = User::factory()->create(['email' => 'nome+tag@exemplo.com', 'password' => 'senha-original']);
+        $link = null;
+
+        Mail::shouldReceive('send')->once()->with(
+            'email.password-reset',
+            Mockery::on(function (array $data) use (&$link) {
+                $link = $data['resetLink'] ?? null;
+
+                return true;
+            }),
+            Mockery::any()
+        );
+
+        $this->postJson('/api/forgot-password', ['email' => $user->email])->assertStatus(200);
+
+        parse_str((string) parse_url($link, PHP_URL_QUERY), $query);
+        $this->assertSame('nome+tag@exemplo.com', $query['email']);
+        $this->assertSame(Cache::get('password-reset-token:'.$user->email), $query['token']);
+    }
+
     public function test_second_request_right_after_success_is_rate_limited(): void
     {
         $user = User::factory()->create(['password' => 'senha-original']);
