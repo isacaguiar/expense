@@ -6,13 +6,13 @@ Versão: 1.0 · Criado em: 20261223
 
 | ID | Título | Tipo | Plan ref | Gate humano | Status |
 |---|---|---|---|---|---|
-| TASK-1018 | Criar as funções de "minha parte", pago do conjunto e filtro de responsabilidade | frontend | plan.md §1 | nenhum | Pendente |
-| TASK-1019 | Trocar os botões de Tipo e Status por listas suspensas em grade, em Despesas e Pagamentos | frontend | plan.md §2 | nenhum | Pendente |
-| TASK-1020 | Criar a composição do "a pagar" com barra e texto corrigido | frontend | plan.md §3 | nenhum | Pendente |
-| TASK-1021 | Criar o card "Resumo financeiro" compacto e recolhível | frontend | plan.md §4 | nenhum | Pendente |
-| TASK-1022 | Colocar o card na Despesas no lugar dos cartões e do painel lateral | frontend | plan.md §5 | nenhum | Pendente |
-| TASK-1023 | Acrescentar a coluna "Minha parte" e o filtro "Responsabilidade" | frontend | plan.md §6 | nenhum | Pendente |
-| TASK-1024 | Conferir no navegador e registrar a convenção em `05-context-frontend.md` | doc | plan.md §0 | antes do merge | Pendente |
+| TASK-1018 | Criar as funções de "minha parte", pago do conjunto e filtro de responsabilidade | frontend | plan.md §1 | nenhum | Concluída |
+| TASK-1019 | Trocar os botões de Tipo e Status por listas suspensas em grade, em Despesas e Pagamentos | frontend | plan.md §2 | nenhum | Concluída |
+| TASK-1020 | Criar a composição do "a pagar" com barra e texto corrigido | frontend | plan.md §3 | nenhum | Concluída |
+| TASK-1021 | Criar o card "Resumo financeiro" compacto e recolhível | frontend | plan.md §4 | nenhum | Concluída |
+| TASK-1022 | Colocar o card na Despesas no lugar dos cartões e do painel lateral | frontend | plan.md §5 | nenhum | Concluída |
+| TASK-1023 | Acrescentar a coluna "Minha parte" e o filtro "Responsabilidade" | frontend | plan.md §6 | nenhum | Concluída |
+| TASK-1024 | Conferir no navegador e registrar a convenção em `05-context-frontend.md` | doc | plan.md §0 | antes do merge | Concluída |
 
 Todo "verde" abaixo significa `npx vitest run` nos arquivos citados e `npx tsc --noEmit` sem erro. Cada task termina num commit.
 
