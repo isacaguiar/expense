@@ -378,6 +378,15 @@ class ExpenseController extends Controller
             }
         }
 
+        // Parcelada: a regra do `store()` sobre as quotas FINAIS, sejam as geradas pelo servidor ou as
+        // enviadas em `quotas` na troca de tipo (`$newQuotas` já as traz). Recusa só se TODAS caem em
+        // competência fechada: a Parcelada retroativa continua permitida. `$newQuotas === null` é uma
+        // edição que não mexe em data, valor nem parcelas, sem o que conferir.
+        if ($finalType === 'IN_INSTALLMENTS' && $newQuotas !== null
+            && ($response = $this->rejectIfAllQuotasClosed($expense->group, $newQuotas))) {
+            return $response;
+        }
+
         // Uma transação só: apagar e recriar as quotas é a parte que pode falhar no
         // meio, e a despesa não pode ficar com a edição aplicada e as quotas
         // parciais (mesmo padrão do store()).

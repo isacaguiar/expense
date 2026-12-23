@@ -190,4 +190,73 @@ class ExpenseUpdateClosedCompetenceTest extends TestCase
 
         $this->assertSame('2026-06-05', $expense->fresh()->date_payment->toDateString());
     }
+
+    private const ALL_CLOSED = 'Esta despesa parcelada está inteira em competências já fechadas. Para registrá-la, ao menos a última parcela precisa cair num ciclo ainda aberto.';
+
+    public function test_installments_moved_so_that_every_quota_is_in_a_closed_month_is_refused_and_nothing_is_written(): void
+    {
+        [$user, , $expense] = $this->scenario([], ['2026-08-15', '2026-09-15']);
+
+        // Duas parcelas a partir de 10/05: maio e junho, ambos fechados.
+        $this->updateExpense($user, $expense, ['date_payment' => '2026-05-10'])
+            ->assertStatus(422)
+            ->assertJsonPath('error', self::ALL_CLOSED);
+
+        $this->assertUntouched($expense, '2026-08-15', ['2026-08-15', '2026-09-15']);
+    }
+
+    public function test_retroactive_installments_with_one_quota_in_an_open_month_are_accepted(): void
+    {
+        [$user, , $expense] = $this->scenario([], ['2026-08-15', '2026-09-15']);
+
+        // A partir de 10/07: julho (fechado) e agosto (aberto).
+        $this->updateExpense($user, $expense, ['date_payment' => '2026-07-10'])->assertOk();
+
+        $this->assertUntouched($expense, '2026-07-10', ['2026-07-10', '2026-08-10']);
+    }
+
+    public function test_type_change_to_installments_with_client_quotas_all_in_closed_months_is_refused(): void
+    {
+        [$user, , $expense] = $this->scenario();
+
+        $this->updateExpense($user, $expense, [
+            'expense_type' => 'IN_INSTALLMENTS',
+            'installments' => 2,
+            'quotas' => [
+                ['number' => 1, 'date_expected' => '2026-06-10', 'value_quota' => 50],
+                ['number' => 2, 'date_expected' => '2026-07-10', 'value_quota' => 50],
+            ],
+        ])
+            ->assertStatus(422)
+            ->assertJsonPath('error', self::ALL_CLOSED);
+
+        $this->assertUntouched($expense, '2026-08-15', ['2026-08-15']);
+        $this->assertSame('IN_CASH', $expense->fresh()->expense_type);
+    }
+
+    public function test_type_change_to_installments_with_one_client_quota_in_an_open_month_is_accepted(): void
+    {
+        [$user, , $expense] = $this->scenario();
+
+        $this->updateExpense($user, $expense, [
+            'expense_type' => 'IN_INSTALLMENTS',
+            'installments' => 2,
+            'quotas' => [
+                ['number' => 1, 'date_expected' => '2026-07-10', 'value_quota' => 50],
+                ['number' => 2, 'date_expected' => '2026-08-20', 'value_quota' => 50],
+            ],
+        ])->assertOk();
+
+        $this->assertUntouched($expense, '2026-08-15', ['2026-07-10', '2026-08-20']);
+        $this->assertSame('IN_INSTALLMENTS', $expense->fresh()->expense_type);
+    }
+
+    public function test_installments_edit_that_keeps_date_value_and_count_is_not_checked(): void
+    {
+        [$user, , $expense] = $this->scenario([], ['2026-08-15', '2026-09-15']);
+
+        $this->updateExpense($user, $expense, ['description' => 'Só a descrição', 'date_payment' => '2026-08-15'])->assertOk();
+
+        $this->assertUntouched($expense, '2026-08-15', ['2026-08-15', '2026-09-15']);
+    }
 }
