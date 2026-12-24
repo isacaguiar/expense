@@ -5,7 +5,7 @@ declare(strict_types=1);
 require __DIR__ . '/../src/helpers.php';
 $config = require __DIR__ . '/../src/config.php';
 
-// Texto aprovado em docs/editorial/artigos/20261223-como-dividir-despesas-de-viagem-em-grupo/artigo.md.
+// Texto aprovado em docs/editorial/concluidos/202612/20261223-como-dividir-despesas-de-viagem-em-grupo/artigo.md.
 $pageTitle = 'Como dividir despesas de viagem em grupo — ' . $config['brand_name'];
 $pageDescription = 'Hospedagem para todos, passeio só para parte do grupo e acerto final: veja a conta completa de uma viagem e quem paga quem.';
 $pagePath = '/guia-como-dividir-despesas-de-viagem-em-grupo.php';
