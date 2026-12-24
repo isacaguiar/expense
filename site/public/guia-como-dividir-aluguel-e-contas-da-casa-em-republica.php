@@ -5,7 +5,7 @@ declare(strict_types=1);
 require __DIR__ . '/../src/helpers.php';
 $config = require __DIR__ . '/../src/config.php';
 
-// Texto aprovado em docs/editorial/artigos/20261224-como-dividir-aluguel-e-contas-da-casa-em-republica/artigo.md.
+// Texto aprovado em docs/editorial/concluidos/202612/20261224-como-dividir-aluguel-e-contas-da-casa-em-republica/artigo.md.
 // O <title> é mais curto que o H1 para caber nos 70 caracteres com a marca (check-landing T1).
 $pageTitle = 'Dividir aluguel e contas da casa em república — ' . $config['brand_name'];
 $pageDescription = 'Aluguel, internet, mercado e uma compra parcelada: veja o fechamento de um mês de república, com a parte de cada morador e quem paga quem.';
