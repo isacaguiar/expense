@@ -1,0 +1,9 @@
+{"pessoas":["Heitor","Iara","Jonas","Kelly"],
+"despesas":[
+{"descricao":"Carne","pagou":"Iara","valor":360,"participantes":["Heitor","Jonas","Kelly"]},
+{"descricao":"Bebidas","pagou":"Heitor","valor":300,"participantes":["Heitor","Iara","Jonas","Kelly"]},
+{"descricao":"Carvão e gás","pagou":"Heitor","valor":80,"participantes":["Heitor","Iara","Jonas","Kelly"]},
+{"descricao":"Pão, saladas e sobremesa","pagou":"Jonas","valor":120,"participantes":["Heitor","Iara","Jonas","Kelly"]}],
+"transferencias":[
+{"de":"Heitor","para":"Iara","valor":25},{"de":"Jonas","para":"Iara","valor":90},{"de":"Kelly","para":"Iara","valor":120},
+{"de":"Jonas","para":"Heitor","valor":65},{"de":"Kelly","para":"Heitor","valor":95},{"de":"Kelly","para":"Jonas","valor":30}]}
