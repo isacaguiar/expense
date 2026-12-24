@@ -31,4 +31,11 @@ return [
         'published' => '2026-12-24',
         'updated' => '2026-12-24',
     ],
+    [
+        'slug' => 'como-calcular-quem-deve-a-quem-quando-varias-pessoas-pagam',
+        'title' => 'Como calcular quem deve a quem quando várias pessoas pagam',
+        'description' => 'Quem pagou, quanto cada um deve e o saldo de cada pessoa, numa conta passo a passo: churrasco com quem pagou mais de uma vez e quem não pagou nada.',
+        'published' => '2026-12-24',
+        'updated' => '2026-12-24',
+    ],
 ];
