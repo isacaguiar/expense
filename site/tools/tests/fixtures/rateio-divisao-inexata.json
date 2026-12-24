@@ -1,0 +1,10 @@
+{
+  "pessoas": ["Ana", "Bruno", "Carla"],
+  "despesas": [
+    {"descricao": "Jantar", "pagou": "Ana", "valor": 100, "participantes": ["Ana", "Bruno", "Carla"]}
+  ],
+  "transferencias": [
+    {"de": "Bruno", "para": "Ana", "valor": 33.33},
+    {"de": "Carla", "para": "Ana", "valor": 33.33}
+  ]
+}

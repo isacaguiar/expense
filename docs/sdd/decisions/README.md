@@ -51,3 +51,4 @@ Data: <AAAA-MM-DD>
 | [ADR-011](ADR-011-convencao-de-release.md) | Convenção de release (tag de versão em `main`) | Aceita |
 | [ADR-012](ADR-012-backlog-espelhado-no-board-do-github.md) | Backlog espelhado no board do GitHub Projects (vista gerada, fonte é o `.md`) | Substituída pelo ADR-013 |
 | [ADR-013](ADR-013-backlog-so-no-github.md) | Backlog só no GitHub (issues são a fonte da verdade; fim do espelho e de `docs/backlog/`) | Aceita |
+| [ADR-014](ADR-014-agentes-editoriais.md) | Agentes editoriais para os guias do site (`editor-chefe`, `redator`, `revisor`, `/novo-artigo`) | Aceita |

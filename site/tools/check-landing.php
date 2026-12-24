@@ -12,7 +12,7 @@ declare(strict_types=1);
  * Também renderiza uma página fora da home (`contato.php`) para detectar vazamento dos metadados da home.
  *
  * Uso:
- *   php site/tools/check-landing.php                      as quatro páginas: home, Recursos, Preços e Ajuda
+ *   php site/tools/check-landing.php                      as cinco páginas: home, Recursos, Preços, Ajuda e o índice de guias
  *   php site/tools/check-landing.php --page precos.php    só uma (repita a opção para mais de uma)
  *   php site/tools/check-landing.php --root DIR           outra cópia do site (a pasta que tem public/ e src/)
  *   php site/tools/check-landing.php --quiet              mostra só as falhas
@@ -1099,7 +1099,7 @@ final class Verificador
         $semAlvo = [];
         $ids = [];
 
-        foreach (['index.php', 'recursos.php', 'manual.php', 'precos.php'] as $nome) {
+        foreach (['index.php', 'recursos.php', 'manual.php', 'precos.php', 'guias.php'] as $nome) {
             $pagina = $this->renderizar($nome);
             $ids = array_merge($ids, $pagina?->ids() ?? []);
         }
@@ -1229,7 +1229,7 @@ if (!is_file($raiz . '/public/index.php') || !is_file($raiz . '/src/config.php')
     exit(2);
 }
 
-$padrao = ['index.php', 'recursos.php', 'precos.php', 'manual.php'];
+$padrao = ['index.php', 'recursos.php', 'precos.php', 'manual.php', 'guias.php'];
 $paginas = $paginas === [] ? $padrao : $paginas;
 
 foreach ($paginas as $nome) {

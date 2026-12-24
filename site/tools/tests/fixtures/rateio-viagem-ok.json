@@ -1,0 +1,14 @@
+{
+  "pessoas": ["Ana", "Bruno", "Carla", "Diego"],
+  "despesas": [
+    {"descricao": "Hospedagem", "pagou": "Ana", "valor": 700, "participantes": ["Ana", "Bruno", "Carla", "Diego"]},
+    {"descricao": "Combustível", "pagou": "Bruno", "valor": 500, "participantes": ["Ana", "Bruno", "Carla", "Diego"]},
+    {"descricao": "Compras do mercado", "pagou": "Carla", "valor": 240, "participantes": ["Ana", "Bruno", "Carla", "Diego"]},
+    {"descricao": "Pedágio e estacionamento", "pagou": "Diego", "valor": 160, "participantes": ["Ana", "Bruno", "Carla", "Diego"]}
+  ],
+  "transferencias": [
+    {"de": "Carla", "para": "Ana", "valor": 160},
+    {"de": "Diego", "para": "Ana", "valor": 140},
+    {"de": "Diego", "para": "Bruno", "valor": 100}
+  ]
+}

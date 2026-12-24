@@ -44,6 +44,7 @@ return [
         ['label' => 'Recursos', 'href' => '/recursos.php'],
         ['label' => 'Como funciona', 'href' => '/#como-funciona'],
         ['label' => 'Preços', 'href' => '/precos.php'],
+        ['label' => 'Guias', 'href' => '/guias.php'],
         ['label' => 'Ajuda', 'href' => '/manual.php'],
         ['label' => 'Contato', 'href' => '/contato.php'],
     ],
@@ -143,6 +144,7 @@ return [
     'footer_nav' => [
         ['label' => 'Política de Privacidade', 'href' => '/privacidade.php'],
         ['label' => 'Termos de Serviço', 'href' => '/termos.php'],
+        ['label' => 'Guias', 'href' => '/guias.php'],
         ['label' => 'Ajuda', 'href' => '/manual.php'],
         ['label' => 'Contato', 'href' => '/contato.php'],
         ['label' => 'Sugestões', 'href' => '/sugestoes.php'],
