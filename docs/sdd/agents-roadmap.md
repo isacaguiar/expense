@@ -10,6 +10,9 @@ Este "construir só quando o gatilho é concreto" é a alternativa descartada do
 |---|---|---|---|
 | `security-reviewer` | [`.claude/agents/security-reviewer.md`](../../.claude/agents/security-reviewer.md) | Backend — auth/autorização | Padrões de vulnerabilidade já confirmados e corrigidos no repo — ver `00-constitution.md` §5.3 e `docs/feature/concluidas/202608/20260817-seguranca-api/`. |
 | `pr-readiness-checker` | [`.claude/agents/pr-readiness-checker.md`](../../.claude/agents/pr-readiness-checker.md) | Backend + frontend — checklist pré-PR | O checklist pré-PR de `04-implementation.md` já existe e é real, mas hoje depende de o executor lembrar de rodar cada comando manualmente — mesmo problema que a Constitution já reconhece para o Pint ("não há hook/CI que o obrigue"). |
+| `editor-chefe` | [`.claude/agents/editor-chefe.md`](../../.claude/agents/editor-chefe.md) | Conteúdo — plano do guia | BL-062 (conteúdo educativo para aquisição orgânica): ciclo editorial com portões humanos — `ADR-014`. |
+| `redator` | [`.claude/agents/redator.md`](../../.claude/agents/redator.md) | Conteúdo — texto do guia | Mesmo gatilho; escreve só dentro do plano aprovado. |
+| `revisor` | [`.claude/agents/revisor.md`](../../.claude/agents/revisor.md) | Conteúdo — revisão independente | Mesmo gatilho; só lê e confere (sem `Write`/`Edit`), refaz os exemplos com `site/tools/conferir-rateio.php`. |
 
 ## Candidatos futuros (não construir ainda)
 
