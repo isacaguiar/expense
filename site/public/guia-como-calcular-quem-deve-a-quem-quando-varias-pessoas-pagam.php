@@ -5,7 +5,7 @@ declare(strict_types=1);
 require __DIR__ . '/../src/helpers.php';
 $config = require __DIR__ . '/../src/config.php';
 
-// Texto aprovado em docs/editorial/artigos/20261224-como-calcular-quem-deve-a-quem-quando-varias-pessoas-pagam/artigo.md.
+// Texto aprovado em docs/editorial/concluidos/202612/20261224-como-calcular-quem-deve-a-quem-quando-varias-pessoas-pagam/artigo.md.
 // O <title> é mais curto que o H1 para caber nos 70 caracteres com a marca (check-landing T1).
 $pageTitle = 'Quem deve a quem quando várias pessoas pagam — ' . $config['brand_name'];
 $pageDescription = 'Quem pagou, quanto cada um deve e o saldo de cada pessoa, numa conta passo a passo: churrasco com quem pagou mais de uma vez e quem não pagou nada.';
