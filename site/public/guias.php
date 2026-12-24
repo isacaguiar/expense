@@ -33,7 +33,7 @@ require __DIR__ . '/../src/templates/nav.php';
       <div class="section-head">
         <h1 class="section-title">Guias para dividir despesas <span class="accent">sem confusão</span></h1>
         <p class="section-lede">
-          Exemplos com contas que você pode conferir, do jeito que o <?= e($config['brand_name']) ?> calcula.
+          Exemplos com contas que você pode conferir, passo a passo.
         </p>
       </div>
 

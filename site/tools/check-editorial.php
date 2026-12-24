@@ -125,5 +125,39 @@ foreach (['PORTÃO 1', 'PORTÃO 2', 'PORTÃO 3', 'gh pr view', 'git branch -d', 
 
 item($skill !== null && !str_contains($skill, 'git branch -D'), 'skill novo-artigo nunca manda usar git branch -D');
 
+// Aprovação e revisão em duas rodadas (achados I3 e I5 da revisão final).
+item(
+    $skill !== null && !str_contains($skill, '("aprovado", "pode seguir", "ajusta X e segue")') && str_contains($skill, 'repita a revisão e o portão'),
+    'skill novo-artigo: pedido de ajuste não é aprovação (repete a revisão e o portão)'
+);
+item($skill !== null && str_contains($skill, 'segunda revisão'), 'skill novo-artigo: a página integrada passa por uma segunda revisão independente');
+item(
+    $checklist !== null && str_contains($checklist, 'itens 1 a 4 e 7') && str_contains($checklist, 'itens 5 e 6'),
+    'checklist-revisao.md separa os itens do texto (1 a 4 e 7) dos da página (5 e 6)'
+);
+
+// Consistência da lista de guias com o sitemap e o menu (achado I6).
+$guiasArquivo = "$raiz/site/src/guias.php";
+$configArquivo = "$raiz/site/src/config.php";
+$sitemapTexto = ler("$raiz/site/public/sitemap.xml");
+
+if (is_file($guiasArquivo) && is_file($configArquivo) && $sitemapTexto !== null) {
+    $guias = require $guiasArquivo;
+    $config = require $configArquivo;
+    $base = rtrim((string) $config['site_url'], '/');
+
+    foreach ($guias as $guia) {
+        $url = $base . '/guia-' . $guia['slug'] . '.php';
+        item(str_contains($sitemapTexto, "<loc>$url</loc>"), "guia {$guia['slug']} está no sitemap.xml", $url);
+        item(is_file("$raiz/site/public/guia-{$guia['slug']}.php"), "guia {$guia['slug']} tem a página site/public/guia-{$guia['slug']}.php");
+    }
+
+    if ($guias !== []) {
+        item(str_contains($sitemapTexto, "<loc>$base/guias.php</loc>"), 'com guia publicado, guias.php está no sitemap.xml');
+        $rotulos = array_column($config['nav'], 'label');
+        item(in_array('Guias', $rotulos, true), 'com guia publicado, "Guias" está no menu (nav do config.php)');
+    }
+}
+
 echo '== ' . ($falhas === 0 ? 'tudo OK' : "$falhas FALHA(S)") . "\n";
 exit($falhas === 0 ? 0 : 1);

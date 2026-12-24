@@ -13,9 +13,15 @@ declare(strict_types=1);
  *    "despesas": [{"descricao": "...", "pagou": "Ana", "valor": 700, "participantes": ["Ana", ...]}],
  *    "transferencias": [{"de": "Carla", "para": "Ana", "valor": 160}]}
  *
- * A regra espelha o app: a parte de cada participante é `valor / participantes` e precisa fechar em
- * centavos (`CycleSummaryService` arredonda por pessoa; um guia não ensina arredondamento, então um
- * exemplo com divisão inexata é reprovado). As contas são feitas em centavos inteiros.
+ * A parte de cada participante é `valor / participantes` e precisa fechar em centavos (`CycleSummaryService`
+ * arredonda por pessoa; um guia não ensina arredondamento, então um exemplo com divisão inexata é reprovado).
+ * As contas são feitas em centavos inteiros.
+ *
+ * O que o conferidor garante: o saldo líquido de cada pessoa e que as transferências do exemplo o quitam. O que
+ * ele NÃO garante: que a lista de transferências seja a que o app mostra. O app liquida PAR A PAR
+ * (`CycleSummaryService`, "Liquidação par-a-par"): cada par de pessoas vira no máximo uma transferência, sem
+ * minimizar o total. `rateio_par_a_par()` calcula essa lista e a CLI a imprime numa NOTA quando o exemplo mostra
+ * outra; o texto do guia tem de dizer que o acerto é simplificado (checklist, item 3).
  */
 
 /** Reais para centavos inteiros, sem acumular erro de ponto flutuante. */
@@ -55,6 +61,120 @@ function rateio_saldos(array $dados): array
 }
 
 /**
+ * Acerto que o app mostraria: liquidação par a par (`CycleSummaryService`). Para cada par (na ordem de `pessoas`),
+ * neta o que um pagou pelo outro contra o inverso; o que sobra vira uma transferência na direção líquida.
+ * Supõe um exemplo já validado e com divisão exata.
+ *
+ * @param array<string, mixed> $dados
+ * @return list<array{de: string, para: string, valor: float}>
+ */
+function rateio_par_a_par(array $dados): array
+{
+    $deve = [];
+
+    foreach ($dados['despesas'] ?? [] as $despesa) {
+        $parte = intdiv(rateio_centavos($despesa['valor']), max(1, count($despesa['participantes'])));
+
+        foreach ($despesa['participantes'] as $participante) {
+            if ($participante !== $despesa['pagou']) {
+                $deve[$despesa['pagou']][$participante] = ($deve[$despesa['pagou']][$participante] ?? 0) + $parte;
+            }
+        }
+    }
+
+    $acerto = [];
+    $pessoas = array_values($dados['pessoas'] ?? []);
+
+    foreach ($pessoas as $i => $a) {
+        foreach (array_slice($pessoas, $i + 1) as $b) {
+            $liquido = ($deve[$a][$b] ?? 0) - ($deve[$b][$a] ?? 0);
+
+            if ($liquido > 0) {
+                $acerto[] = ['de' => $b, 'para' => $a, 'valor' => (float) ($liquido / 100)];
+            } elseif ($liquido < 0) {
+                $acerto[] = ['de' => $a, 'para' => $b, 'valor' => (float) (-$liquido / 100)];
+            }
+        }
+    }
+
+    return $acerto;
+}
+
+/**
+ * Erros de forma da entrada, antes de qualquer conta: um exemplo malformado nunca "fecha".
+ * Valor é número maior que zero com no máximo 2 casas (texto, negativo, zero e fração de centavo reprovam).
+ *
+ * @param array<string, mixed> $dados
+ * @return list<string>
+ */
+function rateio_validar_entrada(array $dados): array
+{
+    $erros = [];
+
+    foreach (array_diff(array_keys($dados), ['pessoas', 'despesas', 'transferencias']) as $chave) {
+        $erros[] = "formato inválido: chave desconhecida \"$chave\"";
+    }
+
+    $pessoas = $dados['pessoas'] ?? [];
+    $despesas = $dados['despesas'] ?? [];
+
+    if (!is_array($pessoas) || !is_array($despesas) || $pessoas === [] || $despesas === []) {
+        $erros[] = 'exemplo vazio: precisa de pessoas e de despesas';
+
+        return $erros;
+    }
+
+    if (count(array_unique(array_map('strval', $pessoas))) !== count($pessoas)) {
+        $erros[] = 'pessoa repetida em pessoas';
+    }
+
+    $valor = static function (mixed $v, string $onde) use (&$erros): void {
+        if ((!is_int($v) && !is_float($v)) || $v <= 0) {
+            $erros[] = "valor inválido em $onde (precisa ser número maior que zero)";
+        } elseif (abs($v * 100 - round($v * 100)) > 1e-6) {
+            $erros[] = "valor com mais de 2 casas em $onde";
+        }
+    };
+
+    foreach ($despesas as $i => $despesa) {
+        $onde = "despesa $i";
+        $participantes = is_array($despesa) ? ($despesa['participantes'] ?? null) : null;
+
+        if (
+            !is_array($despesa) || !is_string($despesa['descricao'] ?? null) || !is_string($despesa['pagou'] ?? null)
+            || !array_key_exists('valor', $despesa) || !is_array($participantes) || $participantes === []
+            || array_filter($participantes, 'is_string') !== $participantes
+        ) {
+            $erros[] = "formato inválido em $onde (descricao, pagou, valor e participantes)";
+            continue;
+        }
+
+        $valor($despesa['valor'], $onde);
+
+        if (count(array_unique($participantes)) !== count($participantes)) {
+            $erros[] = "participante repetido em $onde";
+        }
+    }
+
+    foreach ($dados['transferencias'] ?? [] as $i => $transferencia) {
+        $onde = "transferência $i";
+
+        if (!is_array($transferencia) || !is_string($transferencia['de'] ?? null) || !is_string($transferencia['para'] ?? null) || !array_key_exists('valor', $transferencia)) {
+            $erros[] = "formato inválido em $onde (de, para e valor)";
+            continue;
+        }
+
+        $valor($transferencia['valor'], $onde);
+
+        if ($transferencia['de'] === $transferencia['para']) {
+            $erros[] = "$onde é de uma pessoa para si mesma";
+        }
+    }
+
+    return $erros;
+}
+
+/**
  * Erros do exemplo; lista vazia significa que ele fecha.
  *
  * @param array<string, mixed> $dados
@@ -62,7 +182,12 @@ function rateio_saldos(array $dados): array
  */
 function rateio_conferir(array $dados): array
 {
-    $erros = [];
+    $erros = rateio_validar_entrada($dados);
+
+    if ($erros !== []) {
+        return $erros;
+    }
+
     $pessoas = $dados['pessoas'] ?? [];
     $citados = [];
 
@@ -143,6 +268,11 @@ if (PHP_SAPI === 'cli' && isset($argv[0]) && realpath($argv[0]) === __FILE__) {
         exit(2);
     }
 
+    if (!is_array($dados)) {
+        fwrite(STDERR, "o JSON precisa ser um objeto\n");
+        exit(2);
+    }
+
     $erros = rateio_conferir($dados);
 
     foreach ($erros as $erro) {
@@ -150,5 +280,22 @@ if (PHP_SAPI === 'cli' && isset($argv[0]) && realpath($argv[0]) === __FILE__) {
     }
 
     echo $erros === [] ? "OK exemplo fecha\n" : '== ' . count($erros) . " erro(s)\n";
+
+    if ($erros === []) {
+        $app = rateio_par_a_par($dados);
+        $mostradas = array_map(static fn (array $t): array => [$t['de'], $t['para'], rateio_centavos($t['valor'])], $dados['transferencias'] ?? []);
+        $doApp = array_map(static fn (array $t): array => [$t['de'], $t['para'], rateio_centavos($t['valor'])], $app);
+        sort($mostradas);
+        sort($doApp);
+
+        if ($mostradas !== $doApp) {
+            echo "NOTA o app liquida par a par e mostraria " . count($app) . " transferência(s) para este exemplo (o texto do guia deve dizer que o acerto dele é simplificado):\n";
+
+            foreach ($app as $t) {
+                printf("NOTA   %s → %s: R$ %s\n", $t['de'], $t['para'], number_format($t['valor'], 2, ',', '.'));
+            }
+        }
+    }
+
     exit($erros === [] ? 0 : 1);
 }

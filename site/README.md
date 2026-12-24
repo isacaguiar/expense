@@ -33,7 +33,7 @@ As páginas citadas sem pasta ficam em `site/public/`.
 | `site/src/helpers.php` | `e()`, `asset()`, `json_ld()`, `analytics_id()` e `icon()`. |
 | `site/src/templates/` | `header.php` (metadados), `nav.php`, `footer.php`, `consent.php` e `logo.php`. |
 | `site/public/assets/` | Estilos, scripts, capturas do app e imagem social. |
-| `site/tools/` | `og-home.html` (fonte da imagem social), `gerar-datas-legais.sh` (roda no deploy), `check-landing.php` (verificação do HTML, seção “Verificação automática”) e `check-browser.mjs` (seção “Verificação no navegador”). Para os guias: `conferir-rateio.php` (recalcula os exemplos numéricos de um guia), `check-editorial.php` (contratos dos agentes e da skill `/novo-artigo`) e `tests/` (testes de `conferir-rateio.php` e da área de guias, `php site/tools/tests/guias-test.php`). |
+| `site/tools/` | `og-home.html` (fonte da imagem social), `gerar-datas-legais.sh` (roda no deploy), `check-landing.php` (verificação do HTML, seção “Verificação automática”) e `check-browser.mjs` (seção “Verificação no navegador”). Para os guias: `conferir-rateio.php` (recalcula os exemplos numéricos de um guia), `check-editorial.php` (contratos dos agentes e da skill `/novo-artigo`) e `tests/` (testes de `conferir-rateio.php`, da área de guias e do `check-editorial.php`, por exemplo `php site/tools/tests/guias-test.php`). |
 | `site/public/sitemap.xml` e `site/public/robots.txt` | Indexação. O `robots.txt` bloqueia `/app/`. |
 
 ## Uma fonte só
