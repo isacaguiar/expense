@@ -1944,6 +1944,14 @@ body {
   white-space: nowrap;
 }
 
+.guide-article th.num {
+  white-space: normal;
+}
+
+.guide-article .r {
+  text-align: right;
+}
+
 @media (max-width: 400px) {
   .guide-article table {
     font-size: 0.82rem;
@@ -1952,5 +1960,16 @@ body {
   .guide-article th,
   .guide-article td {
     padding: 0.4rem 0.3rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .guide-article table {
+    font-size: 0.74rem;
+  }
+
+  .guide-article th,
+  .guide-article td {
+    padding: 0.4rem 0.15rem;
   }
 }
