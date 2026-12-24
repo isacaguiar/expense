@@ -24,4 +24,11 @@ return [
         'published' => '2026-12-23',
         'updated' => '2026-12-23',
     ],
+    [
+        'slug' => 'como-dividir-aluguel-e-contas-da-casa-em-republica',
+        'title' => 'Como dividir aluguel e contas da casa em uma república',
+        'description' => 'Aluguel, internet, mercado e uma compra parcelada: veja o fechamento de um mês de república, com a parte de cada morador e quem paga quem.',
+        'published' => '2026-12-24',
+        'updated' => '2026-12-24',
+    ],
 ];

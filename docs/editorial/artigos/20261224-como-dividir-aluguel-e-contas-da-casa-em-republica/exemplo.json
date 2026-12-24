@@ -1,0 +1,17 @@
+{
+  "pessoas": ["Marina", "Nando", "Olívia", "Pedro"],
+  "despesas": [
+    {"descricao": "Aluguel", "pagou": "Marina", "valor": 2400, "participantes": ["Marina", "Nando", "Olívia", "Pedro"]},
+    {"descricao": "Internet", "pagou": "Nando", "valor": 120, "participantes": ["Marina", "Nando", "Olívia", "Pedro"]},
+    {"descricao": "Mercado do mês", "pagou": "Olívia", "valor": 520, "participantes": ["Marina", "Nando", "Olívia", "Pedro"]},
+    {"descricao": "Fogão, parcela 3/6", "pagou": "Pedro", "valor": 240, "participantes": ["Marina", "Nando", "Olívia", "Pedro"]}
+  ],
+  "transferencias": [
+    {"de": "Nando", "para": "Marina", "valor": 570},
+    {"de": "Olívia", "para": "Marina", "valor": 470},
+    {"de": "Pedro", "para": "Marina", "valor": 540},
+    {"de": "Nando", "para": "Olívia", "valor": 100},
+    {"de": "Nando", "para": "Pedro", "valor": 30},
+    {"de": "Pedro", "para": "Olívia", "valor": 70}
+  ]
+}

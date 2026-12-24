@@ -4,7 +4,7 @@
 // Uso, na raiz do repositório, com o site no ar em outro terminal (php -S 127.0.0.1:8090 -t site/public):
 //   node site/tools/check-browser.mjs
 //     [--base http://127.0.0.1:PORTA] [--root PASTA_PUBLIC_SERVIDA] [--chrome CAMINHO | variável CHROME_PATH]
-//     [--only L,H,J,K,C,R,F,N,W,B,X] [--pages home,recursos,precos,ajuda,guias,guia] [--sizes 320,390] [--out resultado.json]
+//     [--only L,H,J,K,C,R,F,N,W,B,X] [--pages home,recursos,precos,ajuda,guias,guia,guia-republica] [--sizes 320,390] [--out resultado.json]
 // Precisa de Node 22 ou mais novo (WebSocket nativo) e do Google Chrome.
 // Saída: 0 se tudo passa, 1 se algum item reprova, 2 se não foi possível rodar.
 //
@@ -36,7 +36,7 @@ if (!LIMIT) {
   try { LIMIT = Number(fs.readFileSync(path.join(ROOT, '..', 'src', 'config.php'), 'utf8').match(/'free_groups_limit'\s*=>\s*(\d+)/)[1]); }
   catch { sair(`não achei free_groups_limit em ${path.join(ROOT, '..', 'src', 'config.php')}: confira --root`); }
 }
-const PAGES_ALL = [['home', ''], ['recursos', 'recursos.php'], ['precos', 'precos.php'], ['ajuda', 'manual.php'], ['guias', 'guias.php'], ['guia', 'guia-como-dividir-despesas-de-viagem-em-grupo.php']];
+const PAGES_ALL = [['home', ''], ['recursos', 'recursos.php'], ['precos', 'precos.php'], ['ajuda', 'manual.php'], ['guias', 'guias.php'], ['guia', 'guia-como-dividir-despesas-de-viagem-em-grupo.php'], ['guia-republica', 'guia-como-dividir-aluguel-e-contas-da-casa-em-republica.php']];
 const SIZES_ALL = [[320, 568], [360, 640], [390, 844], [768, 1024], [1440, 900]];
 const PG = arg('pages') ? new Set(arg('pages').split(',')) : null;
 const SZ = arg('sizes') ? new Set(arg('sizes').split(',').map(Number)) : null;
@@ -260,8 +260,9 @@ const VALORES = {
   recursos: { textos: [['h1', '']], ids: ['grupos', 'divisao', 'saldos-e-acerto', 'meus-gastos', 'contato-e-avisos'], contagens: [['.resource-block', 5]] },
   precos: { textos: [['.free-terms', `até ${LIMIT}`]], contagens: [['.plan-grid .plan-cta', 2], ['.free-term', 2]] },
   ajuda: { textos: [['h1', '']], ids: ['rateio-parcial', 'parcelas', 'saldos', 'adiantar-parcela'], contagens: [] },
-  guias: { textos: [['h1', 'Guias para dividir despesas']], ids: [], contagens: [['.guide-list .guide-card', 1]] },
+  guias: { textos: [['h1', 'Guias para dividir despesas']], ids: [], contagens: [['.guide-list .guide-card', 2]] },
   guia: { textos: [['h1', 'Como dividir despesas de viagem em grupo'], ['.guide-article', 'R$ 1.760,00'], ['.guide-article', 'R$ 330,00']], ids: [], contagens: [['.guide-article table', 4], ['.guide-cta a[data-track="signup_click"]', 1]] },
+  'guia-republica': { textos: [['h1', 'Como dividir aluguel e contas da casa em uma república'], ['.guide-article', 'R$ 3.280,00'], ['.guide-article', 'R$ 1.580,00']], ids: [], contagens: [['.guide-article table', 4], ['.guide-cta a[data-track="signup_click"]', 1]] },
 };
 function inLayout(vals, limit) {
   const de = document.documentElement; const out = {};
