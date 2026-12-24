@@ -68,8 +68,14 @@ try {
         copiar("$repo/$parte", "$tmp/$parte");
     }
 
+    // Parte de uma lista vazia e do menu/sitemap sem guias: o repositório real já tem um guia publicado.
+    file_put_contents("$tmp/site/src/guias.php", "<?php\nreturn [];\n");
+    file_put_contents("$tmp/site/src/config.php", str_replace("        ['label' => 'Guias', 'href' => '/guias.php'],\n", '', (string) file_get_contents("$tmp/site/src/config.php")));
+    $semGuias = preg_replace('#  <url>\s*<loc>[^<]*/guias?[^<]*\.php</loc>.*?</url>\n#s', '', (string) file_get_contents("$tmp/site/public/sitemap.xml"));
+    file_put_contents("$tmp/site/public/sitemap.xml", $semGuias);
+
     [$codigo, $saida] = rodar($tmp);
-    afirmar($codigo === 0, 'árvore real, sem guia: tudo OK', $saida);
+    afirmar($codigo === 0, 'sem guia: tudo OK', $saida);
 
     // Um guia na lista, sem página, sem sitemap e sem "Guias" no menu: reprova em cada ponto.
     file_put_contents("$tmp/site/src/guias.php", "<?php\nreturn [['slug' => 'viagem', 'title' => 'T', 'description' => 'D', 'published' => '2026-12-23', 'updated' => '2026-12-23']];\n");

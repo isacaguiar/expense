@@ -1864,7 +1864,12 @@ body {
   background: var(--bg);
   color: var(--text);
   text-decoration: none;
-  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .guide-card {
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+  }
 }
 
 .guide-card:hover {
@@ -1894,6 +1899,10 @@ body {
   text-align: center;
 }
 
+.page .guide-cta a.btn-primary {
+  color: #fff;
+}
+
 .guide-cta h2 {
   margin: 0 0 0.5rem;
   font-size: 1.4rem;
@@ -1913,4 +1922,35 @@ body {
 
 .guide-article .table-scroll {
   overflow-x: auto;
+  margin: 1rem 0;
+}
+
+.guide-article table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.guide-article th,
+.guide-article td {
+  padding: 0.5rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.guide-article .num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+@media (max-width: 400px) {
+  .guide-article table {
+    font-size: 0.82rem;
+  }
+
+  .guide-article th,
+  .guide-article td {
+    padding: 0.4rem 0.3rem;
+  }
 }

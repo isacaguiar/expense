@@ -16,4 +16,12 @@ declare(strict_types=1);
  *
  * @return list<array{slug: string, title: string, description: string, published: string, updated: string}>
  */
-return [];
+return [
+    [
+        'slug' => 'como-dividir-despesas-de-viagem-em-grupo',
+        'title' => 'Como dividir despesas de viagem em grupo',
+        'description' => 'Hospedagem para todos, passeio só para parte do grupo e acerto final: veja a conta completa de uma viagem e quem paga quem.',
+        'published' => '2026-12-23',
+        'updated' => '2026-12-23',
+    ],
+];

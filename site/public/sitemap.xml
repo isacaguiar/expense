@@ -36,6 +36,16 @@
     <priority>0.3</priority>
   </url>
   <url>
+    <loc>https://expense.novemax.com.br/guias.php</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://expense.novemax.com.br/guia-como-dividir-despesas-de-viagem-em-grupo.php</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://expense.novemax.com.br/privacidade.php</loc>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
