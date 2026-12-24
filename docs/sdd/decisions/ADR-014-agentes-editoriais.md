@@ -30,5 +30,5 @@ O item BL-062 pede conteúdo educativo para atrair novos clientes sem mídia pag
 ## Referências
 
 - Desenho: `docs/superpowers/specs/2026-12-23-agentes-editoriais-guias-design.md`
-- Feature: `docs/feature/20261223-guias-educativos-agentes-editoriais/`
+- Feature: `docs/feature/concluidas/202612/20261223-guias-educativos-agentes-editoriais/`
 - Issue `[BL-062]` (#394); `docs/sdd/agents-roadmap.md`; `ADR-013`

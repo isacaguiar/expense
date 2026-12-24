@@ -13,7 +13,7 @@ Versão: 1.0 · Criado em: 20261223
 | TASK-1030 | Criar o comando /novo-artigo | infra | plan.md §1 | nenhum | concluída |
 | TASK-1031 | Criar a área de guias do site com teste | frontend | plan.md §5 | nenhum | concluída |
 | TASK-1032 | Documentar o mapa dos guias e cobrir guias.php no check-landing | doc | plan.md §5 | nenhum | concluída |
-| TASK-1033 | Ensaiar o revisor com erro plantado e abrir o PR | infra | plan.md §1 | antes do push e do PR; merge é dele | em andamento |
+| TASK-1033 | Ensaiar o revisor com erro plantado e abrir o PR | infra | plan.md §1 | antes do push e do PR; merge é dele | concluída (PR #565 mergeado em dev) |
 
 ## Critérios de aceite
 
