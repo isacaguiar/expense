@@ -27,12 +27,13 @@ As páginas citadas sem pasta ficam em `site/public/`.
 | `precos.php` | Planos (vêm de `site/src/config.php`) e condições gratuitas. |
 | `manual.php` | Passo a passo (“como eu faço?”), com ids como `#criar-conta`, `#entender-divisao`, `#rateio-parcial`, `#parcelas`, `#saldos`, `#pagar` e `#acompanhar-gastos`. |
 | `contato.php`, `sugestoes.php`, `excluir-conta.php` | Suporte. |
+| `guias.php` e `guia-<slug>.php` | Guias educativos para quem ainda não conhece o produto (item BL-062). `guias.php` é o índice; cada guia é um arquivo `guia-<slug>.php` mais uma entrada em `site/src/guias.php`. Quem produz é o `/novo-artigo` (`docs/editorial/README.md`). Enquanto `site/src/guias.php` está vazio, o índice sai com `noindex` e fora do menu e do sitemap. |
 | `privacidade.php`, `termos.php` | Cabeçalho e navegação. O texto jurídico fica em `site/src/legal/`. |
 | `site/src/config.php` | Fonte única de marca, endereços, menu, planos e limite de grupos. |
 | `site/src/helpers.php` | `e()`, `asset()`, `json_ld()`, `analytics_id()` e `icon()`. |
 | `site/src/templates/` | `header.php` (metadados), `nav.php`, `footer.php`, `consent.php` e `logo.php`. |
 | `site/public/assets/` | Estilos, scripts, capturas do app e imagem social. |
-| `site/tools/` | `og-home.html` (fonte da imagem social), `gerar-datas-legais.sh` (roda no deploy), `check-landing.php` (verificação do HTML, seção “Verificação automática”) e `check-browser.mjs` (seção “Verificação no navegador”). |
+| `site/tools/` | `og-home.html` (fonte da imagem social), `gerar-datas-legais.sh` (roda no deploy), `check-landing.php` (verificação do HTML, seção “Verificação automática”) e `check-browser.mjs` (seção “Verificação no navegador”). Para os guias: `conferir-rateio.php` (recalcula os exemplos numéricos de um guia), `check-editorial.php` (contratos dos agentes e da skill `/novo-artigo`) e `tests/` (testes de `conferir-rateio.php` e da área de guias, `php site/tools/tests/guias-test.php`). |
 | `site/public/sitemap.xml` e `site/public/robots.txt` | Indexação. O `robots.txt` bloqueia `/app/`. |
 
 ## Uma fonte só
@@ -62,6 +63,7 @@ Cada dado mora num lugar. As páginas leem de lá e não repetem o valor no meio
 | 4 | É detalhe, variação ou exceção de um fluxo que já existe (um campo, uma opção, um formato)? | Fora da home. **Recursos** (`recursos.php`) se responde “o produto faz isso?”. **Ajuda** (`manual.php`) se responde “como eu faço?”. A home recebe, no máximo, um link para o id certo. |
 | 5 | É preço, plano ou limite? | `site/src/config.php` e **Preços**. A home lê o config. |
 | 6 | É texto jurídico? | `site/src/legal/`, com as regras do README dessa pasta. |
+| 7 | É um tema que atrai quem ainda procura como dividir despesas (viagem, república, Pix)? | Um **guia**: `/novo-artigo <slug>` (`docs/editorial/README.md`), que acrescenta `guia-<slug>.php` e a entrada em `site/src/guias.php`. Não vira bloco da home. |
 
 Valem em qualquer lugar:
 
