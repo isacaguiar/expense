@@ -6,14 +6,14 @@ Versão: 1.0 · Criado em: 20261223
 
 | ID | Título | Tipo | Plan ref | Gate humano | Status |
 |---|---|---|---|---|---|
-| TASK-1026 | Abrir a feature e registrar a ADR-014 | doc | plan.md §3 | aprovação de specify, plan e tasks | em andamento |
-| TASK-1027 | Escrever as regras editoriais, o checklist e o modelo de plano | doc | plan.md §3 | nenhum | pendente |
-| TASK-1028 | Criar o conferidor de exemplos numéricos com teste | infra | plan.md §4 | nenhum | pendente |
-| TASK-1029 | Criar os agentes editor-chefe, redator e revisor e o verificador de contratos | infra | plan.md §2 | nenhum | pendente |
-| TASK-1030 | Criar o comando /novo-artigo | infra | plan.md §1 | nenhum | pendente |
-| TASK-1031 | Criar a área de guias do site com teste | frontend | plan.md §5 | nenhum | pendente |
-| TASK-1032 | Documentar o mapa dos guias e cobrir guias.php no check-landing | doc | plan.md §5 | nenhum | pendente |
-| TASK-1033 | Ensaiar o revisor com erro plantado e abrir o PR | infra | plan.md §1 | antes do push e do PR; merge é dele | pendente |
+| TASK-1026 | Abrir a feature e registrar a ADR-014 | doc | plan.md §3 | aprovação de specify, plan e tasks | concluída |
+| TASK-1027 | Escrever as regras editoriais, o checklist e o modelo de plano | doc | plan.md §3 | nenhum | concluída |
+| TASK-1028 | Criar o conferidor de exemplos numéricos com teste | infra | plan.md §4 | nenhum | concluída |
+| TASK-1029 | Criar os agentes editor-chefe, redator e revisor e o verificador de contratos | infra | plan.md §2 | nenhum | concluída |
+| TASK-1030 | Criar o comando /novo-artigo | infra | plan.md §1 | nenhum | concluída |
+| TASK-1031 | Criar a área de guias do site com teste | frontend | plan.md §5 | nenhum | concluída |
+| TASK-1032 | Documentar o mapa dos guias e cobrir guias.php no check-landing | doc | plan.md §5 | nenhum | concluída |
+| TASK-1033 | Ensaiar o revisor com erro plantado e abrir o PR | infra | plan.md §1 | antes do push e do PR; merge é dele | em andamento |
 
 ## Critérios de aceite
 
