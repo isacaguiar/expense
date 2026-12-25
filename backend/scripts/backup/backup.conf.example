@@ -1,0 +1,33 @@
+# Configuração do backup (feature 20261225-politica-backup-banco-producao, plan §1, §4, §8).
+#
+# Copie para ~/.expense-backup/backup.conf NO SERVIDOR, preencha e proteja: chmod 600.
+# O arquivo real nunca vai para o repositório (é público). Aqui só ficam os NOMES das variáveis.
+# O arquivo é lido como shell: sem espaços ao redor do "=", valores com espaço entre aspas.
+
+# Raiz do Laravel em produção (a pasta que tem storage/ e artisan).
+APP_DIR=""
+
+# Nome do banco de dados MySQL a copiar.
+DB_NAME=""
+
+# Arquivo de opções do MySQL com [client] user= e password= (chmod 600). A senha NUNCA vai na linha de comando.
+MYSQL_CNF="$HOME/.expense-backup/mysql.cnf"
+
+# Impressão digital (ou e-mail) da chave PÚBLICA do gpg que criptografa o pacote. A chave privada fica só com o
+# mantenedor, fora do servidor.
+GPG_RECIPIENT=""
+
+# Pasta de trabalho no servidor (pacote em construção e trava). Apagada ao fim de cada execução.
+WORK_DIR="$HOME/.expense-backup/tmp"
+
+# Espaço livre mínimo, em MB, exigido em WORK_DIR antes de começar. Além disso, o script exige três vezes o
+# tamanho de storage/app.
+MIN_FREE_MB=1024
+
+# Executáveis, com caminho absoluto: o PATH do cron é mínimo. Deixe em branco para usar o do PATH.
+MYSQLDUMP_BIN=""
+GPG_BIN=""
+TAR_BIN=""
+
+# Opcional: pasta do chaveiro do gpg que contém a chave pública (padrão: ~/.gnupg).
+GNUPGHOME_DIR=""
