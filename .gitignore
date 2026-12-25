@@ -42,3 +42,7 @@ site/src/legal-dates.php
 .impeccable/hook.cache.json
 .impeccable/hook.pending.json
 .impeccable/config.local.json
+
+# Backup do banco (feature 20261225-politica-backup-banco-producao): configuracao e pacotes nunca vao para o repositorio.
+backup.conf
+*.gpg
