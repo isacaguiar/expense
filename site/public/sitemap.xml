@@ -56,6 +56,11 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://expense.novemax.com.br/guia-como-acertar-despesas-em-grupo-pelo-pix.php</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://expense.novemax.com.br/privacidade.php</loc>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
