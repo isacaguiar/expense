@@ -11,6 +11,7 @@ use App\Models\Notification;
 use App\Models\User;
 use App\Models\UserPreCreate;
 use App\Support\AvatarStorage;
+use App\Support\DeletionLedger;
 use App\Support\SnapshotNameScrubber;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -127,6 +128,7 @@ class AccountLifecycleService
 
         if (! $blocked) {
             Log::info('Conta excluída', ['user_id' => $user->id]);
+            DeletionLedger::record($user->id);
             $this->apagarFoto($user->id, $photoPath);
             $this->esquecerTokensDoCache($email);
             $this->avisarExclusao($user->id, $email, $name);
