@@ -28,6 +28,17 @@ MIN_FREE_MB=1024
 MYSQLDUMP_BIN=""
 GPG_BIN=""
 TAR_BIN=""
+RCLONE_BIN=""
+
+# Destino no Google Drive: <nome do remote do rclone>:<pasta>. O remote usa o escopo drive.file (plan §5).
+RCLONE_REMOTE="gdrive-backup:expense-backups"
+
+# Opcional: caminho do rclone.conf (padrão: ~/.config/rclone/rclone.conf). O arquivo tem o token e fica com chmod 600.
+RCLONE_CONFIG_FILE=""
+
+# Retenção, em dias (D4): d-* 7 e w-* 28. Não aumente sem rever o prazo dito na Política de Privacidade.
+DAILY_KEEP_DAYS=7
+WEEKLY_KEEP_DAYS=28
 
 # Opcional: pasta do chaveiro do gpg que contém a chave pública (padrão: ~/.gnupg).
 GNUPGHOME_DIR=""
