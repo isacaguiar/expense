@@ -69,6 +69,8 @@ class AccountLifecycleService
      * os bloqueios nos grupos dela e devolve o relatório; a fase 2 (gravar) entra nas tasks 873 a 877, então por
      * ora nada é alterado, nem com `dryRun: false`.
      *
+     * `$replay` é só do `account:reapply-deletions` (feature 20261225-politica-backup-banco-producao, TASK-1036).
+     *
      * Fase 1: reúne os grupos ativos de que ela é membro e, para cada um, os bloqueios de saída
      * (`MemberExitBlockers`), de **todos** os grupos, para devolver a lista completa. Sem `dryRun`, trava cada
      * grupo (`lockForUpdate`) em ordem **crescente** de `id`, a mesma ordem da saída, para não dar deadlock com
@@ -80,7 +82,7 @@ class AccountLifecycleService
      *     counts: array<string, int>
      * }
      */
-    public function anonymize(User $user, bool $dryRun = false): array
+    public function anonymize(User $user, bool $dryRun = false, bool $replay = false): array
     {
         if ($dryRun) {
             return $this->levantar($user, lock: false)['report'];
@@ -128,10 +130,15 @@ class AccountLifecycleService
 
         if (! $blocked) {
             Log::info('Conta excluída', ['user_id' => $user->id]);
-            DeletionLedger::record($user->id);
             $this->apagarFoto($user->id, $photoPath);
             $this->esquecerTokensDoCache($email);
-            $this->avisarExclusao($user->id, $email, $name);
+
+            // Reaplicação depois de uma restauração (`account:reapply-deletions`): a exclusão já consta do registro
+            // e a pessoa já foi avisada, então não grava de novo nem reenvia o e-mail.
+            if (! $replay) {
+                DeletionLedger::record($user->id);
+                $this->avisarExclusao($user->id, $email, $name);
+            }
         }
 
         return $report;
