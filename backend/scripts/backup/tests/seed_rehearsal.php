@@ -1,4 +1,5 @@
 <?php
+
 // Semeia o banco de teste do ensaio de restauração (rehearsal_restore.sh). Só roda no banco 3307.
 if ((int) config('database.connections.mysql.port') !== 3307) {
     exit("abortado: porta diferente de 3307\n");

@@ -9,13 +9,13 @@ O maior ID já usado no projeto é `TASK-1033`; esta feature começa em `TASK-10
 | ID | Título | Tipo | Plan ref | Gate humano | Status |
 |---|---|---|---|---|---|
 | TASK-1034 | Conferir no servidor de produção se a mecânica de backup é viável | infra | plan.md §10, §4 | ação do mantenedor; decide o plano antes da TASK-1038 | Pendente |
-| TASK-1035 | Gravar o registro de exclusões de conta (`ledger/exclusoes.jsonl`) | backend | plan.md §3.1 | nenhum | Pendente |
-| TASK-1036 | Criar o comando `account:reapply-deletions` | backend | plan.md §3.2 | revisão de segurança (agent `security-reviewer`) antes do merge | Pendente |
-| TASK-1037 | Escrever o script que gera o pacote do banco e dos arquivos, criptografado | infra | plan.md §1, §2, §4, §6 (criptografia), §8 | nenhum | Pendente |
-| TASK-1038 | Enviar o pacote ao Google Drive e aplicar a retenção | infra | plan.md §5, §6 (retenção) | depende do resultado da TASK-1034 | Pendente |
-| TASK-1039 | Escrever o `verify.sh` que confere a cópia do dia e o tamanho | infra | plan.md §6 (aviso de falha) | nenhum | Pendente |
-| TASK-1040 | Escrever o runbook de restauração e ensaiá-lo localmente | doc | plan.md §7 | nenhum | Pendente |
-| TASK-1041 | Escrever o passo a passo de instalação em produção | doc | plan.md §5, §6, §8, §11 item 5 | nenhum | Pendente |
+| TASK-1035 | Gravar o registro de exclusões de conta (`ledger/exclusoes.jsonl`) | backend | plan.md §3.1 | nenhum | Concluída |
+| TASK-1036 | Criar o comando `account:reapply-deletions` | backend | plan.md §3.2 | revisão de segurança (agent `security-reviewer`) antes do merge | Concluída |
+| TASK-1037 | Escrever o script que gera o pacote do banco e dos arquivos, criptografado | infra | plan.md §1, §2, §4, §6 (criptografia), §8 | nenhum | Concluída |
+| TASK-1038 | Enviar o pacote ao Google Drive e aplicar a retenção | infra | plan.md §5, §6 (retenção) | depende do resultado da TASK-1034 | Concluída |
+| TASK-1039 | Escrever o `verify.sh` que confere a cópia do dia e o tamanho | infra | plan.md §6 (aviso de falha) | nenhum | Concluída |
+| TASK-1040 | Escrever o runbook de restauração e ensaiá-lo localmente | doc | plan.md §7 | nenhum | Concluída |
+| TASK-1041 | Escrever o passo a passo de instalação em produção | doc | plan.md §5, §6, §8, §11 item 5 | nenhum | Concluída |
 | TASK-1042 | Instalar a rotina em produção (chaves, `rclone`, cron) | infra | plan.md §11 item 5 | ação do mantenedor; antes do deploy/migration em produção | Pendente |
 | TASK-1043 | Ensaiar a restauração com um pacote real vindo do Drive | infra | plan.md §7 | ação do mantenedor | Pendente |
 | TASK-1044 | Atualizar a Política de Privacidade com as cópias de segurança | doc | plan.md §9 | aprovação do texto pelo mantenedor; depois da TASK-1043 | Pendente |
