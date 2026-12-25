@@ -38,4 +38,11 @@ return [
         'published' => '2026-12-24',
         'updated' => '2026-12-24',
     ],
+    [
+        'slug' => 'como-acertar-despesas-em-grupo-pelo-pix',
+        'title' => 'Como acertar despesas em grupo pelo Pix',
+        'description' => 'Da lista de quem paga a quem ao Pix de cada linha: QR Code, Pix Copia e Cola e comprovante, passo a passo, com um exemplo de fim de semana.',
+        'published' => '2026-12-24',
+        'updated' => '2026-12-24',
+    ],
 ];
