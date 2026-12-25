@@ -2,7 +2,7 @@
 # Só para o ensaio local (test_backup.sh): imita o subconjunto do `rclone` que o backup.sh usa (copyto, lsf,
 # deletefile) sobre uma pasta local. O remote "nome:caminho" vira $STUB_REMOTE_ROOT/caminho. NÃO prova o
 # comportamento do rclone real com o Drive: isso é conferido na TASK-1042.
-# Injeção de falha: STUB_FAIL_COPY=1 (copyto falha), STUB_TRUNCATE=1 (copyto grava arquivo menor).
+# Injeção de falha: STUB_FAIL_COPY=1 (copyto falha), STUB_TRUNCATE=1 (copyto grava arquivo menor), STUB_FAIL_LSF=1 (lsf falha).
 set -euo pipefail
 root="${STUB_REMOTE_ROOT:?}"
 cmd="$1"
@@ -20,6 +20,7 @@ case "$cmd" in
     exit 0
     ;;
   lsf)
+    [ "${STUB_FAIL_LSF:-0}" = 1 ] && { echo "stub: lsf falhou" >&2; exit 1; }
     dir="$(path_of "$1")"
     shift
     fmt="p"

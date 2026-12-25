@@ -40,5 +40,11 @@ RCLONE_CONFIG_FILE=""
 DAILY_KEEP_DAYS=7
 WEEKLY_KEEP_DAYS=28
 
+# Limites do verify.sh (conferência de meio-dia): idade máxima da cópia mais recente, tamanho mínimo (dump vazio) e
+# máximo em MB (gatilho para rever a cópia cheia dos arquivos). Ajuste o mínimo depois da primeira cópia real.
+MAX_AGE_HOURS=26
+MIN_PACKAGE_BYTES=20000
+MAX_PACKAGE_MB=200
+
 # Opcional: pasta do chaveiro do gpg que contém a chave pública (padrão: ~/.gnupg).
 GNUPGHOME_DIR=""

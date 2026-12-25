@@ -161,6 +161,49 @@ BACKUP_CONF="$T/sem-destino.conf" bash "$SCRIPT" >"$T/o" 2>"$T/e"; RC=$?
 check "recusa com código diferente de 0" test "$RC" -ne 0
 check "diz que falta o destino" grep -q 'RCLONE_REMOTE' "$T/e"
 
+VERIFY="$HERE/../verify.sh"
+vseed() { rm -rf "$REMOTE" && mkdir -p "$REMOTE/expense-backups"; }
+vfile() { head -c "$2" /dev/zero >"$REMOTE/expense-backups/$1"; }
+vrun() { BACKUP_FAKE_NOW="$1" bash "$VERIFY" >"$T/vo" 2>"$T/ve"; }
+
+echo "13. verify.sh (agora = 2026-12-23 12:00 UTC)"
+vseed; vfile d-20261223-0300.tar.gz.gpg 50000
+vrun "2026-12-23 12:00"; RC=$?
+check "cópia de hoje, tamanho normal: sai com 0 e em silêncio" bash -c '[ "$1" -eq 0 ] && [ ! -s "$2" ] && [ ! -s "$3" ]' _ "$RC" "$T/vo" "$T/ve"
+
+vseed; vfile d-20261222-1300.tar.gz.gpg 50000
+vrun "2026-12-23 12:00"; RC=$?
+check "cópia de 23 h atrás ainda vale" test "$RC" -eq 0
+
+vseed; vfile d-20261222-0300.tar.gz.gpg 50000; vfile w-20261223-0300.tar.gz.gpg 50000
+vrun "2026-12-23 12:00"; RC=$?
+check "cópia de 33 h atrás falha, mesmo com w- de hoje" test "$RC" -ne 0
+check "diz a idade" grep -q 'tem 33 h' "$T/ve"
+
+vseed
+vrun "2026-12-23 12:00"; RC=$?
+check "destino vazio falha" test "$RC" -ne 0
+check "diz que não há cópia" grep -q 'nenhuma cópia' "$T/ve"
+
+vseed; vfile d-20261223-0300.tar.gz.gpg 100
+vrun "2026-12-23 12:00"; RC=$?
+check "pacote pequeno falha" test "$RC" -ne 0
+check "cita dump vazio" grep -q 'dump vazio' "$T/ve"
+
+vseed; vfile d-20261223-0300.tar.gz.gpg $((201 * 1024 * 1024))
+vrun "2026-12-23 12:00"; RC=$?
+check "pacote acima de 200 MB falha" test "$RC" -ne 0
+check "cita a decisão da cópia cheia" grep -q 'cópia cheia' "$T/ve"
+rm -f "$REMOTE/expense-backups/d-20261223-0300.tar.gz.gpg"
+
+vseed; vfile d-20261223-0300.tar.gz.gpg 50000; vfile d-20261222-0300.tar.gz.gpg 100
+vrun "2026-12-23 12:00"; RC=$?
+check "vale a cópia mais recente, não a menor" test "$RC" -eq 0
+
+vseed; vfile d-20261223-0300.tar.gz.gpg 50000
+STUB_FAIL_LSF=1 vrun "2026-12-23 12:00"; RC=$?
+check "destino inalcançável falha com mensagem" bash -c '[ "$1" -ne 0 ] && grep -q "listar o destino" "$2"' _ "$RC" "$T/ve"
+
 echo
 echo "Resultado: $PASS ok, $FAILS falha(s)"
 [ "$FAILS" -eq 0 ]
