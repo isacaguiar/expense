@@ -1,0 +1,8 @@
+{"pessoas":["Renata","Sérgio","Tânia","Ulisses"],
+"despesas":[
+{"descricao":"Aluguel da casa de praia","pagou":"Renata","valor":1200,"participantes":["Renata","Sérgio","Tânia","Ulisses"]},
+{"descricao":"Mercado","pagou":"Sérgio","valor":480,"participantes":["Renata","Sérgio","Tânia","Ulisses"]},
+{"descricao":"Passeio de lancha","pagou":"Tânia","valor":360,"participantes":["Renata","Tânia","Ulisses"]}],
+"transferencias":[
+{"de":"Sérgio","para":"Renata","valor":180},{"de":"Tânia","para":"Renata","valor":180},{"de":"Ulisses","para":"Renata","valor":300},
+{"de":"Tânia","para":"Sérgio","valor":120},{"de":"Ulisses","para":"Sérgio","valor":120},{"de":"Ulisses","para":"Tânia","valor":120}]}
